@@ -7,10 +7,10 @@ import { useLanguage } from '../context/LanguageContext';
 import { openExternal } from '../lib/external';
 
 export default function InfoSheet({ visible, onClose }) {
-  const { theme, animations, reduceMotionEnabled } = useTheme();
+  const { theme, animations, animationPreferenceReady, reduceMotionEnabled } = useTheme();
   const { t } = useLanguage();
   return (
-    <Modal visible={visible} transparent animationType={getModalAnimationType(animations, reduceMotionEnabled, 'fade')} onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType={getModalAnimationType(animations, reduceMotionEnabled, 'fade', animationPreferenceReady)} onRequestClose={onClose}>
       <View style={styles.overlay} accessibilityViewIsModal>
         <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.surfaceVariant }]}>
           <View style={styles.header}>
