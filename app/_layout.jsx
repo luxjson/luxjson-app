@@ -4,15 +4,40 @@ import { StatusBar } from 'expo-status-bar';
 import { ThemeProvider, useTheme } from '../context/ThemeContext';
 import { AuthProvider } from '../context/AuthContext';
 import { LanguageProvider } from '../context/LanguageContext';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import * as SplashScreen from 'expo-splash-screen';
-import { View } from 'react-native';
+import { AccessibilityInfo, View } from 'react-native';
 import UpdateChecker from '../components/UpdateChecker';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function RootNavigator() {
   const { colorScheme, animations } = useTheme();
+  const [reduceMotionEnabled, setReduceMotionEnabled] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((enabled) => {
+        if (active) setReduceMotionEnabled(Boolean(enabled));
+      })
+      .catch(() => {
+        if (active) setReduceMotionEnabled(false);
+      });
+
+    const subscription = AccessibilityInfo.addEventListener(
+      'reduceMotionChanged',
+      setReduceMotionEnabled,
+    );
+
+    return () => {
+      active = false;
+      subscription.remove();
+    };
+  }, []);
+
+  const transitionsEnabled = animations && !reduceMotionEnabled;
 
   return (
     <View style={{ flex: 1 }}>
@@ -23,8 +48,8 @@ function RootNavigator() {
       <Stack
         screenOptions={{
           headerShown: false,
-          animation: animations ? 'slide_from_right' : 'none',
-          animationDuration: animations ? 220 : 0,
+          animation: transitionsEnabled ? 'slide_from_right' : 'none',
+          animationDuration: transitionsEnabled ? 220 : 0,
         }}
       />
     </View>
