@@ -190,6 +190,9 @@ function ChoiceRow({ values, selected, onChange, theme }) {
         <Pressable
           key={value}
           onPress={() => onChange(value)}
+          accessibilityRole="radio"
+          accessibilityLabel={label}
+          accessibilityState={{ selected: selected === value }}
           style={[
             styles.choice,
             {
@@ -235,6 +238,7 @@ function Button({ children, theme, primary = false, onPress, icon, disabled = fa
     <Pressable
       onPress={onPress}
       disabled={disabled}
+      accessibilityRole="button"
       style={[
         styles.button,
         { backgroundColor: primary ? theme.primary : theme.surfaceVariant },
@@ -291,7 +295,12 @@ function Appearance({
           <AppText muted style={styles.flex}>
             {t.materialDesc}
           </AppText>
-          <Switch value={materialYou} onValueChange={setMaterialYouEnabled} />
+          <Switch
+            value={materialYou}
+            onValueChange={setMaterialYouEnabled}
+            accessibilityLabel={t.materialYou}
+            accessibilityHint={t.materialDesc}
+          />
         </View>
         <AppText style={styles.label}>{t.theme}</AppText>
         <ChoiceRow
@@ -310,6 +319,9 @@ function Appearance({
             <Pressable
               key={key}
               onPress={() => setAccentColor(key)}
+              accessibilityRole="radio"
+              accessibilityLabel={`${t.accent}: ${key}`}
+              accessibilityState={{ selected: accent === key }}
               style={[
                 styles.color,
                 {
@@ -355,7 +367,11 @@ function Appearance({
               {t.animations}
             </AppText>
           </View>
-          <Switch value={animations} onValueChange={setAnimationsEnabled} />
+          <Switch
+            value={animations}
+            onValueChange={setAnimationsEnabled}
+            accessibilityLabel={t.animations}
+          />
         </View>
         <Button theme={theme} icon="restart-alt" onPress={reset}>
           {t.reset}
@@ -403,6 +419,7 @@ function Field({ icon, value, onChangeText, placeholder, theme, secure, disabled
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
+        accessibilityLabel={placeholder}
         placeholderTextColor={theme.onSurfaceVariant}
         secureTextEntry={secure}
         editable={!disabled}
