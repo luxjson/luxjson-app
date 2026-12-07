@@ -17,7 +17,6 @@ import { AppText, DisplayText } from "../../components/AppText";
 import { useTheme } from "../../context/ThemeContext";
 import { useLanguage } from "../../context/LanguageContext";
 import { useAuth } from "../../context/AuthContext";
-import { getItchConnection, saveItchConnection } from "../../lib/itch";
 import { getGithubConnection, saveGithubConnection } from "../../lib/github";
 import { deletePost, fetchUserPosts, updateProfile } from "../../lib/communityApi";
 import * as Clipboard from 'expo-clipboard';
@@ -57,8 +56,6 @@ export default function SettingsSection() {
   const { isAuthenticated, logout, admin, currentUser, userRole, isUserAuthenticated, logoutUser } = useAuth();
   const router = useRouter();
   const [github, setGithub] = useState("luxjson");
-  const [itch, setItch] = useState("deadsml");
-  const [itchKey, setItchKey] = useState("");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -81,7 +78,6 @@ export default function SettingsSection() {
     setSaving(true);
     try {
       await saveGithubConnection(github);
-      await saveItchConnection({ username: itch, apiKey: itchKey });
       showAlert(t.saved, t.connected);
     } catch {
       showAlert(t.error, t.apiUnavailable);
@@ -142,10 +138,6 @@ export default function SettingsSection() {
             theme={theme}
             github={github}
             setGithub={setGithub}
-            itch={itch}
-            setItch={setItch}
-            itchKey={itchKey}
-            setItchKey={setItchKey}
             saving={saving}
             save={saveConnections}
           />
@@ -404,10 +396,6 @@ function Connections({
   theme,
   github,
   setGithub,
-  itch,
-  setItch,
-  itchKey,
-  setItchKey,
   saving,
   save,
 }) {
