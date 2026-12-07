@@ -154,6 +154,8 @@ export function AuthProvider({ children }) {
     setUserRole(null);
   };
 
+  const updateCurrentUser = (user) => setCurrentUser(user || null);
+
   const logout = clearSession;
   const logoutUser = clearSession;
 
@@ -168,6 +170,7 @@ export function AuthProvider({ children }) {
         loginUser,
         logout,
         logoutUser,
+        updateCurrentUser,
         api,
         isAuthenticated: !!admin,
         isUserAuthenticated: !!currentUser,
