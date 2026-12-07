@@ -11,6 +11,7 @@ permissions:
 
 jobs:
   verify:
+    name: JavaScript, security and Expo validation
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,9 +24,45 @@ jobs:
         run: |
           npm audit --json > audit-report.json || true
           node -e "const report = JSON.parse(require('node:fs').readFileSync('audit-report.json', 'utf8')); for (const [name, issue] of Object.entries(report.vulnerabilities || {})) console.log([name, 'severity=' + issue.severity, 'range=' + issue.range, 'direct=' + issue.isDirect, 'fix=' + JSON.stringify(issue.fixAvailable)].join(' | '));"
-      - name: Block critical dependency advisories
-        run: npm audit --audit-level=critical
+      - name: Require a clean dependency audit
+        run: npm audit --audit-level=low
       - run: npm test
       - run: npm run lint
-      - run: npx expo install --check
-      - run: npx expo export --platform android
+      - name: Check Expo SDK dependency alignment
+        run: npx expo install --check
+      - name: Check Expo project configuration
+        run: npx expo-doctor
+      - name: Export Android JavaScript bundle
+        run: npx expo export --platform android
+
+  android-native:
+    name: Android native debug build
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - run: npm ci
+      - name: Install Android SDK 37 toolchain
+        run: |
+          sdkmanager "platforms;android-37" "build-tools;37.0.0" "platform-tools" "ndk;27.1.12297006"
+      - name: Generate clean native Android project
+        run: npx expo prebuild --platform android --no-install --clean
+      - name: Compile debug APK
+        working-directory: android
+        run: ./gradlew --no-daemon --stacktrace assembleDebug
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: luxjson-app-debug-${{ github.sha }}
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
