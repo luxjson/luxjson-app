@@ -7,7 +7,7 @@ import {
   View,
 } from 'react-native';
 import { MaterialIcons } from '@react-native-vector-icons/material-icons/static';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { confirmAlert, showAlert } from '../../lib/ui';
 
@@ -76,6 +76,8 @@ export default function Community() {
   const [modal, setModal] = useState(false);
   const [content, setContent] = useState('');
   const [busy, setBusy] = useState(false);
+  const publishingRef = useRef(false);
+  const actionLocks = useRef(new Set());
 
   const load = useCallback(async (refresh = false) => {
     if (refresh) setRefreshing(true);
@@ -119,10 +121,11 @@ export default function Community() {
   const publish = async () => {
     const text = content.trim();
 
-    if (!text || text.length > 500) {
+    if (publishingRef.current || !text || text.length > 500) {
       return;
     }
 
+    publishingRef.current = true;
     setBusy(true);
 
     try {
@@ -148,16 +151,20 @@ export default function Community() {
         t.publishError
       );
     } finally {
+      publishingRef.current = false;
       setBusy(false);
     }
   };
 
   const actLike = async (post) => {
+    const lockKey = `like:${post.id}`;
+    if (actionLocks.current.has(lockKey)) return;
     if (!logged) {
       router.push('/login');
       return;
     }
 
+    actionLocks.current.add(lockKey);
     try {
       const response = await likePost(post.id);
 
@@ -186,15 +193,20 @@ export default function Community() {
         t.error,
         t.likeError
       );
+    } finally {
+      actionLocks.current.delete(lockKey);
     }
   };
 
   const report = async (post) => {
+    const lockKey = `report:${post.id}`;
+    if (actionLocks.current.has(lockKey)) return;
     if (!logged) {
       router.push('/login');
       return;
     }
 
+    actionLocks.current.add(lockKey);
     try {
       const confirmed = await confirmAlert(
         t.reportPost,
@@ -237,6 +249,8 @@ export default function Community() {
         t.error,
         t.reportError
       );
+    } finally {
+      actionLocks.current.delete(lockKey);
     }
   };
 
