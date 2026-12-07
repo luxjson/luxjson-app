@@ -13,7 +13,7 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function RootNavigator() {
   const { colorScheme, animations } = useTheme();
-  const [reduceMotionEnabled, setReduceMotionEnabled] = useState(false);
+  const [reduceMotionEnabled, setReduceMotionEnabled] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -37,7 +37,8 @@ function RootNavigator() {
     };
   }, []);
 
-  const transitionsEnabled = animations && !reduceMotionEnabled;
+  // Keep route transitions off until the operating-system preference is known.
+  const transitionsEnabled = animations && reduceMotionEnabled === false;
 
   return (
     <View style={{ flex: 1 }}>
