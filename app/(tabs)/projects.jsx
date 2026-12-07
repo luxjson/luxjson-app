@@ -77,8 +77,16 @@ export default function Projects() {
   }, []);
 
   useEffect(() => {
-    loadProjects();
+    let active = true;
+
+    // Defer the initial request until the effect setup has completed. Cleanup
+    // prevents a stale mount from starting a request after it was cancelled.
+    Promise.resolve().then(() => {
+      if (active) void loadProjects();
+    });
+
     return () => {
+      active = false;
       requestControllerRef.current?.abort();
       requestControllerRef.current = null;
     };
