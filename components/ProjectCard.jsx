@@ -2,10 +2,11 @@ import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { MaterialIcons } from '@react-native-vector-icons/material-icons/static';
 import { AppText, DisplayText } from './AppText';
 import { useTheme } from '../context/ThemeContext';
-import { t } from '../context/LanguageContext';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function ProjectCard({ repo, onPress }) {
   const { theme } = useTheme();
+  const { t } = useLanguage();
   return <Pressable accessibilityRole="button" accessibilityLabel={`${repo.name}. ${repo.description || t.project}. ${t.openProject}`} onPress={onPress} style={({ pressed }) => [styles.card, { backgroundColor: theme.card, borderColor: theme.surfaceVariant }, pressed && { transform: [{ translateY: 2 }], opacity: .92 }]}>
     <View style={[styles.banner, { backgroundColor: theme.primaryContainer }]}>
       {repo.owner?.avatar_url ? <Image source={{ uri: repo.owner.avatar_url }} style={styles.avatar} /> : <MaterialIcons name="code" size={42} color={theme.primary} />}
