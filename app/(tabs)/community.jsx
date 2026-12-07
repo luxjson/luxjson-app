@@ -18,6 +18,7 @@ import { AppText, DisplayText } from '../../components/AppText';
 
 import { useTheme } from '../../context/ThemeContext';
 import { getModalAnimationType } from '../../lib/motion';
+import { scaleDensityStyle } from '../../lib/density';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
 
