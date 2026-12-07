@@ -3,11 +3,12 @@ import { MaterialIcons } from '@react-native-vector-icons/material-icons/static'
 import { useState } from 'react';
 import { AppText, DisplayText } from './AppText';
 import { useTheme } from '../context/ThemeContext';
+import { getModalAnimationType } from '../lib/motion';
 import { sendContactEmail } from '../lib/email';
 import { useLanguage } from '../context/LanguageContext';
 
 export default function ContactSheet({ visible, onClose }) {
-  const { theme } = useTheme();
+  const { theme, animations, reduceMotionEnabled } = useTheme();
   const { t } = useLanguage();
   const [form, setForm] = useState({ name: '', email: '', subject: '', message: '' });
   const [status, setStatus] = useState('');
@@ -43,7 +44,7 @@ export default function ContactSheet({ visible, onClose }) {
       setBusy(false);
     }
   };
-  return <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+  return <Modal visible={visible} transparent animationType={getModalAnimationType(animations, reduceMotionEnabled, 'slide')} onRequestClose={onClose}>
     <View style={styles.overlay} accessibilityViewIsModal><View style={[styles.sheet, { backgroundColor: theme.surface }]}>
       <View style={styles.header}><DisplayText style={styles.title}>{t.contactTitle}</DisplayText><Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t.close}><MaterialIcons name="close" size={28} color={theme.onSurface} /></Pressable></View>
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
