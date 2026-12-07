@@ -16,7 +16,7 @@ import { confirmAlert, showAlert } from '../../../lib/ui';
 export default function PostsList() {
   const { theme } = useTheme();
   const { t, locale } = useLanguage(); const { api } = useAuth(); const router = useRouter(); const [posts, setPosts] = useState([]); const [loading, setLoading] = useState(true); const [deleting, setDeleting] = useState(null);
-  const load = async () => { setLoading(true); try { const r = await api.get('/blog/posts?publishedOnly=false&limit=100'); setPosts((Array.isArray(r.data) ? r.data : (r.data.posts || r.data.data || []))); } catch { showAlert(t.error, t.loadError); } finally { setLoading(false); } };
+  const load = async () => { try { const r = await api.get('/blog/posts?publishedOnly=false&limit=100'); setPosts((Array.isArray(r.data) ? r.data : (r.data.posts || r.data.data || []))); } catch { showAlert(t.error, t.loadError); } finally { setLoading(false); } };
   useEffect(() => { load(); }, []);
   const deletePost = async (id) => {
     if (!id || deleting !== null) return;
