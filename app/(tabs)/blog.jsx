@@ -14,7 +14,7 @@ import { resolveImageUrl } from "../../lib/safeUrl";
 
 function Card({ post }) {
   const { theme } = useTheme();
-  const { t, locale } = useLanguage();
+  const { locale } = useLanguage();
   const router = useRouter();
   const coverImage = resolveImageUrl(post.cover_image);
   return (
@@ -70,7 +70,7 @@ function Card({ post }) {
 }
 export default function Blog() {
   const { theme } = useTheme();
-  const { t, locale } = useLanguage();
+  const { t } = useLanguage();
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -93,7 +93,26 @@ export default function Blog() {
   };
   
   useEffect(() => {
-    fetchPosts().finally(() => setLoading(false));
+    let active = true;
+
+    api.get("/blog/posts?limit=10&publishedOnly=true")
+      .then((response) => {
+        if (!active) return;
+        setPosts(unwrapList(response));
+        setError(false);
+      })
+      .catch(() => {
+        if (!active) return;
+        setPosts([]);
+        setError(true);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
 
