@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import {
-  AccessibilityInfo,
   Animated,
   Easing,
   Platform,
@@ -8,40 +7,16 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../context/ThemeContext';
+import { shouldAnimateMotion } from '../lib/motion';
 
 export default function Screen({ children, style }) {
-  const { theme, animations } = useTheme();
-  const [reduceMotionEnabled, setReduceMotionEnabled] = useState(null);
+  const { theme, animations, reduceMotionEnabled } = useTheme();
   const [opacity] = useState(() => new Animated.Value(1));
   const [translateY] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
-    let active = true;
-
-    AccessibilityInfo.isReduceMotionEnabled()
-      .then((enabled) => {
-        if (active) setReduceMotionEnabled(Boolean(enabled));
-      })
-      .catch(() => {
-        if (active) setReduceMotionEnabled(false);
-      });
-
-    const subscription = AccessibilityInfo.addEventListener(
-      'reduceMotionChanged',
-      setReduceMotionEnabled,
-    );
-
-    return () => {
-      active = false;
-      subscription.remove();
-    };
-  }, []);
-
-  useEffect(() => {
     // Keep the first frame visible while the operating-system preference loads.
-    if (reduceMotionEnabled === null) return undefined;
-
-    if (!animations || reduceMotionEnabled) {
+    if (!shouldAnimateMotion(animations, reduceMotionEnabled)) {
       opacity.setValue(1);
       translateY.setValue(0);
       return undefined;
