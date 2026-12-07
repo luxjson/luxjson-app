@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { MaterialIcons } from '@react-native-vector-icons/material-icons/static';
 import Screen from '../components/Screen';
@@ -11,33 +11,56 @@ import { useLanguage } from '../context/LanguageContext';
 import { API_URL } from '../constants/config';
 
 export default function Insomnia() {
-  const { theme } = useTheme(); const { t } = useLanguage(); const [status,setStatus]=useState('loading'); const [latency,setLatency]=useState(null);
-  const health=async()=>{const start=Date.now();try{const r=await fetch(`${API_URL}/health`);setLatency(Date.now()-start);setStatus(r.ok?'online':'error');}catch{setStatus('error');setLatency(null);}};
-  useEffect(() => {
-    let active = true;
-    const started = Date.now();
+  const { theme } = useTheme();
+  const { t } = useLanguage();
+  const [status, setStatus] = useState('loading');
+  const [latency, setLatency] = useState(null);
+  const controllerRef = useRef(null);
 
-    fetch(`${API_URL}/health`)
-      .then((response) => {
-        if (!active) return;
-        setLatency(Date.now() - started);
-        setStatus(response.ok ? 'online' : 'error');
-      })
-      .catch(() => {
-        if (!active) return;
+  const health = useCallback(async () => {
+    controllerRef.current?.abort();
+
+    const controller = new AbortController();
+    controllerRef.current = controller;
+    const started = Date.now();
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, 8000);
+
+    setStatus('loading');
+    setLatency(null);
+
+    try {
+      const response = await fetch(`${API_URL}/health`, {
+        signal: controller.signal,
+      });
+      setLatency(Date.now() - started);
+      setStatus(response.ok ? 'online' : 'error');
+    } catch (error) {
+      if (timedOut) {
         setStatus('error');
         setLatency(null);
-      });
-
-    return () => {
-      active = false;
-    };
+      } else if (error?.name !== 'AbortError') {
+        setStatus('error');
+        setLatency(null);
+      }
+    } finally {
+      clearTimeout(timer);
+      if (controllerRef.current === controller) controllerRef.current = null;
+    }
   }, []);
+
+  useEffect(() => {
+    health();
+    return () => controllerRef.current?.abort();
+  }, [health]);
   return <Screen><ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
     <AppHeader title={t.insomnia} />
     <BackButton fallback="/(tabs)/projects"/>
     <View style={[styles.hero,{backgroundColor:theme.onSurface}]}><View style={[styles.logo,{backgroundColor:theme.primary}]}><MaterialIcons name="terminal" size={31} color={theme.onPrimary}/></View><AppText style={[styles.eyebrow,{color:theme.primaryContainer}]}>{t.project}</AppText><DisplayText style={[styles.title,{color:theme.surface}]}>{t.insomnia}</DisplayText><AppText style={{color:theme.surfaceVariant,lineHeight:22}}>{t.insomniaSlogan}</AppText></View>
-    <View style={[styles.status,{backgroundColor:theme.card,borderColor:theme.surfaceVariant}]}><View style={[styles.dot,{backgroundColor:status==='online'?theme.success:status==='error'?theme.error:theme.warning}]}/><View style={{flex:1}}><AppText style={styles.statusTitle}>{status==='online'?'API ONLINE':status==='error'?'API UNAVAILABLE':'CHECKING API'}</AppText><AppText muted style={styles.statusDesc}>{latency!==null?`${API_URL} · ${latency}ms`:API_URL}</AppText></View><Pressable onPress={()=>{setStatus('loading');health();}}><MaterialIcons name="refresh" size={22} color={theme.primary}/></Pressable></View>
+    <View style={[styles.status,{backgroundColor:theme.card,borderColor:theme.surfaceVariant}]}><View style={[styles.dot,{backgroundColor:status==='online'?theme.success:status==='error'?theme.error:theme.warning}]}/><View style={{flex:1}}><AppText style={styles.statusTitle}>{status==='online'?'API ONLINE':status==='error'?'API UNAVAILABLE':'CHECKING API'}</AppText><AppText muted style={styles.statusDesc}>{latency!==null?`${API_URL} · ${latency}ms`:API_URL}</AppText></View><Pressable onPress={health} accessibilityRole="button" accessibilityLabel={t.refresh}><MaterialIcons name="refresh" size={22} color={theme.primary}/></Pressable></View>
     <View style={[styles.card,{backgroundColor:theme.card,borderColor:theme.surfaceVariant}]}><AppText style={styles.heading}>API WORKSPACE</AppText><Endpoint method="GET" path="/api/health" theme={theme}/><Endpoint method="GET" path="/api/blog/posts" theme={theme}/><Endpoint method="POST" path="/api/auth/login" theme={theme}/><AppText muted style={styles.note}>{t.insomniaDesc}</AppText><Pressable onPress={()=>openExternal(`${API_URL.replace(/\/api\/?$/, "")}/docs`)} style={[styles.button,{backgroundColor:theme.primary}]}><AppText style={{color:theme.onPrimary,fontWeight:'700'}}>{t.docs}</AppText><MaterialIcons name="open-in-new" size={19} color={theme.onPrimary}/></Pressable></View>
     <View style={[styles.card,{backgroundColor:theme.primaryContainer}]}><View style={styles.row}><MaterialIcons name="science" size={24} color={theme.primary}/><View style={{flex:1}}><AppText style={styles.heading}>INSOMNIA PROJECT</AppText><AppText muted style={{lineHeight:19}}>{t.insomniaSlogan}</AppText></View></View><Pressable onPress={()=>openExternal('https://somiari.itch.io/insomnia')} style={[styles.outline,{borderColor:theme.primary}]}><AppText style={{color:theme.primary,fontWeight:'700'}}>{t.openInsomnia}</AppText><MaterialIcons name="open-in-new" size={18} color={theme.primary}/></Pressable></View>
   </ScrollView></Screen>;
