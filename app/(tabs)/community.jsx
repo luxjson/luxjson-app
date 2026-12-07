@@ -74,6 +74,8 @@ export default function Community() {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const requestControllerRef = useRef(null);
   const [modal, setModal] = useState(false);
   const [content, setContent] = useState('');
   const [busy, setBusy] = useState(false);
@@ -81,43 +83,48 @@ export default function Community() {
   const actionLocks = useRef(new Set());
 
   const load = useCallback(async (refresh = false) => {
+    requestControllerRef.current?.abort();
+    const controller = new AbortController();
+    requestControllerRef.current = controller;
+
     if (refresh) setRefreshing(true);
+    else setLoading(true);
 
     try {
-      const response = await fetchPosts();
+      const response = await fetchPosts({}, {
+        signal: controller.signal,
+        timeout: 12_000,
+      });
+      if (controller.signal.aborted) return;
 
-      if (response.success) {
-        setPosts(response.data || []);
-      }
-    } catch (error) {
-      console.error('Erro ao carregar posts:', error);
-    } finally {
-      if (refresh) {
-        setRefreshing(false);
+      if (response.success && Array.isArray(response.data)) {
+        setPosts(response.data);
+        setLoadError(false);
       } else {
+        // Preserve the last successful feed; a failed request is not an empty feed.
+        setLoadError(true);
+      }
+    } catch (requestError) {
+      if (!controller.signal.aborted && __DEV__) {
+        console.warn('Community feed request failed:', requestError?.message || requestError);
+      }
+      if (!controller.signal.aborted) setLoadError(true);
+    } finally {
+      if (requestControllerRef.current === controller) {
+        requestControllerRef.current = null;
         setLoading(false);
+        setRefreshing(false);
       }
     }
   }, []);
 
   useEffect(() => {
-    let active = true;
-
-    fetchPosts()
-      .then((response) => {
-        if (active && response.success) setPosts(response.data || []);
-      })
-      .catch((error) => {
-        if (active && __DEV__) console.error('Erro ao carregar posts:', error);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-
+    load();
     return () => {
-      active = false;
+      requestControllerRef.current?.abort();
+      requestControllerRef.current = null;
     };
-  }, []);
+  }, [load]);
 
   const publish = async () => {
     const text = content.trim();
@@ -554,17 +561,33 @@ export default function Community() {
           onRefresh={() => load(true)}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.list}
+          ListHeaderComponent={
+            loadError && posts.length > 0 ? (
+              <AppText muted>{t.loadError}</AppText>
+            ) : null
+          }
           ListEmptyComponent={
             <View style={styles.empty}>
               <MaterialIcons
-                name="forum"
+                name={loadError ? "cloud-off" : "forum"}
                 size={44}
                 color={theme.onSurfaceVariant}
               />
 
               <AppText muted>
-                {t.noPosts}
+                {loadError ? t.loadError : t.noPosts}
               </AppText>
+              {loadError ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => load(true)}
+                  style={styles.smallButton}
+                >
+                  <AppText style={{ color: theme.primary }}>
+                    {t.retry || t.tryAgain || t.back}
+                  </AppText>
+                </Pressable>
+              ) : null}
             </View>
           }
         />
