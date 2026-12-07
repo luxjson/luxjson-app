@@ -30,8 +30,6 @@ export default function Projects() {
   const [info, setInfo] = useState(false);
 
   const load = useCallback(async () => {
-    setLoading(true);
-
     try {
       const username = await getGithubConnection();
       const result = await fetchGithubProfile(username);
