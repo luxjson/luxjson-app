@@ -14,6 +14,7 @@ import {
   formatDebugReport,
   getDebugLogs,
   subscribeDebugLogs,
+  recordDebugError,
 } from '../lib/debugLog';
 
 export default function DebugModePanel({ theme }) {
@@ -32,6 +33,7 @@ export default function DebugModePanel({ theme }) {
       }));
       setNotice('Diagnostic report copied. Paste it into the conversation.');
     } catch (error) {
+      recordDebugError(error, 'debug.copy-report');
       setNotice('Could not copy the report. Try again.');
     }
   };
