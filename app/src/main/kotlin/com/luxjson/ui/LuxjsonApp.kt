@@ -1,0 +1,167 @@
+package com.luxjson.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Article
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.luxjson.data.AppSettings
+import com.luxjson.ui.theme.LuxFont
+import com.luxjson.viewmodel.AppViewModel
+
+private data class AppTab(
+    val route: String,
+    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+    val labelKey: String
+)
+
+@Composable
+fun LuxjsonApp(viewModel: AppViewModel, settings: AppSettings, uiState: com.luxjson.data.AppUiState) {
+    val navController = rememberNavController()
+    val backStack by navController.currentBackStackEntryAsState()
+    val currentRoute = backStack?.destination?.route.orEmpty()
+    val mainRoutes = setOf("home", "projects", "community", "blog", "settings")
+    val showNavigation = currentRoute in mainRoutes
+    val tabs = listOf(
+        AppTab("home", Icons.Default.Home, "home"),
+        AppTab("projects", Icons.Default.Code, "projects"),
+        AppTab("community", Icons.Default.People, "community"),
+        AppTab("blog", Icons.Default.Article, "blog"),
+        AppTab("settings", Icons.Default.Settings, "settings")
+    )
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets.safeDrawing,
+        bottomBar = {
+            if (showNavigation) {
+                if (settings.navigationStyle == "floating") {
+                    Box(
+                        modifier = Modifier.padding(bottom = 12.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Surface(
+                            modifier = Modifier.width(320.dp),
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surface,
+                            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.surfaceVariant)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 5.dp),
+                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                tabs.forEach { tab ->
+                                    val selected = currentRoute == tab.route
+                                    Surface(
+                                        modifier = Modifier.weight(1f).clip(CircleShape).clickable {
+                                            navController.navigate(tab.route) {
+                                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                                launchSingleTop = true
+                                                restoreState = true
+                                            }
+                                        },
+                                        shape = CircleShape,
+                                        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
+                                    ) {
+                                        Box(
+                                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 13.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(tab.icon, contentDescription = tab.labelKey, tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    NavigationBar(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        tonalElevation = 0.dp
+                    ) {
+                        tabs.forEach { tab ->
+                            val selected = currentRoute == tab.route
+                            NavigationBarItem(
+                                selected = selected,
+                                onClick = {
+                                    navController.navigate(tab.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                },
+                                icon = { Icon(tab.icon, contentDescription = null) },
+                                label = { Text(Texts.get(settings.language, tab.labelKey), fontFamily = LuxFont) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    ) { insets ->
+        NavHost(
+            navController = navController,
+            startDestination = "home",
+            modifier = Modifier.fillMaxSize().padding(insets)
+        ) {
+            composable("home") { HomeScreen(viewModel, settings, uiState, navController) }
+            composable("projects") { ProjectsScreen(viewModel, settings, uiState, navController) }
+            composable("community") { CommunityScreen(viewModel, settings, uiState, navController) }
+            composable("blog") { BlogScreen(viewModel, settings, uiState, navController) }
+            composable("settings") { SettingsScreen(viewModel, settings, uiState, navController) }
+            composable("settings/{section}") { entry ->
+                SettingsDetailScreen(viewModel, settings, uiState, entry.arguments?.getString("section") ?: "appearance", navController)
+            }
+            composable("blog/{slug}") { entry ->
+                BlogDetailScreen(viewModel, settings, entry.arguments?.getString("slug").orEmpty(), navController)
+            }
+            composable("login") { LoginScreen(viewModel, settings, uiState, navController) }
+            composable("register") { RegisterScreen(viewModel, settings, navController) }
+            composable("insomnia") { InsomniaScreen(settings, navController) }
+            composable("admin") { AdminScreen(viewModel, settings, uiState, navController) }
+            composable("admin/posts") { AdminPostsScreen(viewModel, settings, navController) }
+            composable("admin/reports") { AdminReportsScreen(settings, navController) }
+        }
+    }
+}

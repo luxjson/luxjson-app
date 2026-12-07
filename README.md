@@ -1,46 +1,43 @@
-<!--
-      - This Source Code Form is subject to the terms of the Mozilla Public
-      - License, v. 2.0. If a copy of the MPL was not distributed with this
-      - file, You can obtain one at http://mozilla.org/MPL/2.0/.
-      -->
-   <!-- TODO: Get a job -->
-   <img src="https://luxjson.is-a.dev/favicon.png" width="100px" height="100px" style="border-radius: 30%; margin-right:15px" align="left">
-   
-   ### `luxjson`
-   
-   ![Status](https://img.shields.io/badge/STATUS-OPERATIONAL-green)
-   ![Version](https://img.shields.io/badge/VERSION-1.0.1-gold)
-   ![OS](https://img.shields.io/badge/OS-ANDROID-3DDC84)
-   
-   **luxjson** - The official luxjson mobile application.
-   
-   <div flex="true">
-     <a href="https://luxjson.is-a.dev">
-       Website
-     </a>
-     •
-     <a href="https://github.com/luxjson">
-       GitHub
-     </a>
-     •
-     <a href="https://github.com/luxjson/luxjson-app/releases/latest">
-       Download
-     </a>
-   </div>
-   
-   ### Features
-   
-   - Blog and posts
-   - JWT authentication
-   - Admin dashboard
-   - Material You interface
-   - Dark / Light mode
-   - Portuguese / English / Spanish
-   
-   ### Download
-   
-   [Download the latest Android version](https://github.com/luxjson/luxjson-app/releases/latest)
-   
-   ### Contributing
-   
-   If you'd like to report a bug, please do so on our [GitHub Issues page](https://github.com/luxjson)
+# luxjson Android
+
+Native Android application for **luxjson**, implemented in Kotlin and Jetpack Compose.
+
+## Build
+
+Requirements: Android SDK Platform 37, JDK 17, and an internet connection for the first Gradle dependency download.
+
+Windows:
+
+```powershell
+.\gradlew.bat testDebugUnitTest assembleDebug assembleRelease
+```
+
+macOS / Linux:
+
+```bash
+./gradlew testDebugUnitTest assembleDebug assembleRelease
+```
+
+The Debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
+
+The bootstrap launcher downloads the pinned Gradle 9.6.0 distribution from the official Gradle host and verifies its SHA-256 checksum before running it. A local Gradle 9.6.0 installation can also be used directly.
+
+## Architecture
+
+- Kotlin + Jetpack Compose UI, with screen-level state held in a ViewModel.
+- Repository-based API and GitHub data access using OkHttp and bounded request timeouts.
+- DataStore for theme, language, density, navigation, animation, and GitHub profile preferences.
+- AES-GCM session encryption using a non-exportable Android Keystore key. Session backup is excluded.
+- HTTPS-only API access to `https://api.luxjson.is-a.dev/api`.
+
+## Visual design
+
+The native implementation reuses the existing brand font, app icon, six language dictionaries, and the original light/dark color tokens. The UI keeps the same rounded cards, large headings, accent colors, and selectable classic/floating bottom navigation.
+
+## Diagnostics
+
+Debug builds expose a Debug mode item in Settings. It displays package/build/network diagnostics. Native crashes before Compose starts are captured by Android system logs; they are not hidden behind an in-app splash timeout.
+
+## Migration notes
+
+The original Expo source is retained in this branch as a visual and behavior reference during parity verification. The Android app module is the native build target; no Expo or React Native runtime is required to compile or launch it.

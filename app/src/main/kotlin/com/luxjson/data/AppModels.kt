@@ -1,0 +1,84 @@
+package com.luxjson.data
+
+data class AppSettings(
+    val themeMode: String = "system",
+    val language: String = "pt",
+    val materialYou: Boolean = false,
+    val accent: String = "blue",
+    val navigationStyle: String = "classic",
+    val density: String = "comfortable",
+    val animations: Boolean = true,
+    val githubUsername: String = "luxjson"
+)
+
+data class AuthSession(
+    val token: String,
+    val role: String,
+    val id: Long? = null,
+    val name: String = "",
+    val username: String = ""
+)
+
+data class GithubProfile(
+    val name: String,
+    val username: String,
+    val avatarUrl: String,
+    val bio: String,
+    val publicRepos: Int,
+    val followers: Int,
+    val following: Int,
+    val htmlUrl: String
+)
+
+data class Project(
+    val id: Long,
+    val name: String,
+    val description: String,
+    val language: String,
+    val stars: Int,
+    val forks: Int,
+    val openIssues: Int,
+    val avatarUrl: String,
+    val htmlUrl: String,
+    val updatedAt: String
+)
+
+data class BlogPost(
+    val id: Long,
+    val slug: String,
+    val title: String,
+    val excerpt: String,
+    val content: String,
+    val coverUrl: String,
+    val publishedAt: String,
+    val views: Int,
+    val published: Boolean
+)
+
+data class CommunityPost(
+    val id: Long,
+    val authorId: Long?,
+    val authorName: String,
+    val registrationNumber: String,
+    val isAdmin: Boolean,
+    val content: String,
+    val createdAt: String,
+    val likes: Int,
+    val likedByMe: Boolean,
+    val canDelete: Boolean,
+    val reportReason: String = ""
+)
+
+data class AppUiState(
+    val session: AuthSession? = null,
+    val profile: GithubProfile? = null,
+    val projects: List<Project> = emptyList(),
+    val blogPosts: List<BlogPost> = emptyList(),
+    val communityPosts: List<CommunityPost> = emptyList(),
+    val loadingProjects: Boolean = false,
+    val loadingBlog: Boolean = false,
+    val loadingCommunity: Boolean = false,
+    val serverOnline: Boolean? = null,
+    val serverLatencyMs: Long? = null,
+    val lastError: String? = null
+)

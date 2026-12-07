@@ -1,0 +1,139 @@
+package com.luxjson.ui.theme
+
+import android.os.Build
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.sp
+import com.luxjson.R
+import com.luxjson.data.AppSettings
+
+private val LightPrimary = Color(0xFF1434CB)
+private val LightBackground = Color(0xFFF9F9FF)
+private val LightSurface = Color(0xFFF9F9FF)
+private val LightCard = Color(0xFFFFFFFF)
+private val LightSurfaceVariant = Color(0xFFE2E2EC)
+private val LightOnSurface = Color(0xFF1A1B20)
+private val LightOnVariant = Color(0xFF45464F)
+private val LightOutline = Color(0xFF767780)
+private val LightError = Color(0xFFBA1A1A)
+private val LightSuccess = Color(0xFF2E6B45)
+
+private val DarkPrimary = Color(0xFFB9C3FF)
+private val DarkBackground = Color(0xFF101116)
+private val DarkSurface = Color(0xFF101116)
+private val DarkCard = Color(0xFF1A1B20)
+private val DarkSurfaceVariant = Color(0xFF45464F)
+private val DarkOnSurface = Color(0xFFE3E2E8)
+private val DarkOnVariant = Color(0xFFC6C6D0)
+private val DarkOutline = Color(0xFF90909A)
+private val DarkError = Color(0xFFFFB4AB)
+private val DarkSuccess = Color(0xFF9DD5AD)
+
+val LuxFont = FontFamily(Font(R.font.lux_firs_neue, FontWeight.Normal))
+
+val AccentColors = mapOf(
+    "blue" to Color(0xFF1434CB),
+    "violet" to Color(0xFF7C4DFF),
+    "cyan" to Color(0xFF00A6C7),
+    "pink" to Color(0xFFE84A8A),
+    "green" to Color(0xFF22A06B),
+    "orange" to Color(0xFFF59E0B)
+)
+
+@Composable
+fun LuxTheme(settings: AppSettings, content: @Composable () -> Unit) {
+    val systemDark = isSystemInDarkTheme()
+    val dark = when (settings.themeMode) {
+        "light" -> false
+        "dark" -> true
+        else -> systemDark
+    }
+    val context = LocalContext.current
+    val dynamic = settings.materialYou && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val base = when {
+        dynamic && dark -> dynamicDarkColorScheme(context)
+        dynamic && !dark -> dynamicLightColorScheme(context)
+        dark -> darkColorScheme(
+            primary = DarkPrimary,
+            onPrimary = Color(0xFF08248D),
+            primaryContainer = Color(0xFF0F2FBC),
+            onPrimaryContainer = Color(0xFFDDE2FF),
+            secondary = Color(0xFFC3C6DD),
+            onSecondary = Color(0xFF2D3040),
+            secondaryContainer = Color(0xFF454859),
+            onSecondaryContainer = Color(0xFFDFE2F9),
+            tertiary = Color(0xFFE6B9D7),
+            onTertiary = Color(0xFF44263D),
+            background = DarkBackground,
+            onBackground = DarkOnSurface,
+            surface = DarkCard,
+            onSurface = DarkOnSurface,
+            surfaceVariant = DarkSurfaceVariant,
+            onSurfaceVariant = DarkOnVariant,
+            outline = DarkOutline,
+            error = DarkError
+        )
+        else -> lightColorScheme(
+            primary = LightPrimary,
+            onPrimary = Color.White,
+            primaryContainer = Color(0xFFDDE2FF),
+            onPrimaryContainer = Color(0xFF00145C),
+            secondary = Color(0xFF5B5F71),
+            onSecondary = Color.White,
+            secondaryContainer = Color(0xFFDFE2F9),
+            onSecondaryContainer = Color(0xFF181B2B),
+            tertiary = Color(0xFF76546D),
+            onTertiary = Color.White,
+            background = LightBackground,
+            onBackground = LightOnSurface,
+            surface = LightCard,
+            onSurface = LightOnSurface,
+            surfaceVariant = LightSurfaceVariant,
+            onSurfaceVariant = LightOnVariant,
+            outline = LightOutline,
+            error = LightError
+        )
+    }
+    val accent = AccentColors[settings.accent] ?: LightPrimary
+    val brightAccent = if (dark) {
+        Color(
+            red = (accent.red * 0.72f + 0.28f).coerceIn(0f, 1f),
+            green = (accent.green * 0.72f + 0.28f).coerceIn(0f, 1f),
+            blue = (accent.blue * 0.72f + 0.28f).coerceIn(0f, 1f),
+            alpha = 1f
+        )
+    } else accent
+    val scheme = if (!settings.materialYou && settings.accent != "blue") {
+        base.copy(
+            primary = brightAccent,
+            primaryContainer = if (dark) accent.copy(alpha = 0.34f) else accent.copy(alpha = 0.12f)
+        )
+    } else base
+    val typography = androidx.compose.material3.Typography(
+        displayLarge = TextStyle(fontFamily = LuxFont, fontWeight = FontWeight.Normal, fontSize = 42.sp, lineHeight = 46.sp),
+        displayMedium = TextStyle(fontFamily = LuxFont, fontWeight = FontWeight.Normal, fontSize = 38.sp, lineHeight = 42.sp),
+        headlineLarge = TextStyle(fontFamily = LuxFont, fontWeight = FontWeight.Normal, fontSize = 31.sp, lineHeight = 36.sp),
+        headlineMedium = TextStyle(fontFamily = LuxFont, fontWeight = FontWeight.Normal, fontSize = 27.sp, lineHeight = 31.sp),
+        titleLarge = TextStyle(fontFamily = LuxFont, fontWeight = FontWeight.Normal, fontSize = 22.sp, lineHeight = 27.sp),
+        titleMedium = TextStyle(fontFamily = LuxFont, fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 21.sp),
+        bodyLarge = TextStyle(fontFamily = LuxFont, fontWeight = FontWeight.Normal, fontSize = 15.sp, lineHeight = 22.sp),
+        bodyMedium = TextStyle(fontFamily = LuxFont, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 20.sp),
+        bodySmall = TextStyle(fontFamily = LuxFont, fontWeight = FontWeight.Normal, fontSize = 12.sp, lineHeight = 17.sp),
+        labelLarge = TextStyle(fontFamily = LuxFont, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 18.sp),
+        labelMedium = TextStyle(fontFamily = LuxFont, fontWeight = FontWeight.Bold, fontSize = 11.sp, lineHeight = 15.sp),
+        labelSmall = TextStyle(fontFamily = LuxFont, fontWeight = FontWeight.Bold, fontSize = 10.sp, lineHeight = 13.sp)
+    )
+    MaterialTheme(colorScheme = scheme, typography = typography, content = content)
+}

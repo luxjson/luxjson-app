@@ -1,0 +1,330 @@
+package com.luxjson.data
+
+import android.content.Context
+import android.net.Uri
+import com.luxjson.BuildConfig
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+
+class ApiFailure(val status: Int, message: String) : IOException(message)
+
+class AppRepository(context: Context) {
+    private val sessions = SecureTokenStore(context)
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(18, TimeUnit.SECONDS)
+        .writeTimeout(18, TimeUnit.SECONDS)
+        .callTimeout(22, TimeUnit.SECONDS)
+        .followRedirects(false)
+        .followSslRedirects(false)
+        .build()
+    private val jsonType = "application/json; charset=utf-8".toMediaType()
+
+    suspend fun tokenExists(): Boolean = withContext(Dispatchers.IO) { sessions.read() != null }
+
+    suspend fun login(username: String, password: String): AuthSession = withContext(Dispatchers.IO) {
+        val body = JSONObject().put("username", username.trim()).put("password", password)
+        val result = apiRequest("/community/auth/login", "POST", body, auth = false)
+        val token = result.optString("token")
+        if (token.isBlank()) throw IOException(result.optString("message", "Login failed."))
+        sessions.save(token)
+        val user = result.optJSONObject("user") ?: result.optJSONObject("admin") ?: JSONObject()
+        AuthSession(
+            token = token,
+            role = result.optString("role", "user"),
+            id = user.optLong("id").takeIf { it > 0 },
+            name = user.optString("name"),
+            username = user.optString("username", username.trim())
+        )
+    }
+
+    suspend fun register(name: String, username: String, password: String, confirmPassword: String) {
+        withContext(Dispatchers.IO) {
+            val body = JSONObject()
+                .put("name", name.trim())
+                .put("username", username.trim())
+                .put("password", password)
+                .put("confirmPassword", confirmPassword)
+            apiRequest("/community/auth/register", "POST", body, auth = false)
+        }
+    }
+
+    suspend fun logout() = withContext(Dispatchers.IO) { sessions.clear() }
+
+    suspend fun fetchProfile(username: String): GithubProfile = withContext(Dispatchers.IO) {
+        val clean = username.trim().removePrefix("@").ifBlank { "luxjson" }
+        val data = externalJson("https://api.github.com/users/${Uri.encode(clean)}")
+        GithubProfile(
+            name = data.optString("name").ifBlank { clean },
+            username = data.optString("login", clean),
+            avatarUrl = data.optString("avatar_url"),
+            bio = data.optString("bio"),
+            publicRepos = data.optInt("public_repos"),
+            followers = data.optInt("followers"),
+            following = data.optInt("following"),
+            htmlUrl = data.optString("html_url", "https://github.com/$clean")
+        )
+    }
+
+    suspend fun fetchProjects(username: String): List<Project> = withContext(Dispatchers.IO) {
+        val clean = username.trim().removePrefix("@").ifBlank { "luxjson" }
+        val array = externalArray(
+            "https://api.github.com/users/${Uri.encode(clean)}/repos?per_page=100&sort=pushed"
+        )
+        buildList {
+            for (i in 0 until array.length()) {
+                val item = array.optJSONObject(i) ?: continue
+                if (item.optBoolean("fork")) continue
+                val owner = item.optJSONObject("owner")
+                add(
+                    Project(
+                        id = item.optLong("id"),
+                        name = item.optString("name"),
+                        description = item.optString("description"),
+                        language = item.optString("language"),
+                        stars = item.optInt("stargazers_count"),
+                        forks = item.optInt("forks_count"),
+                        openIssues = item.optInt("open_issues_count"),
+                        avatarUrl = owner?.optString("avatar_url").orEmpty(),
+                        htmlUrl = item.optString("html_url"),
+                        updatedAt = item.optString("pushed_at")
+                    )
+                )
+            }
+        }.sortedByDescending { it.updatedAt }
+    }
+
+    suspend fun fetchBlogPosts(): List<BlogPost> = withContext(Dispatchers.IO) {
+        val json = apiRequest("/blog/posts?limit=10&publishedOnly=true", auth = false)
+        parseBlogPosts(findArray(json, "posts", "data"))
+    }
+
+    suspend fun fetchBlogPost(slug: String): BlogPost = withContext(Dispatchers.IO) {
+        val safeSlug = Uri.encode(slug)
+        val json = apiRequest("/blog/posts/$safeSlug", auth = false)
+        val item = json.optJSONObject("post") ?: json.optJSONObject("data") ?: json
+        parseBlogPost(item)
+    }
+
+    suspend fun fetchCommunityPosts(): List<CommunityPost> = withContext(Dispatchers.IO) {
+        val json = apiRequest("/community/posts?limit=30&offset=0", auth = true, allowMissingSession = true)
+        parseCommunityPosts(findArray(json, "posts", "data"))
+    }
+
+    suspend fun createCommunityPost(content: String) = withContext(Dispatchers.IO) {
+        apiRequest("/community/posts", "POST", JSONObject().put("content", content.trim()))
+    }
+
+    suspend fun likePost(id: Long) = withContext(Dispatchers.IO) {
+        apiRequest("/community/posts/$id/like", "POST", JSONObject())
+    }
+
+    suspend fun reportPost(id: Long, reason: String) = withContext(Dispatchers.IO) {
+        apiRequest("/community/posts/$id/report", "POST", JSONObject().put("reason", reason))
+    }
+
+    suspend fun deleteCommunityPost(id: Long) = withContext(Dispatchers.IO) {
+        apiRequest("/community/posts/$id", "DELETE")
+    }
+
+    suspend fun fetchCurrentUser(): JSONObject = withContext(Dispatchers.IO) {
+        apiRequest("/community/auth/me", auth = true)
+    }
+
+    suspend fun restoreSession(): AuthSession? = withContext(Dispatchers.IO) {
+        val token = sessions.read() ?: return@withContext null
+        try {
+            val result = apiRequest("/community/auth/me", auth = true)
+            val profile = result.optJSONObject("user")
+                ?: result.optJSONObject("admin")
+                ?: result.optJSONObject("data")
+                ?: result
+            val role = result.optString("role", if (result.has("admin")) "admin" else "user")
+            AuthSession(
+                token = token,
+                role = role,
+                id = profile.optLong("id").takeIf { it > 0 },
+                name = profile.optString("name"),
+                username = profile.optString("username")
+            )
+        } catch (_: Exception) {
+            sessions.clear()
+            null
+        }
+    }
+
+    suspend fun updateProfile(name: String, username: String, avatarUrl: String): JSONObject = withContext(Dispatchers.IO) {
+        apiRequest(
+            "/community/auth/profile",
+            "PUT",
+            JSONObject().put("name", name.trim()).put("username", username.trim()).put("avatar_url", avatarUrl.trim())
+        )
+    }
+
+    suspend fun health(): Long = withContext(Dispatchers.IO) {
+        val started = System.nanoTime()
+        apiRequest("/health", auth = false)
+        TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started)
+    }
+
+    suspend fun sendContactEmail(name: String, email: String, subject: String, message: String) {
+        // EmailJS is intentionally not guessed or embedded: the legacy .env may
+        // contain deployment-specific public configuration that is not in Git.
+        throw IOException("Contact email configuration is not available in this native build.")
+    }
+
+    suspend fun adminStats(): JSONObject = withContext(Dispatchers.IO) {
+        apiRequest("/blog/stats", auth = true)
+    }
+
+    suspend fun adminPosts(): List<BlogPost> = withContext(Dispatchers.IO) {
+        val json = apiRequest("/blog/posts?limit=50&publishedOnly=false", auth = true)
+        parseBlogPosts(findArray(json, "posts", "data"))
+    }
+
+    suspend fun saveAdminPost(id: Long?, title: String, excerpt: String, content: String, cover: String, published: Boolean) = withContext(Dispatchers.IO) {
+        val payload = JSONObject()
+            .put("title", title.trim())
+            .put("excerpt", excerpt.trim())
+            .put("content", content)
+            .put("cover_image", cover.trim())
+            .put("published", published)
+        if (id == null) apiRequest("/blog/posts", "POST", payload)
+        else apiRequest("/blog/posts/$id", "PUT", payload)
+    }
+
+    suspend fun deleteAdminPost(id: Long) = withContext(Dispatchers.IO) {
+        apiRequest("/blog/posts/$id", "DELETE")
+    }
+
+    suspend fun reportedPosts(): List<JSONObject> = withContext(Dispatchers.IO) {
+        val json = apiRequest("/community/admin/reports", auth = true)
+        val array = findArray(json, "reports", "posts", "data")
+        buildList { for (i in 0 until array.length()) array.optJSONObject(i)?.let(::add) }
+    }
+
+    suspend fun moderatePost(id: Long, action: String) = withContext(Dispatchers.IO) {
+        require(action in setOf("approve", "remove"))
+        apiRequest("/community/admin/posts/$id/moderate", "PUT", JSONObject().put("action", action))
+    }
+
+    private fun apiRequest(
+        path: String,
+        method: String = "GET",
+        body: JSONObject? = null,
+        auth: Boolean = true,
+        allowMissingSession: Boolean = false
+    ): JSONObject {
+        require(ApiPathPolicy.isSafeRelativePath(path)) { "Invalid API path." }
+        val base = BuildConfig.API_BASE_URL.trimEnd('/')
+        val url = "$base$path"
+        val parsed = url.toHttpUrlOrNull()
+            ?: throw IOException("Invalid API URL.")
+        val trusted = base.toHttpUrlOrNull()
+            ?: throw IOException("Invalid API base URL.")
+        require(parsed.scheme == "https" && parsed.host == trusted.host && parsed.port == trusted.port && parsed.encodedPath.startsWith(trusted.encodedPath)) {
+            "Blocked request to an untrusted API destination."
+        }
+
+        val builder = Request.Builder().url(parsed).header("Accept", "application/json")
+        if (auth) {
+            val token = sessions.read()
+            if (token != null) builder.header("Authorization", "Bearer $token")
+            else if (!allowMissingSession) throw IOException("Sign in to continue.")
+        }
+        when (method) {
+            "GET" -> builder.get()
+            "DELETE" -> builder.delete()
+            "POST", "PUT", "PATCH" -> builder.method(method, (body ?: JSONObject()).toString().toRequestBody(jsonType))
+            else -> throw IOException("Unsupported HTTP method.")
+        }
+
+        client.newCall(builder.build()).execute().use { response ->
+            val raw = response.body?.string().orEmpty()
+            val json = try { JSONObject(raw) } catch (_: Exception) { JSONObject() }
+            if (!response.isSuccessful || (json.has("success") && !json.optBoolean("success"))) {
+                val message = json.optString("message").ifBlank { "Request failed with HTTP ${response.code}." }
+                throw ApiFailure(response.code, message)
+            }
+            return json
+        }
+    }
+
+    private fun externalJson(url: String): JSONObject {
+        require(url.startsWith("https://api.github.com/"))
+        val request = Request.Builder().url(url)
+            .header("Accept", "application/vnd.github+json")
+            .header("X-GitHub-Api-Version", "2022-11-28")
+            .get().build()
+        client.newCall(request).execute().use { response ->
+            val raw = response.body?.string().orEmpty()
+            if (!response.isSuccessful) throw ApiFailure(response.code, "GitHub returned HTTP ${response.code}.")
+            return JSONObject(raw)
+        }
+    }
+
+    private fun externalArray(url: String): JSONArray {
+        require(url.startsWith("https://api.github.com/"))
+        val request = Request.Builder().url(url)
+            .header("Accept", "application/vnd.github+json")
+            .header("X-GitHub-Api-Version", "2022-11-28")
+            .get().build()
+        client.newCall(request).execute().use { response ->
+            val raw = response.body?.string().orEmpty()
+            if (!response.isSuccessful) throw ApiFailure(response.code, "GitHub returned HTTP ${response.code}.")
+            return JSONArray(raw)
+        }
+    }
+
+    private fun findArray(json: JSONObject, vararg keys: String): JSONArray {
+        for (key in keys) {
+            json.optJSONArray(key)?.let { return it }
+            json.optJSONObject(key)?.optJSONArray("posts")?.let { return it }
+            json.optJSONObject(key)?.optJSONArray("data")?.let { return it }
+        }
+        return JSONArray()
+    }
+
+    private fun parseBlogPosts(array: JSONArray): List<BlogPost> =
+        buildList { for (i in 0 until array.length()) array.optJSONObject(i)?.let { add(parseBlogPost(it)) } }
+
+    private fun parseBlogPost(item: JSONObject) = BlogPost(
+        id = item.optLong("id"),
+        slug = item.optString("slug"),
+        title = item.optString("title"),
+        excerpt = item.optString("excerpt"),
+        content = item.optString("content"),
+        coverUrl = item.optString("cover_image"),
+        publishedAt = item.optString("published_at").ifBlank { item.optString("created_at") },
+        views = item.optInt("views"),
+        published = item.optBoolean("published", true)
+    )
+
+    private fun parseCommunityPosts(array: JSONArray): List<CommunityPost> =
+        buildList { for (i in 0 until array.length()) array.optJSONObject(i)?.let { item ->
+            add(
+                CommunityPost(
+                    id = item.optLong("id"),
+                    authorId = item.optLong("author_user_id").takeIf { value -> value > 0 },
+                    authorName = item.optString("author_name", "Unknown"),
+                    registrationNumber = item.optString("registration_number"),
+                    isAdmin = item.optBoolean("is_admin_post"),
+                    content = item.optString("content"),
+                    createdAt = item.optString("created_at"),
+                    likes = item.optInt("likes_count"),
+                    likedByMe = item.optBoolean("liked_by_me"),
+                    canDelete = item.optBoolean("can_delete")
+                )
+            )
+        } }
+    }
+}

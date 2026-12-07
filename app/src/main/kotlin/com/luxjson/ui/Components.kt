@@ -1,0 +1,309 @@
+package com.luxjson.ui
+
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.material.icons.filled.ArrowOutward
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.MailOutline
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.luxjson.ui.theme.LuxFont
+
+@Composable
+fun LText(
+    text: String,
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.onSurface,
+    size: Int = 14,
+    weight: FontWeight = FontWeight.Normal,
+    maxLines: Int = Int.MAX_VALUE
+) {
+    Text(
+        text = text,
+        modifier = modifier,
+        color = color,
+        fontFamily = LuxFont,
+        fontSize = size.sp,
+        fontWeight = weight,
+        lineHeight = (size * 1.42f).sp,
+        maxLines = maxLines,
+        overflow = TextOverflow.Ellipsis
+    )
+}
+
+@Composable
+fun LCard(
+    modifier: Modifier = Modifier,
+    radius: Dp = 28.dp,
+    padding: Dp = 18.dp,
+    background: Color = MaterialTheme.colorScheme.surface,
+    border: Boolean = true,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(radius),
+        color = background,
+        border = if (border) BorderStroke(1.dp, MaterialTheme.colorScheme.surfaceVariant) else null,
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp
+    ) {
+        Column(
+            modifier = Modifier.padding(padding),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            content = content
+        )
+    }
+}
+
+@Composable
+fun SectionTitle(
+    title: String,
+    description: String? = null,
+    modifier: Modifier = Modifier,
+    size: Int = 27
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        LText(title, size = size, weight = FontWeight.Normal)
+        if (!description.isNullOrBlank()) {
+            LText(description, color = MaterialTheme.colorScheme.onSurfaceVariant, size = 14)
+        }
+    }
+}
+
+@Composable
+fun AppHeader(
+    title: String,
+    contactLabel: String,
+    infoLabel: String,
+    onContact: () -> Unit,
+    onInfo: () -> Unit,
+    modifier: Modifier = Modifier,
+    showActions: Boolean = true
+) {
+    Row(
+        modifier = modifier.fillMaxWidth().height(64.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        LText(title, size = 25)
+        if (showActions) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                HeaderIcon(Icons.Default.MailOutline, contactLabel, onContact)
+                HeaderIcon(Icons.Default.Info, infoLabel, onInfo)
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeaderIcon(
+    image: androidx.compose.ui.graphics.vector.ImageVector,
+    description: String,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier.size(46.dp).clip(CircleShape).clickable(onClick = onClick),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceVariant
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(image, contentDescription = description, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(21.dp))
+        }
+    }
+}
+
+@Composable
+fun LPrimaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    trailing: Boolean = false
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.fillMaxWidth().height(54.dp),
+        shape = RoundedCornerShape(27.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
+            disabledContentColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.7f)
+        ),
+        elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            LText(text, color = MaterialTheme.colorScheme.onPrimary, weight = FontWeight.Bold)
+            if (trailing) Icon(Icons.Default.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(19.dp))
+        }
+    }
+}
+
+@Composable
+fun LSecondaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth().height(50.dp),
+        shape = RoundedCornerShape(25.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        LText(text, color = MaterialTheme.colorScheme.onSurface, weight = FontWeight.Bold)
+    }
+}
+
+@Composable
+fun BackPill(label: String, onClick: () -> Unit) {
+    Surface(
+        modifier = Modifier.clip(RoundedCornerShape(22.dp)).clickable(onClick = onClick),
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            Icon(Icons.Default.ArrowBack, contentDescription = null, modifier = Modifier.size(19.dp), tint = MaterialTheme.colorScheme.onSurface)
+            LText(label, weight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+fun QuickLink(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    description: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    LCard(
+        modifier = modifier.clickable(onClick = onClick),
+        radius = 26.dp,
+        padding = 16.dp
+    ) {
+        Surface(shape = RoundedCornerShape(15.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(42.dp)) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(21.dp))
+            }
+        }
+        LText(title, size = 17)
+        LText(description, color = MaterialTheme.colorScheme.onSurfaceVariant, size = 12, maxLines = 2)
+        Spacer(Modifier.height(0.dp))
+        Icon(Icons.Default.ArrowOutward, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.align(Alignment.End).size(18.dp))
+    }
+}
+
+@Composable
+fun EmptyState(icon: androidx.compose.ui.graphics.vector.ImageVector, message: String) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 50.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(46.dp))
+        LText(message, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+fun InfoDialog(
+    title: String,
+    description: String,
+    closeLabel: String,
+    onClose: () -> Unit,
+    repositoryLabel: String? = null
+) {
+    val openExternal = rememberOpenExternal()
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { LText(title, size = 28) },
+        text = { LText(description, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+        confirmButton = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (repositoryLabel != null) {
+                    TextButton(onClick = {
+                        openExternal("https://github.com/luxjson/luxjson-app")
+                        onClose()
+                    }) { LText(repositoryLabel, color = MaterialTheme.colorScheme.primary, weight = FontWeight.Bold) }
+                }
+                TextButton(onClick = onClose) { LText(closeLabel, weight = FontWeight.Bold) }
+            }
+        },
+        containerColor = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(30.dp)
+    )
+}
+
+@Composable
+fun rememberOpenExternal(): (String) -> Unit {
+    val context = LocalContext.current
+    return remember(context) {
+        { url ->
+            val safe = runCatching { Uri.parse(url) }.getOrNull()
+            if (safe?.scheme == "https" && safe.host != null) {
+                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, safe)) }
+            }
+        }
+    }
+}
+
+fun openExternal(url: String) {
+    // Replaced by rememberOpenExternal from Composables where a Context is available.
+}
+
+@Composable
+fun SmallTag(text: String, color: Color = MaterialTheme.colorScheme.primary) {
+    Surface(shape = RoundedCornerShape(18.dp), color = color.copy(alpha = 0.12f)) {
+        LText(text, color = color, size = 10, weight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+    }
+}
