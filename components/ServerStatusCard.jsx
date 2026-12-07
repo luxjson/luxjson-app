@@ -77,10 +77,6 @@ export default function ServerStatusCard() {
   };
 
   const check = useCallback(async () => {
-    setStatus('checking');
-    setRoutes([]);
-    setLatency(null);
-
     const started = Date.now();
 
     try {
@@ -218,7 +214,12 @@ export default function ServerStatusCard() {
         ) : null}
 
         <Pressable
-          onPress={check}
+          onPress={() => {
+            setStatus('checking');
+            setRoutes([]);
+            setLatency(null);
+            check();
+          }}
           hitSlop={8}
           accessibilityLabel={t.refresh}
         >
