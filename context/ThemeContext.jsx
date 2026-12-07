@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { useColorScheme } from 'react-native';
+import { AccessibilityInfo, useColorScheme } from 'react-native';
 import { useMaterial3Theme } from '@pchmn/expo-material3-theme';
 import { luxDark, luxLight } from '../constants/theme';
 import { getItem, setItem } from '../lib/storage';
@@ -23,6 +23,7 @@ export function ThemeProvider({ children }) {
   const [navStyle, setNavStyle] = useState('classic');
   const [density, setDensity] = useState('comfortable');
   const [animations, setAnimations] = useState(true);
+  const [reduceMotionEnabled, setReduceMotionEnabled] = useState(null);
   const { theme: dynamicTheme } = useMaterial3Theme({ fallbackSourceColor: accents.blue });
 
   useEffect(() => {
@@ -37,6 +38,34 @@ export function ThemeProvider({ children }) {
       if (['compact', 'comfortable'].includes(savedDensity)) setDensity(savedDensity);
       if (savedAnimations === 'true' || savedAnimations === 'false') setAnimations(savedAnimations === 'true');
     })();
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    let subscription = null;
+
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((enabled) => {
+        if (active) setReduceMotionEnabled(Boolean(enabled));
+      })
+      .catch(() => {
+        if (active) setReduceMotionEnabled(false);
+      });
+
+    try {
+      subscription = AccessibilityInfo.addEventListener(
+        'reduceMotionChanged',
+        (enabled) => setReduceMotionEnabled(Boolean(enabled)),
+      );
+    } catch {
+      // Keep the app-level animation preference available if the platform
+      // does not expose a system Reduce Motion event.
+    }
+
+    return () => {
+      active = false;
+      subscription?.remove?.();
+    };
   }, []);
 
   const colorScheme = mode === 'system' ? systemScheme : mode;
@@ -55,7 +84,7 @@ export function ThemeProvider({ children }) {
   const setDensityMode = async value => { if (!['compact', 'comfortable'].includes(value)) return; setDensity(value); await persist('lux-density', value); };
   const setAnimationsEnabled = async value => { if (typeof value !== 'boolean') return; setAnimations(value); await persist('lux-animations', value); };
 
-  return <ThemeContext.Provider value={{ theme, mode, setThemeMode, materialYou, setMaterialYouEnabled, accent, accents, setAccentColor, navStyle, setNavigationStyle, density, setDensityMode, animations, setAnimationsEnabled, colorScheme }}>
+  return <ThemeContext.Provider value={{ theme, mode, setThemeMode, materialYou, setMaterialYouEnabled, accent, accents, setAccentColor, navStyle, setNavigationStyle, density, setDensityMode, animations, setAnimationsEnabled, reduceMotionEnabled, colorScheme }}>
     {children}
   </ThemeContext.Provider>;
 }
