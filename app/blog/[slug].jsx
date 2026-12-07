@@ -13,6 +13,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { resolveImageUrl } from '../../lib/safeUrl';
 import { normalizeBlogContent } from '../../lib/blogContent';
 import { getBlogPostFailureState } from '../../lib/resourceState';
+import { scaleDensityStyle } from '../../lib/density';
 
 function renderContent(content, theme) {
   return String(content || '').split(/\n{2,}/).map((block, index) => {
@@ -31,7 +32,7 @@ export default function BlogPost() {
   const { slug } = useLocalSearchParams();
   const postSlug = Array.isArray(slug) ? slug[0] : slug;
   const router = useRouter();
-  const { theme } = useTheme();
+  const { theme, density } = useTheme();
   const { t, locale } = useLanguage();
   const [retryKey, setRetryKey] = useState(0);
   const [postState, setPostState] = useState({
@@ -95,7 +96,7 @@ export default function BlogPost() {
     const notFound = error === 'not-found';
     return (
       <Screen>
-        <View style={styles.error}>
+        <View style={scaleDensityStyle(styles.error, density)}>
           <MaterialIcons
             name={notFound ? 'article' : 'cloud-off'}
             size={48}
@@ -109,7 +110,7 @@ export default function BlogPost() {
             <Pressable
               accessibilityRole="button"
               onPress={() => setRetryKey((value) => value + 1)}
-              style={[styles.button, { backgroundColor: theme.primary }]}
+              style={[scaleDensityStyle(styles.button, density), { backgroundColor: theme.primary }]}
             >
               <AppText style={{ color: theme.onPrimary }}>{t.retry}</AppText>
             </Pressable>
@@ -117,7 +118,7 @@ export default function BlogPost() {
           <Pressable
             accessibilityRole="button"
             onPress={() => router.back()}
-            style={[styles.button, { backgroundColor: theme.surfaceVariant }]}
+            style={[scaleDensityStyle(styles.button, density), { backgroundColor: theme.surfaceVariant }]}
           >
             <AppText style={{ color: theme.onSurface }}>{t.back}</AppText>
           </Pressable>
@@ -132,19 +133,19 @@ export default function BlogPost() {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={scaleDensityStyle(styles.container, density)} showsVerticalScrollIndicator={false}>
         <AppHeader title={t.blog} />
         <BackButton fallback="/(tabs)/blog" />
-        <View style={[styles.article, { backgroundColor: theme.card, borderColor: theme.surfaceVariant, borderWidth: 1 }]}>
+        <View style={[scaleDensityStyle(styles.article, density), { backgroundColor: theme.card, borderColor: theme.surfaceVariant, borderWidth: 1 }]}>
           <DisplayText style={styles.title}>{post.title}</DisplayText>
           <View style={styles.meta}>
             <AppText style={{ color: theme.onSurfaceVariant }}>{new Date(post.published_at || post.created_at).toLocaleDateString(locale)}</AppText>
             <AppText style={{ color: theme.onSurfaceVariant }}>{minutes} {t.readMinutes}</AppText>
             {post.views ? <AppText style={{ color: theme.onSurfaceVariant }}>{post.views} {t.views}</AppText> : null}
           </View>
-          {coverImage ? <Image source={{ uri: coverImage }} style={styles.cover} /> : null}
+          {coverImage ? <Image source={{ uri: coverImage }} style={scaleDensityStyle(styles.cover, density)} /> : null}
           <View>{renderContent(articleContent, theme)}</View>
-          <Pressable onPress={() => router.back()} style={[styles.button, { backgroundColor: theme.primary }]}>
+          <Pressable onPress={() => router.back()} style={[scaleDensityStyle(styles.button, density), { backgroundColor: theme.primary }]}>
             <AppText style={{ color: theme.onPrimary }}>{t.backToBlog}</AppText>
           </Pressable>
         </View>
