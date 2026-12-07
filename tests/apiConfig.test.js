@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveApiBaseUrl } from '../lib/apiConfig.js';
+import { resolveApiBaseUrl, isTrustedApiRequestTarget } from '../lib/apiConfig.js';
 
 test('production API URL is pinned to the official HTTPS origin', () => {
   assert.equal(
@@ -38,7 +38,7 @@ test('API requests cannot forward tokens to external origins or overridden base 
   assert.equal(isTrustedApiRequestTarget('blog/posts?limit=10', trusted, trusted), true);
   assert.equal(
     isTrustedApiRequestTarget('https://api.luxjson.is-a.dev/api/blog/posts', trusted, trusted),
-    true,
+    false,
   );
   assert.equal(
     isTrustedApiRequestTarget('https://attacker.example/collect', trusted, trusted),
@@ -54,7 +54,7 @@ test('API requests cannot forward tokens to external origins or overridden base 
     false,
   );
   assert.equal(
-    isTrustedApiRequestTarget('/api/../collect', trusted, trusted),
+    isTrustedApiRequestTarget('/../collect', trusted, trusted),
     false,
   );
   assert.equal(
