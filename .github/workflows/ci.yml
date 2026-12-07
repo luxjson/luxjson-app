@@ -40,7 +40,7 @@ jobs:
 
       - name: Install Android SDK components
         run: |
-          sdkmanager --install "platforms;android-37" "build-tools;36.0.0" "platform-tools" "emulator" "system-images;android-36;google_apis;x86_64"
+          sdkmanager --channel=1 --install "platforms;android-37" "build-tools;36.0.0" "platform-tools" "emulator" "system-images;android-36;google_apis;x86_64"
 
       - name: Run unit tests and compile Debug + Release
         run: gradle --no-daemon testDebugUnitTest assembleDebug assembleRelease
