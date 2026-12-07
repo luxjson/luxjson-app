@@ -1,5 +1,5 @@
-import { FlatList, StyleSheet, View } from 'react-native';
-import { useEffect, useState } from 'react';
+import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { MaterialIcons } from '@react-native-vector-icons/material-icons/static';
 import Screen from '../../components/Screen';
 import AppHeader from '../../components/AppHeader';
@@ -26,43 +26,65 @@ export default function Projects() {
   const [repos, setRepos] = useState([]);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState(false);
+  const requestControllerRef = useRef(null);
   const [selected, setSelected] = useState(null);
   const [info, setInfo] = useState(false);
 
-  useEffect(() => {
-    let active = true;
+  const loadProjects = useCallback(async (isRefresh = false) => {
+    requestControllerRef.current?.abort();
+    const controller = new AbortController();
+    requestControllerRef.current = controller;
 
-    getGithubConnection()
-      .then((username) => fetchGithubProfile(username))
-      .then((result) => {
-        if (!active) return;
+    if (isRefresh) setRefreshing(true);
+    else setLoading(true);
 
-        setProfile(result?.profile ?? null);
-        setRepos(
-          Array.isArray(result?.repos)
-            ? result.repos
-                .filter((repo) => !repo.fork)
-                .sort(
-                  (a, b) =>
-                    new Date(b?.pushed_at || 0).getTime() -
-                    new Date(a?.pushed_at || 0).getTime(),
-                )
-            : [],
-        );
-      })
-      .catch(() => {
-        if (!active) return;
-        setProfile(null);
-        setRepos([]);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
+    try {
+      const username = await getGithubConnection();
+      if (controller.signal.aborted) return;
+
+      const result = await fetchGithubProfile(username, {
+        signal: controller.signal,
+        timeoutMs: 8_000,
       });
+      if (controller.signal.aborted) return;
 
-    return () => {
-      active = false;
-    };
+      setProfile(result?.profile ?? null);
+      setRepos(
+        Array.isArray(result?.repos)
+          ? result.repos
+              .filter((repo) => !repo.fork)
+              .sort(
+                (a, b) =>
+                  new Date(b?.pushed_at || 0).getTime() -
+                  new Date(a?.pushed_at || 0).getTime(),
+              )
+          : [],
+      );
+      setError(false);
+    } catch (requestError) {
+      if (!controller.signal.aborted) {
+        // Keep the last successful result during refresh failures; an API
+        // outage must not be presented as an account with no repositories.
+        setError(true);
+      }
+    } finally {
+      if (requestControllerRef.current === controller) {
+        requestControllerRef.current = null;
+        setLoading(false);
+        setRefreshing(false);
+      }
+    }
   }, []);
+
+  useEffect(() => {
+    loadProjects();
+    return () => {
+      requestControllerRef.current?.abort();
+      requestControllerRef.current = null;
+    };
+  }, [loadProjects]);
 
   const renderFooter = () => (
     <View style={styles.footer}>
@@ -155,6 +177,10 @@ export default function Projects() {
                 />
               </View>
             ) : null}
+
+            {error && repos.length > 0 ? (
+              <AppText muted>{t.loadError}</AppText>
+            ) : null}
           </>
         }
         ListEmptyComponent={
@@ -165,13 +191,30 @@ export default function Projects() {
           ) : (
             <View style={styles.empty}>
               <MaterialIcons
-                name="code-off"
+                name={error ? "cloud-off" : "code-off"}
                 size={42}
                 color={theme.onSurfaceVariant}
               />
-              <AppText muted>{t.noProjects}</AppText>
+              <AppText muted>{error ? t.loadError : t.noProjects}</AppText>
+              {error ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => loadProjects(true)}
+                  style={styles.retry}
+                >
+                  <AppText style={{ color: theme.primary }}>{t.retry || t.tryAgain || t.back}</AppText>
+                </Pressable>
+              ) : null}
             </View>
           )
+        }
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => loadProjects(true)}
+            colors={[theme.primary]}
+            tintColor={theme.primary}
+          />
         }
         ListFooterComponent={renderFooter}
         renderItem={({ item }) => (
@@ -255,6 +298,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     padding: 45,
+  },
+  retry: {
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
   },
 
   footer: {
