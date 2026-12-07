@@ -28,7 +28,7 @@ function isNewerVersion(latest, current) {
 }
 
 export default function UpdateChecker() {
-  const { theme, animations, reduceMotionEnabled } = useTheme();
+  const { theme, animations, animationPreferenceReady, reduceMotionEnabled } = useTheme();
   const { t } = useLanguage();
   const [update, setUpdate] = useState(null);
   useEffect(() => {
@@ -78,7 +78,7 @@ export default function UpdateChecker() {
   if (!update) return null;
 
   return (
-    <Modal visible transparent animationType={getModalAnimationType(animations, reduceMotionEnabled, 'fade')} onRequestClose={close}>
+    <Modal visible transparent animationType={getModalAnimationType(animations, reduceMotionEnabled, 'fade', animationPreferenceReady)} onRequestClose={close}>
       <View style={styles.backdrop}>
         <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.outlineVariant }]}>
           <View style={[styles.icon, { backgroundColor: theme.primaryContainer }]}>
