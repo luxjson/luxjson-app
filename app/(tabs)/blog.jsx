@@ -10,11 +10,13 @@ import LoadingView from "../../components/LoadingView";
 import { useTheme } from "../../context/ThemeContext";
 import { api, unwrapList } from "../../lib/api";
 import { useLanguage } from "../../context/LanguageContext";
+import { resolveImageUrl } from "../../lib/safeUrl";
 
 function Card({ post }) {
   const { theme } = useTheme();
   const { t, locale } = useLanguage();
   const router = useRouter();
+  const coverImage = resolveImageUrl(post.cover_image);
   return (
     <Pressable
       onPress={() => router.push(`/blog/${post.slug}`)}
@@ -24,8 +26,8 @@ function Card({ post }) {
         pressed && { opacity: 0.9 },
       ]}
     >
-      {post.cover_image ? (
-        <Image source={{ uri: post.cover_image }} style={styles.cover} />
+      {coverImage ? (
+        <Image source={{ uri: coverImage }} style={styles.cover} />
       ) : (
         <View
           style={[
