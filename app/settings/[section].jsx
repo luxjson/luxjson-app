@@ -24,6 +24,7 @@ import { openExternal } from "../../lib/external";
 import { API_URL, SUPPORT_PIX_KEY } from "../../constants/config";
 import { getModalAnimationType } from "../../lib/motion";
 import { confirmAlert, showAlert } from "../../lib/ui";
+import { scaleDensityStyle } from "../../lib/density";
 
 const sections = [
   "appearance",
@@ -120,7 +121,7 @@ export default function SettingsSection() {
     <Screen>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.container}
+        contentContainerStyle={scaleDensityStyle(styles.container, density)}
         keyboardShouldPersistTaps="handled"
       >
         <AppHeader title={titleMap[id] || t.settings} />
@@ -175,10 +176,11 @@ export default function SettingsSection() {
 }
 
 function Card({ children, theme }) {
+  const { density } = useTheme();
   return (
     <View
       style={[
-        styles.card,
+        scaleDensityStyle(styles.card, density),
         { backgroundColor: theme.card, borderColor: theme.surfaceVariant },
       ]}
     >
@@ -187,8 +189,9 @@ function Card({ children, theme }) {
   );
 }
 function ChoiceRow({ values, selected, onChange, theme }) {
+  const { density } = useTheme();
   return (
-    <View style={styles.choiceRow}>
+    <View style={scaleDensityStyle(styles.choiceRow, density)}>
       {values.map(([value, label]) => (
         <Pressable
           key={value}
@@ -197,7 +200,7 @@ function ChoiceRow({ values, selected, onChange, theme }) {
           accessibilityLabel={label}
           accessibilityState={{ checked: selected === value, selected: selected === value }}
           style={[
-            styles.choice,
+            scaleDensityStyle(styles.choice, density),
             {
               borderColor:
                 selected === value ? theme.primary : theme.surfaceVariant,
@@ -219,9 +222,10 @@ function ChoiceRow({ values, selected, onChange, theme }) {
   );
 }
 function Row({ icon, title, desc, right, theme }) {
+  const { density } = useTheme();
   return (
-    <View style={styles.row}>
-      <View style={[styles.icon, { backgroundColor: theme.primaryContainer }]}>
+    <View style={scaleDensityStyle(styles.row, density)}>
+      <View style={[scaleDensityStyle(styles.icon, density), { backgroundColor: theme.primaryContainer }]}>
         <MaterialIcons name={icon} size={22} color={theme.primary} />
       </View>
       <View style={styles.flex}>
@@ -237,13 +241,14 @@ function Row({ icon, title, desc, right, theme }) {
   );
 }
 function Button({ children, theme, primary = false, onPress, icon, disabled = false }) {
+  const { density } = useTheme();
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
       style={[
-        styles.button,
+        scaleDensityStyle(styles.button, density),
         { backgroundColor: primary ? theme.primary : theme.surfaceVariant },
       ]}
     >
@@ -276,6 +281,7 @@ function Appearance({
   accent,
   accents,
   setAccentColor,
+  density,
   navStyle,
   setNavigationStyle,
   density,
@@ -317,7 +323,7 @@ function Appearance({
           theme={theme}
         />
         <AppText style={styles.label}>{t.accent}</AppText>
-        <View style={styles.colors}>
+        <View style={scaleDensityStyle(styles.colors, density)}>
           {Object.keys(accents).map((key) => (
             <Pressable
               key={key}
@@ -409,10 +415,11 @@ function Language({ t, language, setLanguage, theme }) {
   );
 }
 function Field({ icon, value, onChangeText, placeholder, theme, secure, disabled = false }) {
+  const { density } = useTheme();
   return (
     <View
       style={[
-        styles.field,
+        scaleDensityStyle(styles.field, density),
         { borderColor: theme.surfaceVariant, backgroundColor: theme.surface },
       ]}
     >
