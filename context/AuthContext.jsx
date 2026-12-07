@@ -6,6 +6,7 @@ import {
   setAuthToken,
   setCommunityAuthToken,
 } from '../lib/api';
+import { shouldClearSessionAfterUnauthorized } from '../lib/authPolicy';
 import { getItem, removeItem, setItem } from '../lib/storage';
 import { useLanguage } from './LanguageContext';
 
@@ -20,6 +21,7 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     let mounted = true;
+    const controller = new AbortController();
 
     (async () => {
       const adminToken = await getItem('lux-token');
@@ -28,21 +30,28 @@ export function AuthProvider({ children }) {
       if (adminToken) {
         try {
           setAuthToken(adminToken);
-          const response = await api.get('/auth/me');
+          const response = await api.get('/auth/me', { signal: controller.signal });
           if (mounted) {
             setAdmin(response.data?.admin || null);
             setUserRole('admin');
           }
-        } catch {
-          await removeItem('lux-token');
-          clearAuthToken();
+        } catch (error) {
+          if (!mounted || error?.code === 'ERR_CANCELED') return;
+          if (shouldClearSessionAfterUnauthorized(
+            error?.response?.status,
+            error?.config?.url || '/auth/me',
+            error?.response?.data?.code,
+          )) {
+            await removeItem('lux-token');
+            clearAuthToken();
+          }
         }
       }
 
       if (communityToken) {
         try {
           setCommunityAuthToken(communityToken);
-          const response = await api.get('/community/auth/me');
+          const response = await api.get('/community/auth/me', { signal: controller.signal });
           const role = response.data?.role || null;
 
           if (mounted) {
@@ -55,9 +64,16 @@ export function AuthProvider({ children }) {
               await setItem('lux-token', communityToken);
             }
           }
-        } catch {
-          await removeItem('lux-community-token');
-          clearCommunityAuthToken();
+        } catch (error) {
+          if (!mounted || error?.code === 'ERR_CANCELED') return;
+          if (shouldClearSessionAfterUnauthorized(
+            error?.response?.status,
+            error?.config?.url || '/community/auth/me',
+            error?.response?.data?.code,
+          )) {
+            await removeItem('lux-community-token');
+            clearCommunityAuthToken();
+          }
         }
       }
 
@@ -66,6 +82,7 @@ export function AuthProvider({ children }) {
 
     return () => {
       mounted = false;
+      controller.abort();
     };
   }, []);
 
