@@ -14,12 +14,14 @@ import { resolveImageUrl } from "../../lib/safeUrl";
 
 function Card({ post }) {
   const { theme } = useTheme();
-  const { locale } = useLanguage();
+  const { locale, t } = useLanguage();
   const router = useRouter();
   const coverImage = resolveImageUrl(post.cover_image);
   return (
     <Pressable
-      onPress={() => router.push(`/blog/${post.slug}`)}
+      accessibilityRole="button"
+      accessibilityLabel={`${t.read}: ${post.title}`}
+      onPress={() => router.push(`/blog/${encodeURIComponent(String(post.slug || ''))}`)}
       style={({ pressed }) => [
         styles.card,
         { backgroundColor: theme.card, borderColor: theme.surfaceVariant },
