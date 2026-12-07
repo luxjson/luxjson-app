@@ -55,7 +55,7 @@ const relative = (date, locale, t) => {
 };
 
 export default function Community() {
-  const { theme, animations, reduceMotionEnabled } = useTheme();
+  const { theme, animations, animationPreferenceReady, reduceMotionEnabled } = useTheme();
   const { t, locale } = useLanguage();
 
   const {
@@ -592,7 +592,7 @@ export default function Community() {
       <Modal
         visible={modal}
         transparent
-        animationType={getModalAnimationType(animations, reduceMotionEnabled, "fade")}
+        animationType={getModalAnimationType(animations, reduceMotionEnabled, "fade", animationPreferenceReady)}
         onRequestClose={() =>
           setModal(false)
         }
