@@ -33,13 +33,10 @@ export default function Projects() {
   const [selected, setSelected] = useState(null);
   const [info, setInfo] = useState(false);
 
-  const loadProjects = useCallback(async (isRefresh = false) => {
+  const loadProjects = useCallback(async () => {
     requestControllerRef.current?.abort();
     const controller = new AbortController();
     requestControllerRef.current = controller;
-
-    if (isRefresh) setRefreshing(true);
-    else setLoading(true);
 
     try {
       const username = await getGithubConnection();
@@ -200,7 +197,7 @@ export default function Projects() {
               {error ? (
                 <Pressable
                   accessibilityRole="button"
-                  onPress={() => loadProjects(true)}
+                  onPress={() => { setRefreshing(true); loadProjects(); }}
                   style={scaleDensityStyle(styles.retry, density)}
                 >
                   <AppText style={{ color: theme.primary }}>{t.retry}</AppText>
@@ -212,7 +209,7 @@ export default function Projects() {
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
-            onRefresh={() => loadProjects(true)}
+            onRefresh={() => { setRefreshing(true); loadProjects(); }}
             colors={[theme.primary]}
             tintColor={theme.primary}
           />
