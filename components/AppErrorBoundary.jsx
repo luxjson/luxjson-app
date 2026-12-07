@@ -7,6 +7,7 @@ import {
   View,
 } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
+import * as SplashScreen from 'expo-splash-screen';
 import {
   DEBUG_TOOLS_ENABLED,
   formatDebugReport,
@@ -24,6 +25,12 @@ export default class AppErrorBoundary extends React.Component {
     recordDebugError(error, 'react.error-boundary', {
       componentStack: info?.componentStack || null,
     });
+
+    try {
+      SplashScreen.hide();
+    } catch (hideError) {
+      recordDebugError(hideError, 'startup.splash.boundary-hide');
+    }
   }
 
   copyReport = async () => {
@@ -56,7 +63,6 @@ export default class AppErrorBoundary extends React.Component {
             onPress={this.copyReport}
             style={styles.button}
           >
-            <MaterialIcons name="content-copy" size={18} color="#FFFFFF" />
             <Text style={styles.buttonText}>
               {this.state.copied ? 'Report copied' : 'Copy debug report'}
             </Text>
