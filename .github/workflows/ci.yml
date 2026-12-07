@@ -19,6 +19,10 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Report dependency advisories
+        run: |
+          npm audit --json > audit-report.json || true
+          node -e "const report = JSON.parse(require('node:fs').readFileSync('audit-report.json', 'utf8')); for (const [name, issue] of Object.entries(report.vulnerabilities || {})) console.log([name, 'severity=' + issue.severity, 'range=' + issue.range, 'direct=' + issue.isDirect, 'fix=' + JSON.stringify(issue.fixAvailable)].join(' | '));"
       - run: npm test
       - run: npm run lint
       - run: npx expo install --check
