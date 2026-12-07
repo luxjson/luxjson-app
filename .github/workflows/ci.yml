@@ -60,9 +60,9 @@ jobs:
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
           test -x "$SDKMANAGER"
           set +o pipefail
-          yes | "$SDKMANAGER" --licenses >/dev/null
+          yes 2>/dev/null | "$SDKMANAGER" --licenses >/dev/null
           set -o pipefail
-          "$SDKMANAGER" --install "platforms;android-37" "build-tools;37.0.0" "platform-tools" "ndk;27.1.12297006"
+          "$SDKMANAGER" --install "platforms;android-37.0" "build-tools;37.0.0" "platform-tools" "ndk;27.1.12297006" --channel=3
       - name: Generate clean native Android project
         run: npx expo prebuild --platform android --no-install --clean
       - name: Compile debug APK
