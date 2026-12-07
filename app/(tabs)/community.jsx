@@ -55,7 +55,7 @@ const relative = (date, locale, t) => {
 };
 
 export default function Community() {
-  const { theme, animations, animationPreferenceReady, reduceMotionEnabled } = useTheme();
+  const { theme, density, animations, animationPreferenceReady, reduceMotionEnabled } = useTheme();
   const { t, locale } = useLanguage();
 
   const {
@@ -335,17 +335,17 @@ export default function Community() {
     return (
       <View
         style={[
-          styles.post,
+          scaleDensityStyle(styles.post, density),
           {
             backgroundColor: theme.card,
             borderColor: theme.surfaceVariant,
           },
         ]}
       >
-        <View style={styles.top}>
+        <View style={scaleDensityStyle(styles.top, density)}>
           <View
             style={[
-              styles.avatar,
+              scaleDensityStyle(styles.avatar, density),
               {
                 backgroundColor:
                   theme.primaryContainer,
@@ -362,8 +362,8 @@ export default function Community() {
             </AppText>
           </View>
 
-          <View style={styles.author}>
-            <View style={styles.nameRow}>
+          <View style={scaleDensityStyle(styles.author, density)}>
+            <View style={scaleDensityStyle(styles.nameRow, density)}>
               <AppText
                 style={styles.name}
                 numberOfLines={1}
@@ -375,7 +375,7 @@ export default function Community() {
               {post.is_admin_post ? (
                 <View
                   style={[
-                    styles.badge,
+                    scaleDensityStyle(styles.badge, density),
                     {
                       backgroundColor:
                         theme.primary,
@@ -419,10 +419,10 @@ export default function Community() {
           {post.content || ''}
         </AppText>
 
-        <View style={styles.actions}>
+        <View style={scaleDensityStyle(styles.actions, density)}>
           <Pressable
             onPress={() => actLike(post)}
-            style={styles.action}
+            style={scaleDensityStyle(styles.action, density)}
             hitSlop={8}
             accessibilityRole="button"
             accessibilityLabel={
@@ -487,14 +487,14 @@ export default function Community() {
 
   return (
     <Screen>
-      <View style={styles.headerContainer}>
+      <View style={scaleDensityStyle(styles.headerContainer, density)}>
         <AppHeader title={t.community} />
       </View>
 
       {!logged ? (
         <View
           style={[
-            styles.banner,
+            scaleDensityStyle(styles.banner, density),
             {
               backgroundColor:
                 theme.primaryContainer,
@@ -509,7 +509,7 @@ export default function Community() {
             color={theme.primary}
           />
 
-          <View style={styles.bannerCopy}>
+          <View style={scaleDensityStyle(styles.bannerCopy, density)}>
             <AppText
               style={{
                 fontWeight: '700',
@@ -531,7 +531,7 @@ export default function Community() {
           <Pressable
             onPress={() => router.push('/login')}
             style={[
-              styles.smallButton,
+              scaleDensityStyle(styles.smallButton, density),
               {
                 backgroundColor:
                   theme.primary,
@@ -562,14 +562,14 @@ export default function Community() {
           refreshing={refreshing}
           onRefresh={() => load(true)}
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.list}
+          contentContainerStyle={scaleDensityStyle(styles.list, density)}
           ListHeaderComponent={
             loadError && posts.length > 0 ? (
               <AppText muted>{t.loadError}</AppText>
             ) : null
           }
           ListEmptyComponent={
-            <View style={styles.empty}>
+            <View style={scaleDensityStyle(styles.empty, density)}>
               <MaterialIcons
                 name={loadError ? "cloud-off" : "forum"}
                 size={44}
@@ -583,7 +583,7 @@ export default function Community() {
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => load(true)}
-                  style={styles.smallButton}
+                  style={scaleDensityStyle(styles.smallButton, density)}
                 >
                   <AppText style={{ color: theme.primary }}>
                     {t.retry || t.tryAgain || t.back}
@@ -599,7 +599,7 @@ export default function Community() {
         <Pressable
           onPress={() => setModal(true)}
           style={[
-            styles.fab,
+            scaleDensityStyle(styles.fab, density),
             {
               backgroundColor:
                 theme.primary,
@@ -622,10 +622,10 @@ export default function Community() {
           setModal(false)
         }
       >
-        <View style={styles.overlay}>
+        <View style={scaleDensityStyle(styles.overlay, density)}>
           <View
             style={[
-              styles.composer,
+              scaleDensityStyle(styles.composer, density),
               {
                 backgroundColor: theme.card,
                 borderColor:
@@ -651,7 +651,7 @@ export default function Community() {
                 theme.onSurfaceVariant
               }
               style={[
-                styles.textarea,
+                scaleDensityStyle(styles.textarea, density),
                 {
                   color: theme.onSurface,
                   borderColor:
@@ -662,18 +662,18 @@ export default function Community() {
               ]}
             />
 
-            <View style={styles.composerBottom}>
+            <View style={scaleDensityStyle(styles.composerBottom, density)}>
               <AppText muted>
                 {content.length}/500
               </AppText>
 
-              <View style={styles.row}>
+              <View style={scaleDensityStyle(styles.row, density)}>
                 <Pressable
                   onPress={() =>
                     setModal(false)
                   }
                   style={[
-                    styles.cancel,
+                    scaleDensityStyle(styles.cancel, density),
                     {
                       backgroundColor:
                         theme.surfaceVariant,
@@ -692,7 +692,7 @@ export default function Community() {
                   }
                   onPress={publish}
                   style={[
-                    styles.publish,
+                    scaleDensityStyle(styles.publish, density),
                     {
                       backgroundColor:
                         theme.primary,
