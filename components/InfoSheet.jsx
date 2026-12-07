@@ -2,14 +2,15 @@ import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { MaterialIcons } from '@react-native-vector-icons/material-icons/static';
 import { AppText, DisplayText } from './AppText';
 import { useTheme } from '../context/ThemeContext';
+import { getModalAnimationType } from '../lib/motion';
 import { useLanguage } from '../context/LanguageContext';
 import { openExternal } from '../lib/external';
 
 export default function InfoSheet({ visible, onClose }) {
-  const { theme } = useTheme();
+  const { theme, animations, reduceMotionEnabled } = useTheme();
   const { t } = useLanguage();
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType={getModalAnimationType(animations, reduceMotionEnabled, 'fade')} onRequestClose={onClose}>
       <View style={styles.overlay} accessibilityViewIsModal>
         <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.surfaceVariant }]}>
           <View style={styles.header}>
