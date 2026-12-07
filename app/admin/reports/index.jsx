@@ -19,7 +19,6 @@ export default function Reports() {
   const [busy, setBusy] = useState(null);
 
   const load = async () => {
-    setLoading(true);
     const result = await fetchReportedPosts();
     setItems(result.success ? result.data || [] : []);
     setLoading(false);
