@@ -78,11 +78,7 @@ export default function Community() {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async (refresh = false) => {
-    if (refresh) {
-      setRefreshing(true);
-    } else {
-      setLoading(true);
-    }
+    if (refresh) setRefreshing(true);
 
     try {
       const response = await fetchPosts();
