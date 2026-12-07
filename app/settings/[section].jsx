@@ -459,7 +459,6 @@ function Connections({
 }
 function Account({t,theme,isAuthenticated,admin,currentUser,userRole,isUserAuthenticated,router,logout,logoutUser}){
  const [name,setName]=useState(currentUser?.name||''),[username,setUsername]=useState(currentUser?.username||''),[avatar,setAvatar]=useState(currentUser?.avatar_url||''),[saving,setSaving]=useState(false),[posts,setPosts]=useState([]);
- const loadPosts=async()=>{if(!isUserAuthenticated||userRole!=='user'||!currentUser?.id)return;const r=await fetchUserPosts(currentUser.id);if(r.success)setPosts(r.data||[]);};
  useEffect(() => {
    if (!isUserAuthenticated || userRole !== 'user' || !currentUser?.id) return undefined;
    let active = true;
