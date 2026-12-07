@@ -43,9 +43,9 @@ export default function ContactSheet({ visible, onClose }) {
       setBusy(false);
     }
   };
-  return <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} accessibilityViewIsModal>
-    <View style={styles.overlay}><View style={[styles.sheet, { backgroundColor: theme.surface }]}>
-      <View style={styles.header}><DisplayText style={styles.title}>{t.contactTitle}</DisplayText><Pressable onPress={onClose}><MaterialIcons name="close" size={28} color={theme.onSurface} /></Pressable></View>
+  return <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <View style={styles.overlay} accessibilityViewIsModal><View style={[styles.sheet, { backgroundColor: theme.surface }]}>
+      <View style={styles.header}><DisplayText style={styles.title}>{t.contactTitle}</DisplayText><Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t.close}><MaterialIcons name="close" size={28} color={theme.onSurface} /></Pressable></View>
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         {['name','email','subject'].map(key => <TextInput key={key} value={form[key]} onChangeText={value => setForm(p => ({ ...p, [key]: value }))} placeholder={key === 'name' ? t.name : key === 'email' ? t.email : t.subject} accessibilityLabel={key === 'name' ? t.name : key === 'email' ? t.email : t.subject} keyboardType={key === 'email' ? 'email-address' : 'default'} autoComplete={key === 'name' ? 'name' : key === 'email' ? 'email' : 'off'} placeholderTextColor={theme.onSurfaceVariant} style={[styles.input, { color: theme.onSurface, borderColor: theme.surfaceVariant, backgroundColor: theme.card }]} autoCapitalize="none" />)}
         <TextInput multiline value={form.message} onChangeText={value => setForm(p => ({ ...p, message: value }))} placeholder={t.message} accessibilityLabel={t.message} placeholderTextColor={theme.onSurfaceVariant} style={[styles.input, styles.message, { color: theme.onSurface, borderColor: theme.surfaceVariant, backgroundColor: theme.card }]} />
