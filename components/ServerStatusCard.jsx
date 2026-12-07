@@ -19,8 +19,8 @@ const ROUTES = [
   },
   {
     method: 'GET',
-    endpoint: '/swagger.json',
-    display: '/swagger.json',
+    endpoint: '/community/posts?limit=1&offset=0',
+    display: '/community/posts?limit=1',
   },
   {
     method: 'GET',
