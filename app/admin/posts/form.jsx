@@ -14,10 +14,7 @@ export default function PostForm() {
   const { id } = useLocalSearchParams(); const editing = !!id; const router = useRouter(); const { theme } = useTheme(); const { t } = useLanguage(); const { api } = useAuth();
   const [form, setForm] = useState({ title: '', content: '', excerpt: '', cover_image: '', published: true }); const [loading, setLoading] = useState(editing); const [saving, setSaving] = useState(false); const [error, setError] = useState('');
   useEffect(() => {
-    if (!editing) {
-      setLoading(false);
-      return undefined;
-    }
+    if (!editing) return undefined;
 
     const controller = new AbortController();
     let active = true;
