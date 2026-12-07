@@ -40,7 +40,7 @@ jobs:
         run: npx expo export --platform android
 
   android-native:
-    name: Standalone Android debug-tools APK
+    name: Standalone Android debug APK and startup smoke test
     needs: verify
     runs-on: ubuntu-latest
     env:
@@ -71,15 +71,81 @@ jobs:
           "$SDKMANAGER" --install "platforms;android-37.0" "build-tools;37.0.0" "platform-tools" "ndk;27.1.12297006" --channel=3
       - name: Generate clean native Android project
         run: npx expo prebuild --platform android --no-install --clean
-      # The debug Gradle variant expects Metro. Use the standalone release variant
-      # with the debug-tools flag so the installed internal APK embeds its JS bundle.
-      - name: Compile standalone debug-tools APK
+      - name: Embed JavaScript in the standalone debug variant
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = 'android/app/build.gradle';
+          let source = fs.readFileSync(path, 'utf8');
+          const marker = /(^react\\s*\\{\\s*$)/m;
+          const match = source.match(marker);
+
+          if (!match || match.index === undefined) {
+            throw new Error('Could not find the React Native Gradle configuration block.');
+          }
+
+          const blockStart = match.index + match[0].length;
+          const blockEnd = source.indexOf('\\n}', blockStart);
+          if (blockEnd < 0) {
+            throw new Error('Could not find the end of the React Native Gradle configuration block.');
+          }
+
+          const block = source.slice(blockStart, blockEnd);
+          if (/^\\s*debuggableVariants\\s*=/m.test(block)) {
+            throw new Error('The generated Gradle template already defines debuggableVariants; review it before changing the build.');
+          }
+
+          source = source.slice(0, blockStart)
+            + '    // Bundle JS into Debug so the APK starts without Metro.\\n'
+            + '    debuggableVariants = []\\n'
+            + source.slice(blockStart);
+          fs.writeFileSync(path, source);
+          console.log('Configured Debug to embed its JavaScript bundle.');
+          NODE
+      - name: Compile standalone debug APK
         working-directory: android
-        run: ./gradlew --no-daemon --stacktrace assembleRelease
-      - name: Upload standalone debug-tools APK
+        run: ./gradlew --no-daemon --stacktrace assembleDebug
+      - name: Install and launch the APK in an Android emulator
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: |
+            set -euo pipefail
+            mkdir -p "$GITHUB_WORKSPACE/android-smoke"
+            APK="$GITHUB_WORKSPACE/android/app/build/outputs/apk/debug/app-debug.apk"
+            test -s "$APK"
+            adb install -r "$APK"
+            adb logcat -c
+            adb shell am force-stop com.luxjson
+            adb shell monkey -p com.luxjson 1
+            sleep 20
+            adb logcat -d -t 8000 > "$GITHUB_WORKSPACE/android-smoke/logcat.txt"
+            adb shell dumpsys activity activities > "$GITHUB_WORKSPACE/android-smoke/activities.txt"
+            adb exec-out screencap -p > "$GITHUB_WORKSPACE/android-smoke/launch.png"
+            adb shell pidof com.luxjson
+            grep -E "mResumedActivity|topResumedActivity" "$GITHUB_WORKSPACE/android-smoke/activities.txt" | grep -F "com.luxjson"
+            if grep -E "FATAL EXCEPTION|Fatal signal|Process: com\\.luxjson|ReactNativeJS: E" "$GITHUB_WORKSPACE/android-smoke/logcat.txt"; then
+              echo "Fatal app startup error detected in Android logcat."
+              exit 1
+            fi
+      - name: Upload Android startup diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: luxjson-android-startup-diagnostics-${{ github.sha }}
+          path: android-smoke/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Upload standalone debug APK
+        if: success()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: luxjson-app-debug-tools-${{ github.sha }}
-          path: android/app/build/outputs/apk/release/app-release.apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
