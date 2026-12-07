@@ -64,6 +64,7 @@ const dictionaries = {
     sending: "ENVIANDO...",
     sent: "ENVIADO COM SUCESSO.",
     sendError: "ERRO. TENTE NOVAMENTE.",
+    invalidEmail: "Informe um endereço de e-mail válido.",
     settingsTitle: "Ajustes",
     settingsDesc:
       "Personalize a experiência mobile sem perder a identidade original.",
@@ -233,6 +234,7 @@ dictionaries.en = {
   sending: "SENDING...",
   sent: "SENT SUCCESSFULLY.",
   sendError: "ERROR. TRY AGAIN.",
+  invalidEmail: "Enter a valid email address.",
   settingsTitle: "Settings",
   settingsDesc:
     "Customize the mobile experience without losing the original identity.",
@@ -398,6 +400,7 @@ dictionaries.es = {
   sending: "ENVIANDO...",
   sent: "ENVIADO CORRECTAMENTE.",
   sendError: "ERROR. INTÉNTALO DE NUEVO.",
+  invalidEmail: "Introduce una dirección de correo electrónico válida.",
   settingsTitle: "Ajustes",
   settingsDesc:
     "Personaliza la experiencia móvil sin perder la identidad original.",
@@ -818,6 +821,7 @@ dictionaries.fr = {
   "sending": "ENVOI...",
   "sent": "ENVOYÉ AVEC SUCCÈS.",
   "sendError": "ERREUR. RÉESSAYEZ.",
+  "invalidEmail": "Saisissez une adresse e-mail valide.",
   "settingsTitle": "Paramètres",
   "settingsDesc": "Personnalisez l’expérience mobile sans perdre l’identité originale.",
   "materialYou": "Material You",
@@ -1096,6 +1100,7 @@ dictionaries.de = {
   "sending": "SENDEN...",
   "sent": "ERFOLGREICH GESENDET.",
   "sendError": "FEHLER. BITTE ERNEUT VERSUCHEN.",
+  "invalidEmail": "Geben Sie eine gültige E-Mail-Adresse ein.",
   "settingsTitle": "Einstellungen",
   "settingsDesc": "Passe das mobile Erlebnis an, ohne die ursprüngliche Identität zu verlieren.",
   "materialYou": "Material You",
@@ -1374,6 +1379,7 @@ dictionaries.it = {
   "sending": "INVIO...",
   "sent": "INVIATO CON SUCCESSO.",
   "sendError": "ERRORE. RIPROVA.",
+  "invalidEmail": "Inserisci un indirizzo email valido.",
   "settingsTitle": "Impostazioni",
   "settingsDesc": "Personalizza l’esperienza mobile senza perdere l’identità originale.",
   "materialYou": "Material You",
