@@ -18,9 +18,10 @@ import { openExternal } from '../../lib/external';
 import BrandIconButton from '../../components/BrandIconButton';
 import IconButton from '../../components/IconButton';
 import InfoSheet from '../../components/InfoSheet';
+import { scaleDensityStyle } from '../../lib/density';
 
 export default function Projects() {
-  const { theme } = useTheme();
+  const { theme, density } = useTheme();
   const { t } = useLanguage();
 
   const [repos, setRepos] = useState([]);
@@ -87,7 +88,7 @@ export default function Projects() {
   }, [loadProjects]);
 
   const renderFooter = () => (
-    <View style={styles.footer}>
+    <View style={scaleDensityStyle(styles.footer, density)}>
       <DisplayText style={styles.socialTitle}>
         {t.appName}
       </DisplayText>
@@ -96,7 +97,7 @@ export default function Projects() {
         {t.homeShort}
       </AppText>
 
-      <View style={styles.socialRow}>
+      <View style={scaleDensityStyle(styles.socialRow, density)}>
         <BrandIconButton
           icon="github"
           onPress={() =>
@@ -137,7 +138,7 @@ export default function Projects() {
       <FlatList
         data={repos}
         keyExtractor={(item) => String(item.id)}
-        contentContainerStyle={styles.container}
+        contentContainerStyle={scaleDensityStyle(styles.container, density)}
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={
           <>
@@ -151,7 +152,7 @@ export default function Projects() {
             {profile ? (
               <View
                 style={[
-                  styles.stats,
+                  scaleDensityStyle(styles.stats, density),
                   {
                     backgroundColor: theme.card,
                     borderColor: theme.surfaceVariant,
@@ -185,11 +186,11 @@ export default function Projects() {
         }
         ListEmptyComponent={
           loading ? (
-            <View style={styles.loading}>
+            <View style={scaleDensityStyle(styles.loading, density)}>
               <LoadingView label={t.loadingProjects} />
             </View>
           ) : (
-            <View style={styles.empty}>
+            <View style={scaleDensityStyle(styles.empty, density)}>
               <MaterialIcons
                 name={error ? "cloud-off" : "code-off"}
                 size={42}
@@ -200,7 +201,7 @@ export default function Projects() {
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => loadProjects(true)}
-                  style={styles.retry}
+                  style={scaleDensityStyle(styles.retry, density)}
                 >
                   <AppText style={{ color: theme.primary }}>{t.retry}</AppText>
                 </Pressable>
