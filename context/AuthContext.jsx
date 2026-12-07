@@ -30,7 +30,7 @@ export function AuthProvider({ children }) {
       if (adminToken) {
         try {
           setAuthToken(adminToken);
-          const response = await api.get('/auth/me', { signal: controller.signal });
+          const response = await api.get('/auth/me', { signal: controller.signal, timeout: 10_000 });
           if (mounted) {
             setAdmin(response.data?.admin || null);
             setUserRole('admin');
@@ -51,7 +51,7 @@ export function AuthProvider({ children }) {
       if (communityToken) {
         try {
           setCommunityAuthToken(communityToken);
-          const response = await api.get('/community/auth/me', { signal: controller.signal });
+          const response = await api.get('/community/auth/me', { signal: controller.signal, timeout: 10_000 });
           const role = response.data?.role || null;
 
           if (mounted) {
