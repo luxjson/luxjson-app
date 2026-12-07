@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AccessibilityInfo,
   Animated,
@@ -11,9 +11,9 @@ import { useTheme } from '../context/ThemeContext';
 
 export default function Screen({ children, style }) {
   const { theme, animations } = useTheme();
-  const [reduceMotionEnabled, setReduceMotionEnabled] = useState(false);
-  const opacity = useRef(new Animated.Value(0)).current;
-  const translateY = useRef(new Animated.Value(10)).current;
+  const [reduceMotionEnabled, setReduceMotionEnabled] = useState(null);
+  const [opacity] = useState(() => new Animated.Value(0));
+  const [translateY] = useState(() => new Animated.Value(10));
 
   useEffect(() => {
     let active = true;
@@ -22,7 +22,9 @@ export default function Screen({ children, style }) {
       .then((enabled) => {
         if (active) setReduceMotionEnabled(Boolean(enabled));
       })
-      .catch(() => {});
+      .catch(() => {
+        if (active) setReduceMotionEnabled(false);
+      });
 
     const subscription = AccessibilityInfo.addEventListener(
       'reduceMotionChanged',
@@ -36,6 +38,8 @@ export default function Screen({ children, style }) {
   }, []);
 
   useEffect(() => {
+    if (reduceMotionEnabled === null) return undefined;
+
     if (!animations || reduceMotionEnabled) {
       opacity.setValue(1);
       translateY.setValue(0);
