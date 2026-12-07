@@ -75,29 +75,12 @@ jobs:
         if: always() && steps.emulator.outcome != 'skipped'
         run: |
           mkdir -p diagnostics
-          if adb devices | grep -Eq '[[:space:]]device
-
-      - name: Upload Debug APK
-        if: always()
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        with:
-          name: luxjson-native-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: ignore
-
-      - name: Upload startup diagnostics
-        if: always() && steps.emulator.outcome != 'skipped'
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        with:
-          name: luxjson-native-startup-diagnostics
-          path: diagnostics/
-          if-no-files-found: ignore
-; then
+          if adb get-state >/dev/null 2>&1; then
             timeout 20s adb logcat -d -t 6000 > diagnostics/android-startup.log 2>&1 || true
             timeout 10s adb shell dumpsys activity activities > diagnostics/activities.txt 2>&1 || true
             timeout 10s adb shell pidof com.luxjson > diagnostics/app-pid.txt 2>&1 || true
           else
-            echo 'No emulator/device was connected for startup diagnostics.' > diagnostics/android-startup.log
+            echo "No emulator was connected during startup diagnostics." > diagnostics/android-startup.log
           fi
 
       - name: Upload Debug APK
@@ -109,7 +92,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Upload startup diagnostics
-        if: always()
+        if: always() && steps.emulator.outcome != 'skipped'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: luxjson-native-startup-diagnostics
