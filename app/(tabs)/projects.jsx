@@ -56,8 +56,39 @@ export default function Projects() {
   }, []);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let active = true;
+
+    getGithubConnection()
+      .then((username) => fetchGithubProfile(username))
+      .then((result) => {
+        if (!active) return;
+
+        setProfile(result?.profile ?? null);
+        setRepos(
+          Array.isArray(result?.repos)
+            ? result.repos
+                .filter((repo) => !repo.fork)
+                .sort(
+                  (a, b) =>
+                    new Date(b?.pushed_at || 0).getTime() -
+                    new Date(a?.pushed_at || 0).getTime(),
+                )
+            : [],
+        );
+      })
+      .catch(() => {
+        if (!active) return;
+        setProfile(null);
+        setRepos([]);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const renderFooter = () => (
     <View style={styles.footer}>
