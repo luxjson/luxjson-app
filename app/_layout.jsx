@@ -4,41 +4,17 @@ import { StatusBar } from 'expo-status-bar';
 import { ThemeProvider, useTheme } from '../context/ThemeContext';
 import { AuthProvider } from '../context/AuthContext';
 import { LanguageProvider } from '../context/LanguageContext';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import * as SplashScreen from 'expo-splash-screen';
-import { AccessibilityInfo, View } from 'react-native';
+import { View } from 'react-native';
 import UpdateChecker from '../components/UpdateChecker';
+import { shouldAnimateMotion } from '../lib/motion';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function RootNavigator() {
-  const { colorScheme, animations } = useTheme();
-  const [reduceMotionEnabled, setReduceMotionEnabled] = useState(null);
-
-  useEffect(() => {
-    let active = true;
-
-    AccessibilityInfo.isReduceMotionEnabled()
-      .then((enabled) => {
-        if (active) setReduceMotionEnabled(Boolean(enabled));
-      })
-      .catch(() => {
-        if (active) setReduceMotionEnabled(false);
-      });
-
-    const subscription = AccessibilityInfo.addEventListener(
-      'reduceMotionChanged',
-      setReduceMotionEnabled,
-    );
-
-    return () => {
-      active = false;
-      subscription.remove();
-    };
-  }, []);
-
-  // Keep route transitions off until the operating-system preference is known.
-  const transitionsEnabled = animations && reduceMotionEnabled === false;
+  const { colorScheme, animations, reduceMotionEnabled } = useTheme();
+  const transitionsEnabled = shouldAnimateMotion(animations, reduceMotionEnabled);
 
   return (
     <View style={{ flex: 1 }}>
