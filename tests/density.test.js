@@ -25,6 +25,16 @@ test("compact density scales typography and layout spacing", () => {
   );
 });
 
+test("compact density scales width, maximum dimensions, and corner radius together", () => {
+  assert.deepEqual(
+    scaleDensityStyle(
+      { width: 40, height: 40, maxWidth: 420, borderRadius: 20 },
+      "compact",
+    ),
+    { width: 36, height: 36, maxWidth: 378, borderRadius: 18 },
+  );
+});
+
 test("compact density preserves colors, transforms, and non-dimensional values", () => {
   const transform = [{ scale: 0.98 }];
   assert.deepEqual(
