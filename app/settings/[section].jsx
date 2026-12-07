@@ -53,7 +53,7 @@ export default function SettingsSection() {
     setAnimationsEnabled,
   } = useTheme();
   const { language, setLanguage, t } = useLanguage();
-  const { isAuthenticated, logout, admin, currentUser, userRole, isUserAuthenticated, logoutUser } = useAuth();
+  const { isAuthenticated, logout, admin, currentUser, userRole, isUserAuthenticated, logoutUser, updateCurrentUser } = useAuth();
   const router = useRouter();
   const [github, setGithub] = useState("luxjson");
   const [connectionsReady, setConnectionsReady] = useState(false);
@@ -162,7 +162,7 @@ export default function SettingsSection() {
           />
         ) : null}
         {id === "account" ? (
-          <Account key={`${userRole}:${currentUser?.id ?? admin?.id ?? "guest"}`} t={t} theme={theme} isAuthenticated={isAuthenticated} admin={admin} currentUser={currentUser} userRole={userRole} isUserAuthenticated={isUserAuthenticated} router={router} logout={logout} logoutUser={logoutUser} />
+          <Account key={`${userRole}:${currentUser?.id ?? admin?.id ?? "guest"}:${currentUser?.updated_at ?? ""}`} t={t} theme={theme} isAuthenticated={isAuthenticated} admin={admin} currentUser={currentUser} userRole={userRole} isUserAuthenticated={isUserAuthenticated} router={router} logout={logout} logoutUser={logoutUser} updateCurrentUser={updateCurrentUser} />
         ) : null}
         {id === "support" ? <Support t={t} theme={theme} language={language} /> : null}
         {id === "links" ? <Links t={t} theme={theme} /> : null}
@@ -457,7 +457,7 @@ function Connections({
     </Card>
   );
 }
-function Account({t,theme,isAuthenticated,admin,currentUser,userRole,isUserAuthenticated,router,logout,logoutUser}){
+function Account({t,theme,isAuthenticated,admin,currentUser,userRole,isUserAuthenticated,router,logout,logoutUser,updateCurrentUser}){
  const [name,setName]=useState(currentUser?.name||''),[username,setUsername]=useState(currentUser?.username||''),[avatar,setAvatar]=useState(currentUser?.avatar_url||''),[saving,setSaving]=useState(false),[posts,setPosts]=useState([]);
  useEffect(() => {
    if (!isUserAuthenticated || userRole !== 'user' || !currentUser?.id) return undefined;
@@ -469,7 +469,7 @@ function Account({t,theme,isAuthenticated,admin,currentUser,userRole,isUserAuthe
      .catch(() => {});
    return () => { active = false; };
  }, [isUserAuthenticated, userRole, currentUser?.id]);
- const save=async()=>{setSaving(true);const r=await updateProfile({name,username,avatar_url:avatar});setSaving(false);if(r.success)showAlert(t.saved,t.saveChanges);else showAlert(t.error,r.message);};
+ const save=async()=>{setSaving(true);const r=await updateProfile({name,username,avatar_url:avatar});setSaving(false);if(r.success){updateCurrentUser(r.data);showAlert(t.saved,t.saveChanges);}else showAlert(t.error,r.message);};
  const removeMyPost=async(post)=>{
    const confirmed=await confirmAlert(t.deletePost||'Excluir post',t.deleteConfirm||'Tem certeza que deseja excluir este post?',{confirmText:t.deletePost||'Excluir',cancelText:t.cancel||'Cancelar'});
    if(!confirmed)return;
