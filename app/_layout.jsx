@@ -13,8 +13,8 @@ import { shouldAnimateMotion } from '../lib/motion';
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function RootNavigator() {
-  const { colorScheme, animations, reduceMotionEnabled } = useTheme();
-  const transitionsEnabled = shouldAnimateMotion(animations, reduceMotionEnabled);
+  const { colorScheme, animations, animationPreferenceReady, reduceMotionEnabled } = useTheme();
+  const transitionsEnabled = shouldAnimateMotion(animations, reduceMotionEnabled, animationPreferenceReady);
 
   return (
     <View style={{ flex: 1 }}>
