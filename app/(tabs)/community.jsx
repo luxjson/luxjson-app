@@ -76,7 +76,6 @@ export default function Community() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState(false);
-  const hasLoadedRef = useRef(false);
   const requestControllerRef = useRef(null);
   const [modal, setModal] = useState(false);
   const [content, setContent] = useState('');
@@ -84,13 +83,10 @@ export default function Community() {
   const publishingRef = useRef(false);
   const actionLocks = useRef(new Set());
 
-  const load = useCallback(async (refresh = false) => {
+  const load = useCallback(async () => {
     requestControllerRef.current?.abort();
     const controller = new AbortController();
     requestControllerRef.current = controller;
-
-    if (refresh) setRefreshing(true);
-    else if (!hasLoadedRef.current) setLoading(true);
 
     try {
       const response = await fetchPosts({}, {
@@ -114,7 +110,6 @@ export default function Community() {
     } finally {
       if (requestControllerRef.current === controller) {
         requestControllerRef.current = null;
-        hasLoadedRef.current = true;
         setLoading(false);
         setRefreshing(false);
       }
@@ -561,7 +556,7 @@ export default function Community() {
           }
           renderItem={renderPost}
           refreshing={refreshing}
-          onRefresh={() => load(true)}
+          onRefresh={() => { setRefreshing(true); load(); }}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={scaleDensityStyle(styles.list, density)}
           ListHeaderComponent={
@@ -583,7 +578,7 @@ export default function Community() {
               {loadError ? (
                 <Pressable
                   accessibilityRole="button"
-                  onPress={() => load(true)}
+                  onPress={() => { setRefreshing(true); load(); }}
                   style={scaleDensityStyle(styles.smallButton, density)}
                 >
                   <AppText style={{ color: theme.primary }}>
