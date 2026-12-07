@@ -75,6 +75,7 @@ export default function Community() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState(false);
+  const hasLoadedRef = useRef(false);
   const requestControllerRef = useRef(null);
   const [modal, setModal] = useState(false);
   const [content, setContent] = useState('');
@@ -88,7 +89,7 @@ export default function Community() {
     requestControllerRef.current = controller;
 
     if (refresh) setRefreshing(true);
-    else setLoading(true);
+    else if (!hasLoadedRef.current) setLoading(true);
 
     try {
       const response = await fetchPosts({}, {
@@ -112,6 +113,7 @@ export default function Community() {
     } finally {
       if (requestControllerRef.current === controller) {
         requestControllerRef.current = null;
+        hasLoadedRef.current = true;
         setLoading(false);
         setRefreshing(false);
       }
