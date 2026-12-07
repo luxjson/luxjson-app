@@ -7,6 +7,7 @@ import com.luxjson.data.AppRepository
 import com.luxjson.data.AppSettings
 import com.luxjson.data.AdminStats
 import com.luxjson.data.ReportedPost
+import com.luxjson.data.NativeDebugLog
 import com.luxjson.data.AppUiState
 import com.luxjson.data.AuthSession
 import com.luxjson.data.BlogPost
@@ -45,6 +46,7 @@ class AppViewModel(
                 val profile = repository.fetchProfile(username)
                 _state.value = _state.value.copy(profile = profile)
             } catch (error: Exception) {
+                NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
                 _state.value = _state.value.copy(lastError = error.message)
             }
         }
@@ -59,6 +61,7 @@ class AppViewModel(
                 val projects = repository.fetchProjects(username)
                 _state.value = _state.value.copy(profile = profile, projects = projects, loadingProjects = false)
             } catch (error: Exception) {
+                NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
                 _state.value = _state.value.copy(loadingProjects = false, lastError = error.message)
             }
         }
@@ -71,6 +74,7 @@ class AppViewModel(
                 val posts = repository.fetchBlogPosts()
                 _state.value = _state.value.copy(blogPosts = posts, loadingBlog = false)
             } catch (error: Exception) {
+                NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
                 _state.value = _state.value.copy(loadingBlog = false, lastError = error.message)
             }
         }
@@ -81,6 +85,7 @@ class AppViewModel(
             try {
                 onResult(repository.fetchBlogPost(slug), null)
             } catch (error: Exception) {
+                NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
                 onResult(null, error.message)
             }
         }
@@ -93,6 +98,7 @@ class AppViewModel(
                 val posts = repository.fetchCommunityPosts()
                 _state.value = _state.value.copy(communityPosts = posts, loadingCommunity = false)
             } catch (error: Exception) {
+                NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
                 _state.value = _state.value.copy(loadingCommunity = false, lastError = error.message)
             }
         }
@@ -103,7 +109,8 @@ class AppViewModel(
             try {
                 val latency = repository.health()
                 _state.value = _state.value.copy(serverOnline = true, serverLatencyMs = latency)
-            } catch (_: Exception) {
+            } catch (error: Exception) {
+                NativeDebugLog.record("WARNING", "server-health", error.message ?: "Health check failed.")
                 _state.value = _state.value.copy(serverOnline = false, serverLatencyMs = null)
             }
         }
@@ -116,6 +123,7 @@ class AppViewModel(
                 _state.value = _state.value.copy(session = session, lastError = null)
                 onResult(session, null)
             } catch (error: Exception) {
+                NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
                 onResult(null, error.message ?: "Login failed.")
             }
         }
@@ -127,6 +135,7 @@ class AppViewModel(
                 repository.register(name, username, password, confirm)
                 onResult(null)
             } catch (error: Exception) {
+                NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
                 onResult(error.message ?: "Registration failed.")
             }
         }
@@ -147,6 +156,7 @@ class AppViewModel(
                 refreshCommunity()
                 onResult(null)
             } catch (error: Exception) {
+                NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
                 onResult(error.message)
             }
         }
@@ -158,6 +168,7 @@ class AppViewModel(
                 repository.likePost(id)
                 refreshCommunity()
             } catch (error: Exception) {
+                NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
                 _state.value = _state.value.copy(lastError = error.message)
             }
         }
@@ -169,6 +180,7 @@ class AppViewModel(
                 repository.reportPost(id, reason)
                 onResult(null)
             } catch (error: Exception) {
+                NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
                 onResult(error.message)
             }
         }
@@ -182,6 +194,7 @@ class AppViewModel(
                 refreshCommunity()
                 onResult(null)
             } catch (error: Exception) {
+                NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
                 onResult(error.message)
             }
         }
@@ -217,6 +230,7 @@ class AppViewModel(
                     loadingReports = false
                 )
             } catch (error: Exception) {
+                NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
                 _state.value = _state.value.copy(loadingAdmin = false, lastError = error.message)
             }
         }
@@ -227,6 +241,7 @@ class AppViewModel(
             try {
                 onResult(repository.adminPost(id), null)
             } catch (error: Exception) {
+                NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
                 onResult(null, error.message ?: "Could not load this post.")
             }
         }
@@ -239,6 +254,7 @@ class AppViewModel(
                 val posts = repository.adminPosts()
                 _state.value = _state.value.copy(adminPosts = posts, loadingAdmin = false)
             } catch (error: Exception) {
+                NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
                 _state.value = _state.value.copy(loadingAdmin = false, lastError = error.message)
             }
         }
@@ -259,6 +275,7 @@ class AppViewModel(
                 loadAdminPosts()
                 onResult(null)
             } catch (error: Exception) {
+                NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
                 onResult(error.message ?: "Could not save this post.")
             }
         }
@@ -271,6 +288,7 @@ class AppViewModel(
                 _state.value = _state.value.copy(adminPosts = _state.value.adminPosts.filterNot { it.id == id })
                 onResult(null)
             } catch (error: Exception) {
+                NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
                 onResult(error.message)
             }
         }
@@ -283,6 +301,7 @@ class AppViewModel(
                 val reports = repository.reportedPosts()
                 _state.value = _state.value.copy(reportedPosts = reports, loadingReports = false)
             } catch (error: Exception) {
+                NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
                 _state.value = _state.value.copy(loadingReports = false, lastError = error.message)
             }
         }
@@ -297,6 +316,7 @@ class AppViewModel(
                 )
                 onResult(null)
             } catch (error: Exception) {
+                NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
                 onResult(error.message)
             }
         }
@@ -308,6 +328,7 @@ class AppViewModel(
                 val posts = repository.fetchUserPosts(userId)
                 _state.value = _state.value.copy(userPosts = posts)
             } catch (error: Exception) {
+                NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
                 _state.value = _state.value.copy(lastError = error.message)
             }
         }
@@ -330,6 +351,7 @@ class AppViewModel(
                 }
                 onResult(null)
             } catch (error: Exception) {
+                NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
                 onResult(error.message)
             }
         }

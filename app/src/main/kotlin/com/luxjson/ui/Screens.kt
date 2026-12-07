@@ -1,5 +1,8 @@
 package com.luxjson.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
@@ -93,6 +96,7 @@ import com.luxjson.data.AppSettings
 import com.luxjson.data.AppUiState
 import com.luxjson.data.BlogPost
 import com.luxjson.data.CommunityPost
+import com.luxjson.data.NativeDebugLog
 import com.luxjson.data.Project
 import com.luxjson.ui.theme.AccentColors
 import com.luxjson.viewmodel.AppViewModel
@@ -938,13 +942,36 @@ fun SettingsDetailScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSt
                 }
             }
             "debug" -> item {
+                val events by NativeDebugLog.events.collectAsState()
+                val context = LocalContext.current
+                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 LCard(radius = 28.dp, padding = 19.dp) {
                     SectionTitle("Debug mode", "Native Android diagnostics", size = 23)
                     LText("Build: ${if (com.luxjson.BuildConfig.DEBUG) "debug" else "release"}")
                     LText("Package: com.luxjson")
                     LText("API: https://api.luxjson.is-a.dev/api", color = MaterialTheme.colorScheme.onSurfaceVariant, size = 12)
-                    LText("Network requests use timeouts and only the configured HTTPS API host.", color = MaterialTheme.colorScheme.onSurfaceVariant, size = 12)
+                    LText("Network requests use bounded timeouts and only the configured HTTPS API host.", color = MaterialTheme.colorScheme.onSurfaceVariant, size = 12)
                     LPrimaryButton(tr(settings, "refresh"), { vm.refreshStatus() })
+                    LSecondaryButton("Copy diagnostic report", onClick = {
+                        val report = NativeDebugLog.export().ifBlank { "No diagnostic events have been recorded." }
+                        clipboard.setPrimaryClip(ClipData.newPlainText("luxjson diagnostics", report))
+                    })
+                    LSecondaryButton("Clear diagnostic history") { NativeDebugLog.clear() }
+                }
+                if (events.isEmpty()) {
+                    EmptyState(Icons.Default.BugReport, "No app errors or warnings have been recorded in this session.")
+                } else {
+                    LCard(radius = 24.dp, padding = 15.dp) {
+                        SectionTitle("Recent events", "${events.size} events · newest first", size = 20)
+                        events.asReversed().take(50).forEach { event ->
+                            val time = DateTimeFormatter.ofPattern("HH:mm:ss")
+                                .withZone(ZoneId.systemDefault())
+                                .format(Instant.ofEpochMilli(event.timestamp))
+                            LText("$time · ${event.level} · ${event.source}", size = 10, weight = FontWeight.Bold, color = if (event.level == "ERROR") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+                            LText(event.message, size = 12, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+                        }
+                    }
                 }
             }
             else -> item { EmptyState(Icons.Default.Settings, tr(settings, "noResults")) }

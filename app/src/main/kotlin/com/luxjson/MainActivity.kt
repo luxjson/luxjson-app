@@ -7,6 +7,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.luxjson.data.AppRepository
+import com.luxjson.data.NativeDebugLog
 import com.luxjson.data.SettingsRepository
 import com.luxjson.ui.LuxjsonApp
 import com.luxjson.ui.theme.LuxTheme
@@ -18,6 +19,7 @@ class MainActivity : ComponentActivity() {
         // There is no network or font-loading condition capable of freezing it.
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        NativeDebugLog.record("INFO", "startup", "Native Android activity created.")
         val repository = AppRepository(applicationContext)
         val settingsRepository = SettingsRepository(applicationContext)
         setContent {

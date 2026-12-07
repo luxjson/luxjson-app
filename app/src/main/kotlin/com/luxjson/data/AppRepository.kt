@@ -288,14 +288,19 @@ class AppRepository(context: Context) {
             else -> throw IOException("Unsupported HTTP method.")
         }
 
-        client.newCall(builder.build()).execute().use { response ->
-            val raw = response.body?.string().orEmpty()
-            val json = try { JSONObject(raw) } catch (_: Exception) { JSONObject() }
-            if (!response.isSuccessful || (json.has("success") && !json.optBoolean("success"))) {
-                val message = json.optString("message").ifBlank { "Request failed with HTTP ${response.code}." }
-                throw ApiFailure(response.code, message)
+        try {
+            client.newCall(builder.build()).execute().use { response ->
+                val raw = response.body?.string().orEmpty()
+                val json = try { JSONObject(raw) } catch (_: Exception) { JSONObject() }
+                if (!response.isSuccessful || (json.has("success") && !json.optBoolean("success"))) {
+                    val message = json.optString("message").ifBlank { "Request failed with HTTP ${response.code}." }
+                    throw ApiFailure(response.code, message)
+                }
+                return json
             }
-            return json
+        } catch (error: Exception) {
+            NativeDebugLog.record("ERROR", "api", "$method $path failed: ${error.message ?: error.javaClass.simpleName}")
+            throw error
         }
     }
 
