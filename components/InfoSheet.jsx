@@ -9,14 +9,14 @@ export default function InfoSheet({ visible, onClose }) {
   const { theme } = useTheme();
   const { t } = useLanguage();
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} accessibilityViewIsModal>
       <View style={styles.overlay}>
         <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.surfaceVariant }]}>
           <View style={styles.header}>
             <View style={[styles.icon, { backgroundColor: theme.primaryContainer }]}>
               <MaterialIcons name="info" size={24} color={theme.primary} />
             </View>
-            <Pressable onPress={onClose} hitSlop={10}>
+            <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel={t.close}>
               <MaterialIcons name="close" size={25} color={theme.onSurface} />
             </Pressable>
           </View>
@@ -25,7 +25,7 @@ export default function InfoSheet({ visible, onClose }) {
           <View style={[styles.version, { backgroundColor: theme.primaryContainer }]}>
             <AppText style={{ color: theme.primary, fontWeight: '700' }}>v1.0.1 · Android</AppText>
           </View>
-          <Pressable onPress={() => openExternal('https://github.com/luxjson/luxjson-app')} style={[styles.button, { backgroundColor: theme.primary }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t.repository} onPress={() => openExternal('https://github.com/luxjson/luxjson-app')} style={[styles.button, { backgroundColor: theme.primary }]}>
             <AppText style={{ color: theme.onPrimary, fontWeight: '700' }}>{t.repository}</AppText>
             <MaterialIcons name="open-in-new" size={19} color={theme.onPrimary} />
           </Pressable>
