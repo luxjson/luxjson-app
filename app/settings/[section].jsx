@@ -194,7 +194,7 @@ function ChoiceRow({ values, selected, onChange, theme }) {
           onPress={() => onChange(value)}
           accessibilityRole="radio"
           accessibilityLabel={label}
-          accessibilityState={{ selected: selected === value }}
+          accessibilityState={{ checked: selected === value, selected: selected === value }}
           style={[
             styles.choice,
             {
@@ -323,7 +323,7 @@ function Appearance({
               onPress={() => setAccentColor(key)}
               accessibilityRole="radio"
               accessibilityLabel={`${t.accent}: ${key}`}
-              accessibilityState={{ selected: accent === key }}
+              accessibilityState={{ checked: accent === key, selected: accent === key }}
               style={[
                 styles.color,
                 {
