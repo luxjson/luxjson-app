@@ -1,13 +1,12 @@
 import React from 'react';
 import {
+  Platform,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
-import { MaterialIcons } from '@react-native-vector-icons/material-icons/static';
 import * as Clipboard from 'expo-clipboard';
-import { Platform } from 'react-native';
 import {
   DEBUG_TOOLS_ENABLED,
   formatDebugReport,
@@ -45,7 +44,7 @@ export default class AppErrorBoundary extends React.Component {
 
     return (
       <View style={styles.container}>
-        <MaterialIcons name="error-outline" size={48} color="#F26B6B" />
+        <Text style={styles.errorMark}>ERROR</Text>
         <Text style={styles.title}>The app encountered an error</Text>
         <Text style={styles.message}>
           A screen failed while rendering. Close and reopen the app. The
@@ -77,6 +76,7 @@ const styles = StyleSheet.create({
     padding: 28,
     gap: 14,
   },
+  errorMark: { color: '#F26B6B', fontSize: 12, fontWeight: '800', letterSpacing: 2 },
   title: { color: '#FFFFFF', fontSize: 22, fontWeight: '700', textAlign: 'center' },
   message: { color: '#C4C6CC', fontSize: 14, lineHeight: 21, textAlign: 'center' },
   button: {
