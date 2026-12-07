@@ -2,11 +2,12 @@ import { Modal, Pressable, ScrollView, StyleSheet, View, Image } from 'react-nat
 import { MaterialIcons } from '@react-native-vector-icons/material-icons/static';
 import { AppText, DisplayText } from './AppText';
 import { useTheme } from '../context/ThemeContext';
+import { getModalAnimationType } from '../lib/motion';
 import { useLanguage } from '../context/LanguageContext';
 import { openExternal } from '../lib/external';
 
 export default function ProjectDetailsSheet({ project, visible, onClose }) {
-  const { theme } = useTheme();
+  const { theme, animations, reduceMotionEnabled } = useTheme();
   const { t, locale } = useLanguage();
   if (!project) return null;
 
@@ -15,7 +16,7 @@ export default function ProjectDetailsSheet({ project, visible, onClose }) {
     : '—';
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType={getModalAnimationType(animations, reduceMotionEnabled, 'slide')} onRequestClose={onClose}>
       <View style={styles.overlay} accessibilityViewIsModal>
         <View style={[styles.sheet, { backgroundColor: theme.surface }]}>
           <View style={styles.header}>
