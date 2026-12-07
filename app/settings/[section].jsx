@@ -281,7 +281,6 @@ function Appearance({
   accent,
   accents,
   setAccentColor,
-  density,
   navStyle,
   setNavigationStyle,
   density,
@@ -332,7 +331,7 @@ function Appearance({
               accessibilityLabel={`${t.accent}: ${key}`}
               accessibilityState={{ checked: accent === key, selected: accent === key }}
               style={[
-                styles.color,
+                scaleDensityStyle(styles.color, density),
                 {
                   backgroundColor: accents[key],
                   borderColor: accent === key ? theme.onSurface : "transparent",
