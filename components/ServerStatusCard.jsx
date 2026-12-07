@@ -100,8 +100,27 @@ export default function ServerStatusCard() {
   }, []);
 
   useEffect(() => {
-    check();
-  }, [check]);
+    let active = true;
+    const started = Date.now();
+
+    Promise.all(ROUTES.map((route) => request(route)))
+      .then((results) => {
+        if (!active) return;
+        setRoutes(results);
+        setStatus(results.some((route) => route.status === 'down') ? 'down' : 'live');
+        setLatency(Date.now() - started);
+      })
+      .catch(() => {
+        if (!active) return;
+        setRoutes([]);
+        setStatus('down');
+        setLatency(null);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const checking = status === 'checking';
   const live = status === 'live';
