@@ -10,9 +10,10 @@ import { AppText } from '../../components/AppText';
 import { useTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { openExternal } from '../../lib/external';
+import { scaleDensityStyle } from '../../lib/density';
 
 export default function Settings() {
-  const { theme } = useTheme();
+  const { theme, density } = useTheme();
   const { t } = useLanguage();
   const router = useRouter();
   const [query, setQuery] = useState('');
@@ -33,10 +34,10 @@ export default function Settings() {
 
   return (
     <Screen>
-      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.container}>
+      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={scaleDensityStyle(styles.container, density)}>
         <AppHeader title={t.settings} />
 
-        <View style={[styles.search, { backgroundColor: theme.card, borderColor: theme.surfaceVariant }]}>
+        <View style={[scaleDensityStyle(styles.search, density), { backgroundColor: theme.card, borderColor: theme.surfaceVariant }]}>
           <MaterialIcons name="search" size={21} color={theme.onSurfaceVariant} />
           <TextInput
             value={query}
@@ -51,9 +52,9 @@ export default function Settings() {
 
         <ServerStatusCard />
 
-        <View style={styles.list}>
+        <View style={scaleDensityStyle(styles.list, density)}>
           {visible.map(([id, icon, title, desc]) => (
-            <SettingCard key={id} icon={icon} title={title} desc={desc} theme={theme} onPress={() => router.push(`/settings/${id}`)} />
+            <SettingCard key={id} icon={icon} title={title} desc={desc} theme={theme} density={density} onPress={() => router.push(`/settings/${id}`)} />
           ))}
         </View>
 
@@ -75,11 +76,11 @@ export default function Settings() {
   );
 }
 
-function SettingCard({ icon, title, desc, theme, onPress }) {
+function SettingCard({ icon, title, desc, theme, density, onPress }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.card, { backgroundColor: theme.card, borderColor: theme.surfaceVariant }, pressed && styles.pressed]}>
-      <View style={[styles.icon, { backgroundColor: theme.primaryContainer }]}><MaterialIcons name={icon} size={22} color={theme.primary} /></View>
-      <View style={styles.copy}><AppText style={styles.title}>{title}</AppText><AppText muted style={styles.desc}>{desc}</AppText></View>
+    <Pressable onPress={onPress} style={({ pressed }) => [scaleDensityStyle(styles.card, density), { backgroundColor: theme.card, borderColor: theme.surfaceVariant }, pressed && styles.pressed]}>
+      <View style={[scaleDensityStyle(styles.icon, density), { backgroundColor: theme.primaryContainer }]}><MaterialIcons name={icon} size={22} color={theme.primary} /></View>
+      <View style={scaleDensityStyle(styles.copy, density)}><AppText style={styles.title}>{title}</AppText><AppText muted style={styles.desc}>{desc}</AppText></View>
       <MaterialIcons name="chevron-right" size={24} color={theme.onSurfaceVariant} />
     </Pressable>
   );
