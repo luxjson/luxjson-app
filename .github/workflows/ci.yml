@@ -34,7 +34,9 @@ jobs:
           gradle-version: "9.6.0"
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+        with:
+          packages: platform-tools
 
       - name: Install Android SDK components
         run: |
@@ -78,7 +80,7 @@ jobs:
 
       - name: Upload Debug APK
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: luxjson-native-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
