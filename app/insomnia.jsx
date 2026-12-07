@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { MaterialIcons } from '@react-native-vector-icons/material-icons/static';
-import { useRouter } from 'expo-router';
 import Screen from '../components/Screen';
 import { AppText, DisplayText } from '../components/AppText';
 import BackButton from '../components/BackButton';
@@ -12,9 +11,28 @@ import { useLanguage } from '../context/LanguageContext';
 import { API_URL } from '../constants/config';
 
 export default function Insomnia() {
-  const { theme } = useTheme(); const { t } = useLanguage(); const router=useRouter(); const [status,setStatus]=useState('loading'); const [latency,setLatency]=useState(null);
+  const { theme } = useTheme(); const { t } = useLanguage(); const [status,setStatus]=useState('loading'); const [latency,setLatency]=useState(null);
   const health=async()=>{const start=Date.now();try{const r=await fetch(`${API_URL}/health`);setLatency(Date.now()-start);setStatus(r.ok?'online':'error');}catch{setStatus('error');setLatency(null);}};
-  useEffect(()=>{health();},[]);
+  useEffect(() => {
+    let active = true;
+    const started = Date.now();
+
+    fetch(`${API_URL}/health`)
+      .then((response) => {
+        if (!active) return;
+        setLatency(Date.now() - started);
+        setStatus(response.ok ? 'online' : 'error');
+      })
+      .catch(() => {
+        if (!active) return;
+        setStatus('error');
+        setLatency(null);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
   return <Screen><ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
     <AppHeader title={t.insomnia} />
     <BackButton fallback="/(tabs)/projects"/>
