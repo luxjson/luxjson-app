@@ -20,7 +20,7 @@ function Card({ post }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${t.read}: ${post.title}`}
+      accessibilityLabel={`${t.blog}: ${post.title}`}
       onPress={() => router.push(`/blog/${encodeURIComponent(String(post.slug || ''))}`)}
       style={({ pressed }) => [
         styles.card,
