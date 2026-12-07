@@ -7,7 +7,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { openExternal } from '../lib/external';
 
 export default function ProjectDetailsSheet({ project, visible, onClose }) {
-  const { theme, animations, reduceMotionEnabled } = useTheme();
+  const { theme, animations, animationPreferenceReady, reduceMotionEnabled } = useTheme();
   const { t, locale } = useLanguage();
   if (!project) return null;
 
@@ -16,7 +16,7 @@ export default function ProjectDetailsSheet({ project, visible, onClose }) {
     : '—';
 
   return (
-    <Modal visible={visible} transparent animationType={getModalAnimationType(animations, reduceMotionEnabled, 'slide')} onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType={getModalAnimationType(animations, reduceMotionEnabled, 'slide', animationPreferenceReady)} onRequestClose={onClose}>
       <View style={styles.overlay} accessibilityViewIsModal>
         <View style={[styles.sheet, { backgroundColor: theme.surface }]}>
           <View style={styles.header}>
