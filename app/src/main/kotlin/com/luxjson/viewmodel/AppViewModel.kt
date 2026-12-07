@@ -30,11 +30,16 @@ class AppViewModel(
 
     init {
         viewModelScope.launch {
-            settingsRepository.settings.collectLatest { _settings.value = it }
+            var settingsLoaded = false
+            settingsRepository.settings.collectLatest { restored ->
+                val profileChanged = !settingsLoaded || _settings.value.githubUsername != restored.githubUsername
+                _settings.value = restored
+                settingsLoaded = true
+                if (profileChanged) loadHome()
+            }
         }
         viewModelScope.launch {
             _state.value = _state.value.copy(session = repository.restoreSession())
-            loadHome()
             refreshStatus()
         }
     }
