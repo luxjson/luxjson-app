@@ -53,6 +53,14 @@ function RootNavigator() {
 }
 
 export default function RootLayout() {
+  return (
+    <AppErrorBoundary>
+      <RootContent />
+    </AppErrorBoundary>
+  );
+}
+
+function RootContent() {
   const [loaded, error] = useFonts({
     LuxFirsNeue: require('../assets/fonts/BOLD.ttf'),
   });
@@ -104,15 +112,13 @@ export default function RootLayout() {
   }
 
   return (
-    <AppErrorBoundary>
-      <ThemeProvider>
-        <LanguageProvider>
-          <AuthProvider>
-            <RootNavigator />
-            <UpdateChecker />
-          </AuthProvider>
-        </LanguageProvider>
-      </ThemeProvider>
-    </AppErrorBoundary>
+    <ThemeProvider>
+      <LanguageProvider>
+        <AuthProvider>
+          <RootNavigator />
+          <UpdateChecker />
+        </AuthProvider>
+      </LanguageProvider>
+    </ThemeProvider>
   );
 }
