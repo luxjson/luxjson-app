@@ -16,8 +16,31 @@ import { confirmAlert, showAlert } from '../../../lib/ui';
 export default function PostsList() {
   const { theme } = useTheme();
   const { t, locale } = useLanguage(); const { api } = useAuth(); const router = useRouter(); const [posts, setPosts] = useState([]); const [loading, setLoading] = useState(true); const [deleting, setDeleting] = useState(null);
-  const load = async () => { try { const r = await api.get('/blog/posts?publishedOnly=false&limit=100'); setPosts((Array.isArray(r.data) ? r.data : (r.data.posts || r.data.data || []))); } catch { showAlert(t.error, t.loadError); } finally { setLoading(false); } };
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    let active = true;
+
+    api.get('/blog/posts?publishedOnly=false&limit=100')
+      .then((response) => {
+        if (active) {
+          setPosts(Array.isArray(response.data)
+            ? response.data
+            : (response.data?.posts || response.data?.data || []));
+        }
+      })
+      .catch((error) => {
+        if (active) {
+          if (__DEV__) console.error('[luxjson] Erro ao buscar posts:', error?.response?.data || error?.message || error);
+          showAlert(t.error, error?.response?.data?.message || t.loadError);
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [api, t.error, t.loadError]);
   const deletePost = async (id) => {
     if (!id || deleting !== null) return;
 
