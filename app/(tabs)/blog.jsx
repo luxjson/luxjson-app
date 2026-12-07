@@ -34,7 +34,7 @@ function Card({ post }) {
       ) : (
         <View
           style={[
-            styles.cover,
+            scaleDensityStyle(styles.cover, density),
             {
               backgroundColor: theme.primaryContainer,
               alignItems: "center",
