@@ -63,7 +63,7 @@ export default function Projects() {
           : [],
       );
       setError(false);
-    } catch (requestError) {
+    } catch {
       if (!controller.signal.aborted) {
         // Keep the last successful result during refresh failures; an API
         // outage must not be presented as an account with no repositories.
@@ -202,7 +202,7 @@ export default function Projects() {
                   onPress={() => loadProjects(true)}
                   style={styles.retry}
                 >
-                  <AppText style={{ color: theme.primary }}>{t.retry || t.tryAgain || t.back}</AppText>
+                  <AppText style={{ color: theme.primary }}>{t.retry}</AppText>
                 </Pressable>
               ) : null}
             </View>
