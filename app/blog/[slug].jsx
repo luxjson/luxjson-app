@@ -37,30 +37,30 @@ export default function BlogPost() {
   const [retryKey, setRetryKey] = useState(0);
   const [postState, setPostState] = useState({
     slug: null,
+    retryKey: null,
     post: null,
     loading: true,
     error: null,
   });
 
-  const matchesCurrentSlug = postState.slug === postSlug;
-  const loading = !matchesCurrentSlug || postState.loading;
-  const post = matchesCurrentSlug ? postState.post : null;
-  const error = matchesCurrentSlug ? postState.error : null;
+  const invalidSlug = !postSlug || typeof postSlug !== 'string';
+  const matchesCurrentRequest =
+    postState.slug === postSlug && postState.retryKey === retryKey;
+  const loading = !invalidSlug && (!matchesCurrentRequest || postState.loading);
+  const post = matchesCurrentRequest ? postState.post : null;
+  const error = invalidSlug
+    ? 'not-found'
+    : matchesCurrentRequest
+      ? postState.error
+      : null;
 
   useEffect(() => {
+    if (!postSlug || typeof postSlug !== 'string') return undefined;
+
     let active = true;
     const controller = new AbortController();
 
-    if (!postSlug || typeof postSlug !== 'string') {
-      setPostState({ slug: postSlug, post: null, loading: false, error: 'not-found' });
-      return () => {
-        active = false;
-        controller.abort();
-      };
-    }
-
-    setPostState({ slug: postSlug, post: null, loading: true, error: null });
-    api.get(\`/blog/posts/\${encodeURIComponent(postSlug)}\`, {
+    api.get(`/blog/posts/${encodeURIComponent(postSlug)}`, {
       signal: controller.signal,
       timeout: 12_000,
     })
@@ -69,6 +69,7 @@ export default function BlogPost() {
         const nextPost = unwrapObject(response, 'post');
         setPostState({
           slug: postSlug,
+          retryKey,
           post: nextPost,
           loading: false,
           error: nextPost ? null : 'not-found',
@@ -78,6 +79,7 @@ export default function BlogPost() {
         if (!active || requestError?.code === 'ERR_CANCELED') return;
         setPostState({
           slug: postSlug,
+          retryKey,
           post: null,
           loading: false,
           error: getBlogPostFailureState(requestError),
