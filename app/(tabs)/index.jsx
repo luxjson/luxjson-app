@@ -1,8 +1,7 @@
-import React from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { MaterialIcons } from '@react-native-vector-icons/material-icons/static';
 import { useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Screen from '../../components/Screen';
 import AppHeader from '../../components/AppHeader';
 import BrandIconButton from '../../components/BrandIconButton';
@@ -20,42 +19,24 @@ export default function Home() {
   const router = useRouter();
 
   const [profile, setProfile] = useState(null);
-  const [repos, setRepos] = useState([]);
-  const [info, setInfo] = React.useState(false);
-  const [loading, setLoading] = useState(true);
-  const [selected, setSelected] = useState(null);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-
-    try {
-      const username = await getGithubConnection();
-      const result = await fetchGithubProfile(username);
-
-      setProfile(result.profile);
-
-      setRepos(
-        Array.isArray(result.repos)
-          ? result.repos
-              .filter((repo) => !repo.fork)
-              .sort(
-                (a, b) =>
-                  new Date(b.pushed_at).getTime() -
-                  new Date(a.pushed_at).getTime()
-              )
-          : []
-      );
-    } catch {
-      setProfile(null);
-      setRepos([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const [info, setInfo] = useState(false);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let active = true;
+
+    getGithubConnection()
+      .then((username) => fetchGithubProfile(username, { includeRepos: false }))
+      .then((result) => {
+        if (active) setProfile(result?.profile ?? null);
+      })
+      .catch(() => {
+        if (active) setProfile(null);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <Screen>
