@@ -1,18 +1,18 @@
 import { Dimensions, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../context/ThemeContext";
+import { scaleDensityStyle } from "../lib/density";
 
 const SCREEN_WIDTH = Dimensions.get("window").width;
 const FLOATING_MARGIN = Platform.OS === "web" ? 32 : 16;
 
 export default function FloatingTabBar({ state, descriptors, navigation }) {
-  const { theme, navStyle } = useTheme();
+  const { theme, navStyle, density } = useTheme();
   const insets = useSafeAreaInsets();
   const floating = navStyle === "floating";
-  const floatingWidth = Math.min(
-    SCREEN_WIDTH - FLOATING_MARGIN * 2,
-    320
-  );
+  const compact = density === "compact";
+  const densityScale = compact ? 0.9 : 1;
+  const floatingWidth = Math.min(SCREEN_WIDTH - FLOATING_MARGIN * 2, 320);
 
   const tabs = state.routes.map((route, index) => {
     const { options } = descriptors[route.key];
@@ -38,29 +38,24 @@ export default function FloatingTabBar({ state, descriptors, navigation }) {
         onPress={onPress}
         accessibilityRole="tab"
         accessibilityState={{ selected: isFocused }}
-        accessibilityLabel={
-          options.tabBarAccessibilityLabel ?? String(label)
-        }
+        accessibilityLabel={options.tabBarAccessibilityLabel ?? String(label)}
         style={({ pressed }) => [
-          styles.tab,
+          scaleDensityStyle(styles.tab, density),
           pressed && styles.tabPressed,
         ]}
       >
         {options.tabBarIcon?.({
           focused: isFocused,
           color,
-          size: floating ? 28 : 24,
+          size: (floating ? 28 : 24) * densityScale,
         })}
 
         {!floating && (
           <Text
             numberOfLines={1}
             style={[
-              styles.label,
-              {
-                color,
-                fontFamily: "LuxFirsNeue",
-              },
+              scaleDensityStyle(styles.label, density),
+              { color, fontFamily: "LuxFirsNeue" },
             ]}
           >
             {label}
@@ -69,6 +64,7 @@ export default function FloatingTabBar({ state, descriptors, navigation }) {
       </Pressable>
     );
   });
+
   if (!floating) {
     return (
       <View style={styles.classicWrapper}>
@@ -79,7 +75,7 @@ export default function FloatingTabBar({ state, descriptors, navigation }) {
               backgroundColor: theme.surface,
               borderColor: theme.surfaceVariant,
               width: "100%",
-              height: 72 + insets.bottom,
+              height: 72 * densityScale + insets.bottom,
               paddingBottom: insets.bottom,
               borderTopWidth: 1,
             },
@@ -90,6 +86,7 @@ export default function FloatingTabBar({ state, descriptors, navigation }) {
       </View>
     );
   }
+
   return (
     <View pointerEvents="box-none" style={styles.floatingWrapper}>
       <View
@@ -103,25 +100,19 @@ export default function FloatingTabBar({ state, descriptors, navigation }) {
             backgroundColor: theme.surface,
             marginBottom:
               Platform.OS === "web"
-                ? 16
-                : Math.max(insets.bottom + 8, 20),
+                ? 16 * densityScale
+                : Math.max(insets.bottom + 8 * densityScale, 20 * densityScale),
           },
-          Platform.select({
-            web: {
-            },
-            default: {
-            },
-          }),
         ]}
       >
         <View
           style={[
-            styles.bar,
+            scaleDensityStyle(styles.bar, density),
             {
               backgroundColor: theme.surface,
               borderColor: theme.surfaceVariant,
-              height: 68,
-              borderRadius: 34,
+              height: 68 * densityScale,
+              borderRadius: 34 * densityScale,
               borderWidth: 1,
             },
           ]}
@@ -142,20 +133,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     zIndex: 10,
   },
-
   classicWrapper: {
     width: "100%",
   },
-
-  shadowLayer: {
-  },
-
+  shadowLayer: {},
   bar: {
     flexDirection: "row",
     alignItems: "center",
     overflow: "hidden",
   },
-
   tab: {
     flex: 1,
     height: "100%",
@@ -163,11 +149,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 2,
   },
-
   tabPressed: {
     opacity: 0.7,
   },
-
   label: {
     fontSize: 10,
   },
