@@ -28,15 +28,18 @@ export default function BlogPost() {
   const router = useRouter();
   const { theme } = useTheme();
   const { t, locale } = useLanguage();
-  const [post, setPost] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [postState, setPostState] = useState({ slug: null, post: null, loading: true });
+  const loading = postState.slug !== postSlug || postState.loading;
+  const post = postState.slug === postSlug ? postState.post : null;
   useEffect(() => {
     let active = true;
-    setLoading(true);
     api.get(`/blog/posts/${encodeURIComponent(String(postSlug ?? ''))}`)
-      .then((r) => { if (active) setPost(unwrapObject(r, 'post')); })
-      .catch(() => { if (active) setPost(null); })
-      .finally(() => { if (active) setLoading(false); });
+      .then((r) => {
+        if (active) setPostState({ slug: postSlug, post: unwrapObject(r, 'post'), loading: false });
+      })
+      .catch(() => {
+        if (active) setPostState({ slug: postSlug, post: null, loading: false });
+      });
     return () => { active = false; };
   }, [postSlug]);
   if (loading) return <Screen><LoadingView /></Screen>;
