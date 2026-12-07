@@ -47,7 +47,8 @@ object NativeDebugLog {
     private fun redact(value: String): String = value
         .replace(Regex("(?i)Bearer\\s+[A-Za-z0-9._~+/-]+=*"), "Bearer [REDACTED]")
         .replace(
-            Regex("(?i)(token|api[_-]?key|password|secret)(\\s*[:=]\\s*)[^\\s,;]+"),
-            "$1$2[REDACTED]"
-        )
+            Regex("(?i)(token|api[_-]?key|password|secret)(\\s*[:=]\\s*)[^\\s,;]+")
+        ) { match ->
+            "${match.groupValues[1]}${match.groupValues[2]}[REDACTED]"
+        }
 }
