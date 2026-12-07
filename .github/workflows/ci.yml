@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: native-android-${{ github.ref }}
+  group: native-android-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -72,10 +72,11 @@ jobs:
             fi
 
       - name: Collect startup diagnostics
+        timeout-minutes: 3
         if: always() && steps.emulator.outcome != 'skipped'
         run: |
           mkdir -p diagnostics
-          if adb get-state >/dev/null 2>&1; then
+          if timeout 5s adb get-state >/dev/null 2>&1; then
             timeout 20s adb logcat -d -t 6000 > diagnostics/android-startup.log 2>&1 || true
             timeout 10s adb shell dumpsys activity activities > diagnostics/activities.txt 2>&1 || true
             timeout 10s adb shell pidof com.luxjson > diagnostics/app-pid.txt 2>&1 || true

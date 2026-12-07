@@ -781,7 +781,8 @@ private fun SettingTile(title: String, description: String, iconName: String, on
 }
 
 @Composable
-fun SettingsDetailScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, section: String, nav: NavController) {\n    val openExternal = rememberOpenExternal()
+fun SettingsDetailScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, section: String, nav: NavController) {
+    val openExternal = rememberOpenExternal()
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 36.dp),
