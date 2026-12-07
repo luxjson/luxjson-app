@@ -42,20 +42,27 @@ export function ThemeProvider({ children }) {
 
   useEffect(() => {
     let active = true;
+    let preferenceChanged = false;
     let subscription = null;
 
     AccessibilityInfo.isReduceMotionEnabled()
       .then((enabled) => {
-        if (active) setReduceMotionEnabled(Boolean(enabled));
+        // Do not overwrite a newer change event with the earlier initial read.
+        if (active && !preferenceChanged) {
+          setReduceMotionEnabled(Boolean(enabled));
+        }
       })
       .catch(() => {
-        if (active) setReduceMotionEnabled(false);
+        if (active && !preferenceChanged) setReduceMotionEnabled(false);
       });
 
     try {
       subscription = AccessibilityInfo.addEventListener(
         'reduceMotionChanged',
-        (enabled) => setReduceMotionEnabled(Boolean(enabled)),
+        (enabled) => {
+          preferenceChanged = true;
+          if (active) setReduceMotionEnabled(Boolean(enabled));
+        },
       );
     } catch {
       // Keep the app-level animation preference available if the platform
