@@ -23,21 +23,31 @@ export function ThemeProvider({ children }) {
   const [navStyle, setNavStyle] = useState('classic');
   const [density, setDensity] = useState('comfortable');
   const [animations, setAnimations] = useState(true);
+  const [animationPreferenceReady, setAnimationPreferenceReady] = useState(false);
   const [reduceMotionEnabled, setReduceMotionEnabled] = useState(null);
   const { theme: dynamicTheme } = useMaterial3Theme({ fallbackSourceColor: accents.blue });
 
   useEffect(() => {
+    let active = true;
     (async () => {
-      const [savedMode, savedMaterial, savedAccent, savedNav, savedDensity, savedAnimations] = await Promise.all([
-        getItem('lux-theme-mode'), getItem('lux-material-you'), getItem('lux-accent'), getItem('lux-nav-style'), getItem('lux-density'), getItem('lux-animations')
-      ]);
-      if (['system', 'light', 'dark'].includes(savedMode)) setMode(savedMode);
-      if (savedMaterial === 'true' || savedMaterial === 'false') setMaterialYou(savedMaterial === 'true');
-      if (savedAccent && Object.prototype.hasOwnProperty.call(accents, savedAccent)) setAccent(savedAccent);
-      if (['classic', 'floating'].includes(savedNav)) setNavStyle(savedNav);
-      if (['compact', 'comfortable'].includes(savedDensity)) setDensity(savedDensity);
-      if (savedAnimations === 'true' || savedAnimations === 'false') setAnimations(savedAnimations === 'true');
+      try {
+        const [savedMode, savedMaterial, savedAccent, savedNav, savedDensity, savedAnimations] = await Promise.all([
+          getItem('lux-theme-mode'), getItem('lux-material-you'), getItem('lux-accent'), getItem('lux-nav-style'), getItem('lux-density'), getItem('lux-animations')
+        ]);
+        if (!active) return;
+        if (['system', 'light', 'dark'].includes(savedMode)) setMode(savedMode);
+        if (savedMaterial === 'true' || savedMaterial === 'false') setMaterialYou(savedMaterial === 'true');
+        if (savedAccent && Object.prototype.hasOwnProperty.call(accents, savedAccent)) setAccent(savedAccent);
+        if (['classic', 'floating'].includes(savedNav)) setNavStyle(savedNav);
+        if (['compact', 'comfortable'].includes(savedDensity)) setDensity(savedDensity);
+        if (savedAnimations === 'true' || savedAnimations === 'false') setAnimations(savedAnimations === 'true');
+      } finally {
+        if (active) setAnimationPreferenceReady(true);
+      }
     })();
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -91,7 +101,7 @@ export function ThemeProvider({ children }) {
   const setDensityMode = async value => { if (!['compact', 'comfortable'].includes(value)) return; setDensity(value); await persist('lux-density', value); };
   const setAnimationsEnabled = async value => { if (typeof value !== 'boolean') return; setAnimations(value); await persist('lux-animations', value); };
 
-  return <ThemeContext.Provider value={{ theme, mode, setThemeMode, materialYou, setMaterialYouEnabled, accent, accents, setAccentColor, navStyle, setNavigationStyle, density, setDensityMode, animations, setAnimationsEnabled, reduceMotionEnabled, colorScheme }}>
+  return <ThemeContext.Provider value={{ theme, mode, setThemeMode, materialYou, setMaterialYouEnabled, accent, accents, setAccentColor, navStyle, setNavigationStyle, density, setDensityMode, animations, setAnimationsEnabled, animationPreferenceReady, reduceMotionEnabled, colorScheme }}>
     {children}
   </ThemeContext.Provider>;
 }
