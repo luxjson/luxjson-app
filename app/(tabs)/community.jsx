@@ -17,6 +17,7 @@ import LoadingView from '../../components/LoadingView';
 import { AppText, DisplayText } from '../../components/AppText';
 
 import { useTheme } from '../../context/ThemeContext';
+import { getModalAnimationType } from '../../lib/motion';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
 
@@ -54,7 +55,7 @@ const relative = (date, locale, t) => {
 };
 
 export default function Community() {
-  const { theme } = useTheme();
+  const { theme, animations, reduceMotionEnabled } = useTheme();
   const { t, locale } = useLanguage();
 
   const {
@@ -591,7 +592,7 @@ export default function Community() {
       <Modal
         visible={modal}
         transparent
-        animationType="fade"
+        animationType={getModalAnimationType(animations, reduceMotionEnabled, "fade")}
         onRequestClose={() =>
           setModal(false)
         }
