@@ -6,7 +6,7 @@ import { t } from '../context/LanguageContext';
 
 export default function ProjectCard({ repo, onPress }) {
   const { theme } = useTheme();
-  return <Pressable onPress={onPress} style={({ pressed }) => [styles.card, { backgroundColor: theme.card, borderColor: theme.surfaceVariant }, pressed && { transform: [{ translateY: 2 }], opacity: .92 }]}>
+  return <Pressable accessibilityRole="button" accessibilityLabel={`${repo.name}. ${repo.description || t.project}. ${t.openProject}`} onPress={onPress} style={({ pressed }) => [styles.card, { backgroundColor: theme.card, borderColor: theme.surfaceVariant }, pressed && { transform: [{ translateY: 2 }], opacity: .92 }]}>
     <View style={[styles.banner, { backgroundColor: theme.primaryContainer }]}>
       {repo.owner?.avatar_url ? <Image source={{ uri: repo.owner.avatar_url }} style={styles.avatar} /> : <MaterialIcons name="code" size={42} color={theme.primary} />}
       <View style={styles.bannerText}><AppText style={[styles.bannerEyebrow, { color: theme.primary }]}>{repo.language || 'CODE'}</AppText><DisplayText numberOfLines={1} style={styles.bannerTitle}>{repo.name}</DisplayText></View>
