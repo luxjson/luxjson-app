@@ -1,0 +1,42 @@
+name: Refresh app dependency lockfile
+
+on:
+  push:
+    branches: [audit/mobile-functional-fixes-20261207]
+    paths:
+      - .github/workflows/refresh-security-lock.yml
+
+permissions:
+  contents: write
+
+jobs:
+  refresh-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: audit/mobile-functional-fixes-20261207
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Apply only semver-compatible security updates
+        run: npm audit fix --package-lock-only --ignore-scripts --no-audit
+      - name: Commit refreshed lockfile to audit branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet -- package-lock.json; then
+            git add package-lock.json
+            git commit -m "chore(app): refresh semver-compatible security dependencies"
+            git push origin HEAD:audit/mobile-functional-fixes-20261207
+          fi
+      - name: Reinstall from refreshed lockfile
+        run: npm ci
+      - name: Report remaining dependency advisories
+        run: |
+          npm audit --json > audit-report.json || true
+          node -e "const report = JSON.parse(require('node:fs').readFileSync('audit-report.json', 'utf8')); for (const [name, issue] of Object.entries(report.vulnerabilities || {})) console.log([name, 'severity=' + issue.severity, 'range=' + issue.range, 'nodes=' + JSON.stringify(issue.nodes), 'fix=' + JSON.stringify(issue.fixAvailable)].join(' | '));"
+      - run: npm test
+      - run: npm run lint
+      - run: npx expo install --check
+      - run: npx expo export --platform android
