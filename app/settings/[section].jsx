@@ -162,7 +162,7 @@ export default function SettingsSection() {
           />
         ) : null}
         {id === "account" ? (
-          <Account t={t} theme={theme} isAuthenticated={isAuthenticated} admin={admin} currentUser={currentUser} userRole={userRole} isUserAuthenticated={isUserAuthenticated} router={router} logout={logout} logoutUser={logoutUser} />
+          <Account key={`${userRole}:${currentUser?.id ?? admin?.id ?? "guest"}`} t={t} theme={theme} isAuthenticated={isAuthenticated} admin={admin} currentUser={currentUser} userRole={userRole} isUserAuthenticated={isUserAuthenticated} router={router} logout={logout} logoutUser={logoutUser} />
         ) : null}
         {id === "support" ? <Support t={t} theme={theme} language={language} /> : null}
         {id === "links" ? <Links t={t} theme={theme} /> : null}
@@ -460,8 +460,16 @@ function Connections({
 function Account({t,theme,isAuthenticated,admin,currentUser,userRole,isUserAuthenticated,router,logout,logoutUser}){
  const [name,setName]=useState(currentUser?.name||''),[username,setUsername]=useState(currentUser?.username||''),[avatar,setAvatar]=useState(currentUser?.avatar_url||''),[saving,setSaving]=useState(false),[posts,setPosts]=useState([]);
  const loadPosts=async()=>{if(!isUserAuthenticated||userRole!=='user'||!currentUser?.id)return;const r=await fetchUserPosts(currentUser.id);if(r.success)setPosts(r.data||[]);};
- useEffect(()=>{setName(currentUser?.name||'');setUsername(currentUser?.username||'');setAvatar(currentUser?.avatar_url||'');},[currentUser]);
- useEffect(()=>{loadPosts();},[isUserAuthenticated,userRole,currentUser?.id]);
+ useEffect(() => {
+   if (!isUserAuthenticated || userRole !== 'user' || !currentUser?.id) return undefined;
+   let active = true;
+   fetchUserPosts(currentUser.id)
+     .then((result) => {
+       if (active && result.success) setPosts(result.data || []);
+     })
+     .catch(() => {});
+   return () => { active = false; };
+ }, [isUserAuthenticated, userRole, currentUser?.id]);
  const save=async()=>{setSaving(true);const r=await updateProfile({name,username,avatar_url:avatar});setSaving(false);if(r.success)showAlert(t.saved,t.saveChanges);else showAlert(t.error,r.message);};
  const removeMyPost=async(post)=>{
    const confirmed=await confirmAlert(t.deletePost||'Excluir post',t.deleteConfirm||'Tem certeza que deseja excluir este post?',{confirmText:t.deletePost||'Excluir',cancelText:t.cancel||'Cancelar'});
