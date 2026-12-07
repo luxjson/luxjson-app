@@ -3,6 +3,7 @@ import { Linking, Modal, Platform, Pressable, StyleSheet, Text, View } from 'rea
 import Constants from 'expo-constants';
 import { MaterialIcons } from '@react-native-vector-icons/material-icons/static';
 import { useTheme } from '../context/ThemeContext';
+import { getModalAnimationType } from '../lib/motion';
 import { useLanguage } from '../context/LanguageContext';
 
 const RELEASES_URL = 'https://api.github.com/repos/luxjson/luxjson-app/releases/latest';
@@ -27,7 +28,7 @@ function isNewerVersion(latest, current) {
 }
 
 export default function UpdateChecker() {
-  const { theme } = useTheme();
+  const { theme, animations, reduceMotionEnabled } = useTheme();
   const { t } = useLanguage();
   const [update, setUpdate] = useState(null);
   useEffect(() => {
@@ -77,7 +78,7 @@ export default function UpdateChecker() {
   if (!update) return null;
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={close}>
+    <Modal visible transparent animationType={getModalAnimationType(animations, reduceMotionEnabled, 'fade')} onRequestClose={close}>
       <View style={styles.backdrop}>
         <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.outlineVariant }]}>
           <View style={[styles.icon, { backgroundColor: theme.primaryContainer }]}>
