@@ -1,0 +1,44 @@
+name: Refresh Expo SDK 58 lockfile
+
+on:
+  push:
+    branches:
+      - audit/mobile-functional-fixes-20261207
+    paths:
+      - package.json
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: audit/mobile-functional-fixes-20261207
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Align dependencies with the installed Expo SDK
+        run: |
+          npm install --no-audit --no-fund
+          npx expo install --fix
+          npm audit fix --no-fund
+      - name: Verify the migrated app
+        run: |
+          npm audit --audit-level=low
+          npm test
+          npm run lint
+          npx expo install --check
+          npx expo export --platform android
+      - name: Commit generated lockfile and remove this temporary workflow
+        run: |
+          git rm .github/workflows/refresh-sdk58.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json
+          git commit -m "chore(app): finish Expo SDK 58 migration [sdk58-complete]"
+          git push origin HEAD:audit/mobile-functional-fixes-20261207
