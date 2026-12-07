@@ -15,7 +15,7 @@ import { normalizeBlogContent } from '../../lib/blogContent';
 import { getBlogPostFailureState } from '../../lib/resourceState';
 
 function renderContent(content, theme) {
-  return String(content || '').split(/\\n{2,}/).map((block, index) => {
+  return String(content || '').split(/\n{2,}/).map((block, index) => {
     const text = block.trim();
     if (!text) return null;
     if (text.startsWith('#### ')) return <DisplayText key={index} style={[styles.h4, { color: theme.onSurface }]}>{text.slice(5)}</DisplayText>;
@@ -23,7 +23,7 @@ function renderContent(content, theme) {
     if (text.startsWith('## ')) return <DisplayText key={index} style={[styles.h2, { color: theme.onSurface }]}>{text.slice(3)}</DisplayText>;
     if (text.startsWith('# ')) return <DisplayText key={index} style={[styles.h1, { color: theme.onSurface }]}>{text.slice(2)}</DisplayText>;
     if (text.startsWith('> ')) return <AppText key={index} muted style={[styles.quote, { borderLeftColor: theme.primary }]}>{text.slice(2)}</AppText>;
-    return <AppText key={index} style={[styles.paragraph, { color: theme.onSurface }]}>{text.replace(/\\*\\*/g, '').replace(/`/g, '')}</AppText>;
+    return <AppText key={index} style={[styles.paragraph, { color: theme.onSurface }]}>{text.replace(/\*\*/g, '').replace(/[\x60]/g, '')}</AppText>;
   });
 }
 
@@ -59,7 +59,7 @@ export default function BlogPost() {
     }
 
     setPostState({ slug: postSlug, post: null, loading: true, error: null });
-    api.get(`/blog/posts/${encodeURIComponent(postSlug)}`, {
+    api.get(\`/blog/posts/\${encodeURIComponent(postSlug)}\`, {
       signal: controller.signal,
       timeout: 12_000,
     })
@@ -128,7 +128,7 @@ export default function BlogPost() {
 
   const coverImage = resolveImageUrl(post.cover_image);
   const articleContent = normalizeBlogContent(post.content);
-  const minutes = Math.max(1, Math.ceil(articleContent.split(/\\s+/).filter(Boolean).length / 200));
+  const minutes = Math.max(1, Math.ceil(articleContent.split(/\s+/).filter(Boolean).length / 200));
 
   return (
     <Screen>
