@@ -10,6 +10,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { api, unwrapObject } from '../../lib/api';
 import { useLanguage } from '../../context/LanguageContext';
 import { resolveImageUrl } from '../../lib/safeUrl';
+import { normalizeBlogContent } from '../../lib/blogContent';
 
 function renderContent(content, theme) {
   return String(content || '').split(/\n{2,}/).map((block, index) => {
@@ -45,7 +46,8 @@ export default function BlogPost() {
   if (loading) return <Screen><LoadingView /></Screen>;
   if (!post) return <Screen><View style={styles.error}><DisplayText style={styles.errorTitle}>404</DisplayText><AppText muted>{t.postNotFound}</AppText><Pressable onPress={() => router.back()} style={[styles.button, { backgroundColor: theme.primary }]}><AppText style={{ color: theme.onPrimary }}>{t.back}</AppText></Pressable></View></Screen>;
   const coverImage = resolveImageUrl(post.cover_image);
-  const minutes = Math.max(1, Math.ceil(String(post.content || '').split(/\s+/).length / 200));
+  const articleContent = normalizeBlogContent(post.content);
+  const minutes = Math.max(1, Math.ceil(articleContent.split(/\s+/).filter(Boolean).length / 200));
   return <Screen><ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
     <AppHeader title={t.blog} />
     <BackButton fallback="/(tabs)/blog" />
@@ -57,7 +59,7 @@ export default function BlogPost() {
         {post.views ? <AppText style={{ color: theme.onSurfaceVariant }}>{post.views} {t.views}</AppText> : null}
       </View>
       {coverImage ? <Image source={{ uri: coverImage }} style={styles.cover} /> : null}
-      <View>{renderContent(post.content, theme)}</View>
+      <View>{renderContent(articleContent, theme)}</View>
       <Pressable onPress={() => router.back()} style={[styles.button, { backgroundColor: theme.primary }]}>
         <AppText style={{ color: theme.onPrimary }}>{t.backToBlog}</AppText>
       </Pressable>
