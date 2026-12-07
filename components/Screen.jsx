@@ -1,15 +1,51 @@
-import { Animated, Easing, Platform, StyleSheet } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import {
+  AccessibilityInfo,
+  Animated,
+  Easing,
+  Platform,
+  StyleSheet,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useEffect, useRef } from 'react';
 import { useTheme } from '../context/ThemeContext';
 
 export default function Screen({ children, style }) {
-  const { theme } = useTheme();
+  const { theme, animations } = useTheme();
+  const [reduceMotionEnabled, setReduceMotionEnabled] = useState(false);
   const opacity = useRef(new Animated.Value(0)).current;
   const translateY = useRef(new Animated.Value(10)).current;
 
   useEffect(() => {
-    Animated.parallel([
+    let active = true;
+
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((enabled) => {
+        if (active) setReduceMotionEnabled(Boolean(enabled));
+      })
+      .catch(() => {});
+
+    const subscription = AccessibilityInfo.addEventListener(
+      'reduceMotionChanged',
+      setReduceMotionEnabled,
+    );
+
+    return () => {
+      active = false;
+      subscription.remove();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!animations || reduceMotionEnabled) {
+      opacity.setValue(1);
+      translateY.setValue(0);
+      return undefined;
+    }
+
+    opacity.setValue(0);
+    translateY.setValue(10);
+
+    const animation = Animated.parallel([
       Animated.timing(opacity, {
         toValue: 1,
         duration: 260,
@@ -22,8 +58,11 @@ export default function Screen({ children, style }) {
         easing: Easing.out(Easing.cubic),
         useNativeDriver: Platform.OS !== 'web',
       }),
-    ]).start();
-  }, [opacity, translateY]);
+    ]);
+
+    animation.start();
+    return () => animation.stop();
+  }, [animations, reduceMotionEnabled, opacity, translateY]);
 
   return (
     <SafeAreaView
