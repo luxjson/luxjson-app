@@ -20,7 +20,7 @@ export default function Settings() {
   const items = useMemo(() => [
     ['appearance', 'palette', t.customization, t.customizationDesc, `${t.theme} ${t.materialYou} ${t.accent}`],
     ['language', 'language', t.language, t.languageDesc, `${t.portuguese} ${t.english} ${t.spanish}`],
-    ['connections', 'link', t.connectionsTitle, t.connectionsDesc, `${t.github} ${t.itch}`],
+    ['connections', 'link', t.connectionsTitle, t.connectionsDesc, `${t.github} ${t.githubDesc}`],
     ['account', 'account-circle', t.accountTitle, t.accountDesc, `${t.login} ${t.register}`],
     ['support', 'favorite-border', t.supportTitle, t.supportDesc, `${t.supportItch} ${t.supportGithub}`],
     ['links', 'public', t.linksTitle, t.linksDesc, `${t.portfolio} ${t.apiSite} ${t.docs}`],
