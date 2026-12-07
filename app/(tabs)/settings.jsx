@@ -11,6 +11,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { openExternal } from '../../lib/external';
 import { scaleDensityStyle } from '../../lib/density';
+import { DEBUG_TOOLS_ENABLED } from '../../lib/debugLog';
 
 export default function Settings() {
   const { theme, density } = useTheme();
@@ -18,14 +19,28 @@ export default function Settings() {
   const router = useRouter();
   const [query, setQuery] = useState('');
 
-  const items = useMemo(() => [
-    ['appearance', 'palette', t.customization, t.customizationDesc, `${t.theme} ${t.materialYou} ${t.accent}`],
-    ['language', 'language', t.language, t.languageDesc, `${t.portuguese} ${t.english} ${t.spanish}`],
-    ['connections', 'link', t.connectionsTitle, t.connectionsDesc, `${t.github} ${t.githubDesc}`],
-    ['account', 'account-circle', t.accountTitle, t.accountDesc, `${t.login} ${t.register}`],
-    ['support', 'favorite-border', t.supportTitle, t.supportDesc, `${t.supportItch} ${t.supportGithub}`],
-    ['links', 'public', t.linksTitle, t.linksDesc, `${t.portfolio} ${t.apiSite} ${t.docs}`],
-  ], [t]);
+  const items = useMemo(() => {
+    const entries = [
+      ['appearance', 'palette', t.customization, t.customizationDesc, `${t.theme} ${t.materialYou} ${t.accent}`],
+      ['language', 'language', t.language, t.languageDesc, `${t.portuguese} ${t.english} ${t.spanish}`],
+      ['connections', 'link', t.connectionsTitle, t.connectionsDesc, `${t.github} ${t.githubDesc}`],
+      ['account', 'account-circle', t.accountTitle, t.accountDesc, `${t.login} ${t.register}`],
+      ['support', 'favorite-border', t.supportTitle, t.supportDesc, `${t.supportItch} ${t.supportGithub}`],
+      ['links', 'public', t.linksTitle, t.linksDesc, `${t.portfolio} ${t.apiSite} ${t.docs}`],
+    ];
+
+    if (DEBUG_TOOLS_ENABLED) {
+      entries.push([
+        'debug',
+        'bug-report',
+        'Debug mode',
+        'Inspect errors and copy diagnostic output.',
+        'debug errors warnings logs crash startup diagnostics',
+      ]);
+    }
+
+    return entries;
+  }, [t]);
 
   const normalized = query.trim().toLocaleLowerCase();
   const visible = normalized
