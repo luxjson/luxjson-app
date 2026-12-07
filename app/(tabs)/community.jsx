@@ -98,8 +98,23 @@ export default function Community() {
   }, []);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let active = true;
+
+    fetchPosts()
+      .then((response) => {
+        if (active && response.success) setPosts(response.data || []);
+      })
+      .catch((error) => {
+        if (active && __DEV__) console.error('Erro ao carregar posts:', error);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const publish = async () => {
     const text = content.trim();
