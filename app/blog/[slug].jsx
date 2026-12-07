@@ -9,6 +9,7 @@ import { AppText, DisplayText } from '../../components/AppText';
 import { useTheme } from '../../context/ThemeContext';
 import { api, unwrapObject } from '../../lib/api';
 import { useLanguage } from '../../context/LanguageContext';
+import { resolveImageUrl } from '../../lib/safeUrl';
 
 function renderContent(content, theme) {
   return String(content || '').split(/\n{2,}/).map((block, index) => {
@@ -23,14 +24,24 @@ function renderContent(content, theme) {
 }
 export default function BlogPost() {
   const { slug } = useLocalSearchParams();
+  const postSlug = Array.isArray(slug) ? slug[0] : slug;
   const router = useRouter();
   const { theme } = useTheme();
   const { t, locale } = useLanguage();
   const [post, setPost] = useState(null);
   const [loading, setLoading] = useState(true);
-  useEffect(() => { api.get(`/blog/posts/${slug}`).then(r => setPost(unwrapObject(r, 'post'))).catch(() => setPost(null)).finally(() => setLoading(false)); }, [slug]);
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    api.get(`/blog/posts/${encodeURIComponent(String(postSlug ?? ''))}`)
+      .then((r) => { if (active) setPost(unwrapObject(r, 'post')); })
+      .catch(() => { if (active) setPost(null); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [postSlug]);
   if (loading) return <Screen><LoadingView /></Screen>;
   if (!post) return <Screen><View style={styles.error}><DisplayText style={styles.errorTitle}>404</DisplayText><AppText muted>{t.postNotFound}</AppText><Pressable onPress={() => router.back()} style={[styles.button, { backgroundColor: theme.primary }]}><AppText style={{ color: theme.onPrimary }}>{t.back}</AppText></Pressable></View></Screen>;
+  const coverImage = resolveImageUrl(post.cover_image);
   const minutes = Math.max(1, Math.ceil(String(post.content || '').split(/\s+/).length / 200));
   return <Screen><ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
     <AppHeader title={t.blog} />
@@ -42,7 +53,7 @@ export default function BlogPost() {
         <AppText style={{ color: theme.onSurfaceVariant }}>{minutes} {t.readMinutes}</AppText>
         {post.views ? <AppText style={{ color: theme.onSurfaceVariant }}>{post.views} {t.views}</AppText> : null}
       </View>
-      {post.cover_image ? <Image source={{ uri: post.cover_image }} style={styles.cover} /> : null}
+      {coverImage ? <Image source={{ uri: coverImage }} style={styles.cover} /> : null}
       <View>{renderContent(post.content, theme)}</View>
       <Pressable onPress={() => router.back()} style={[styles.button, { backgroundColor: theme.primary }]}>
         <AppText style={{ color: theme.onPrimary }}>{t.backToBlog}</AppText>
