@@ -30,12 +30,12 @@ export function ThemeProvider({ children }) {
       const [savedMode, savedMaterial, savedAccent, savedNav, savedDensity, savedAnimations] = await Promise.all([
         getItem('lux-theme-mode'), getItem('lux-material-you'), getItem('lux-accent'), getItem('lux-nav-style'), getItem('lux-density'), getItem('lux-animations')
       ]);
-      if (savedMode) setMode(savedMode);
-      if (savedMaterial !== null) setMaterialYou(savedMaterial !== 'false');
-      if (savedAccent && accents[savedAccent]) setAccent(savedAccent);
-      if (savedNav) setNavStyle(savedNav);
-      if (savedDensity) setDensity(savedDensity);
-      if (savedAnimations !== null) setAnimations(savedAnimations !== 'false');
+      if (['system', 'light', 'dark'].includes(savedMode)) setMode(savedMode);
+      if (savedMaterial === 'true' || savedMaterial === 'false') setMaterialYou(savedMaterial === 'true');
+      if (savedAccent && Object.prototype.hasOwnProperty.call(accents, savedAccent)) setAccent(savedAccent);
+      if (['classic', 'floating'].includes(savedNav)) setNavStyle(savedNav);
+      if (['compact', 'comfortable'].includes(savedDensity)) setDensity(savedDensity);
+      if (savedAnimations === 'true' || savedAnimations === 'false') setAnimations(savedAnimations === 'true');
     })();
   }, []);
 
@@ -48,12 +48,12 @@ export function ThemeProvider({ children }) {
   }, [colorScheme, materialYou, dynamicTheme, accent]);
 
   const persist = async (key, value) => setItem(key, value);
-  const setThemeMode = async value => { setMode(value); await persist('lux-theme-mode', value); };
-  const setMaterialYouEnabled = async value => { setMaterialYou(value); await persist('lux-material-you', value); };
+  const setThemeMode = async value => { if (!['system', 'light', 'dark'].includes(value)) return; setMode(value); await persist('lux-theme-mode', value); };
+  const setMaterialYouEnabled = async value => { if (typeof value !== 'boolean') return; setMaterialYou(value); await persist('lux-material-you', value); };
   const setAccentColor = async value => { if (!accents[value]) return; setAccent(value); await persist('lux-accent', value); };
-  const setNavigationStyle = async value => { setNavStyle(value); await persist('lux-nav-style', value); };
-  const setDensityMode = async value => { setDensity(value); await persist('lux-density', value); };
-  const setAnimationsEnabled = async value => { setAnimations(value); await persist('lux-animations', value); };
+  const setNavigationStyle = async value => { if (!['classic', 'floating'].includes(value)) return; setNavStyle(value); await persist('lux-nav-style', value); };
+  const setDensityMode = async value => { if (!['compact', 'comfortable'].includes(value)) return; setDensity(value); await persist('lux-density', value); };
+  const setAnimationsEnabled = async value => { if (typeof value !== 'boolean') return; setAnimations(value); await persist('lux-animations', value); };
 
   return <ThemeContext.Provider value={{ theme, mode, setThemeMode, materialYou, setMaterialYouEnabled, accent, accents, setAccentColor, navStyle, setNavigationStyle, density, setDensityMode, animations, setAnimationsEnabled, colorScheme }}>
     {children}
