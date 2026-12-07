@@ -19,7 +19,7 @@ export default function PostsList() {
   useEffect(() => {
     let active = true;
 
-    api.get('/blog/posts?publishedOnly=false&limit=100')
+    api.get('/blog/posts?publishedOnly=false&limit=50')
       .then((response) => {
         if (active) {
           setPosts(Array.isArray(response.data)
