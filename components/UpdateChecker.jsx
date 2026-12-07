@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
-import { ActivityIndicator, Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import Constants from 'expo-constants';
 import { MaterialIcons } from '@react-native-vector-icons/material-icons/static';
 import { useTheme } from '../context/ThemeContext';
@@ -31,48 +31,40 @@ export default function UpdateChecker() {
   const { theme } = useTheme();
   const { t } = useLanguage();
   const [update, setUpdate] = useState(null);
-  const [checking, setChecking] = useState(true);
-  const mounted = useRef(true);
-
-  const checkForUpdate = useCallback(async () => {
+  useEffect(() => {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
+    let active = true;
 
-    try {
-      const response = await fetch(RELEASES_URL, {
-        headers: {
-          Accept: 'application/vnd.github+json',
-          'X-GitHub-Api-Version': '2022-11-28',
-        },
-        signal: controller.signal,
+    fetch(RELEASES_URL, {
+      headers: {
+        Accept: 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+      },
+      signal: controller.signal,
+    })
+      .then((response) => response.ok ? response.json() : null)
+      .then((release) => {
+        if (!active || !release || release.draft || release.prerelease || !release.tag_name) return;
+
+        const currentVersion = Constants.expoConfig?.version;
+        if (!isNewerVersion(release.tag_name, currentVersion)) return;
+
+        setUpdate({
+          version: String(release.tag_name).replace(/^v/i, ''),
+          name: release.name || release.tag_name,
+        });
+      })
+      .catch(() => {
+        // Update checks are non-critical. Network/API failures must never block the app.
       });
 
-      if (!response.ok) return;
-      const release = await response.json();
-      if (release?.draft || release?.prerelease || !release?.tag_name) return;
-
-      const currentVersion = Constants.expoConfig?.version;
-      if (!mounted.current || !isNewerVersion(release.tag_name, currentVersion)) return;
-
-      setUpdate({
-        version: String(release.tag_name).replace(/^v/i, ''),
-        name: release.name || release.tag_name,
-      });
-    } catch {
-      // Update checks are non-critical. Network/API failures must never block the app.
-    } finally {
-      clearTimeout(timeout);
-      if (mounted.current) setChecking(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    mounted.current = true;
-    checkForUpdate();
     return () => {
-      mounted.current = false;
+      active = false;
+      clearTimeout(timeout);
+      controller.abort();
     };
-  }, [checkForUpdate]);
+  }, []);
 
   const close = () => setUpdate(null);
   const download = async () => {
