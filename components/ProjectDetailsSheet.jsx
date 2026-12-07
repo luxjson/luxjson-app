@@ -15,7 +15,7 @@ export default function ProjectDetailsSheet({ project, visible, onClose }) {
     : '—';
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} accessibilityViewIsModal>
       <View style={styles.overlay}>
         <View style={[styles.sheet, { backgroundColor: theme.surface }]}>
           <View style={styles.header}>
@@ -23,7 +23,7 @@ export default function ProjectDetailsSheet({ project, visible, onClose }) {
               <AppText muted style={[styles.eyebrow, { color: theme.primary }]}>{t.project}</AppText>
               <DisplayText style={styles.title}>{project.name.replace(/-/g, ' ')}</DisplayText>
             </View>
-            <Pressable onPress={onClose} hitSlop={10} style={styles.close}>
+            <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel={t.close} style={styles.close}>
               <MaterialIcons name="close" size={25} color={theme.onSurface} />
             </Pressable>
           </View>
@@ -46,6 +46,8 @@ export default function ProjectDetailsSheet({ project, visible, onClose }) {
             </View>
 
             <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${t.openProject}: ${project.name}`}
               onPress={() => openExternal(project.html_url)}
               style={({ pressed }) => [styles.primary, { backgroundColor: theme.primary }, pressed && styles.pressed]}
             >
