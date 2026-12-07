@@ -329,7 +329,6 @@ function Appearance({
                   borderColor: accent === key ? theme.onSurface : "transparent",
                 },
               ]}
-              accessibilityLabel={key}
             />
           ))}
         </View>
