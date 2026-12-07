@@ -31,11 +31,10 @@ export default function UpdateChecker() {
   const { theme } = useTheme();
   const { t } = useLanguage();
   const [update, setUpdate] = useState(null);
-  const [checking, setChecking] = useState(false);
+  const [checking, setChecking] = useState(true);
   const mounted = useRef(true);
 
   const checkForUpdate = useCallback(async () => {
-    setChecking(true);
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
 
