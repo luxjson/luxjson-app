@@ -117,8 +117,16 @@ export default function Community() {
   }, []);
 
   useEffect(() => {
-    load();
+    let active = true;
+
+    // Start after the effect setup has completed; React's cleanup can cancel
+    // this scheduled start before any network request is created.
+    Promise.resolve().then(() => {
+      if (active) void load();
+    });
+
     return () => {
+      active = false;
       requestControllerRef.current?.abort();
       requestControllerRef.current = null;
     };
