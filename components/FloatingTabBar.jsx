@@ -36,8 +36,8 @@ export default function FloatingTabBar({ state, descriptors, navigation }) {
       <Pressable
         key={route.key}
         onPress={onPress}
-        accessibilityRole="button"
-        accessibilityState={isFocused ? { selected: true } : {}}
+        accessibilityRole="tab"
+        accessibilityState={{ selected: isFocused }}
         accessibilityLabel={
           options.tabBarAccessibilityLabel ?? String(label)
         }
