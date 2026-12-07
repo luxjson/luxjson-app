@@ -7,7 +7,7 @@ import {
   View,
 } from 'react-native';
 import { MaterialIcons } from '@react-native-vector-icons/material-icons/static';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { confirmAlert, showAlert } from '../../lib/ui';
 
@@ -17,6 +17,8 @@ import LoadingView from '../../components/LoadingView';
 import { AppText, DisplayText } from '../../components/AppText';
 
 import { useTheme } from '../../context/ThemeContext';
+import { getModalAnimationType } from '../../lib/motion';
+import { scaleDensityStyle } from '../../lib/density';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
 
@@ -54,7 +56,7 @@ const relative = (date, locale, t) => {
 };
 
 export default function Community() {
-  const { theme } = useTheme();
+  const { theme, density, animations, animationPreferenceReady, reduceMotionEnabled } = useTheme();
   const { t, locale } = useLanguage();
 
   const {
@@ -73,45 +75,71 @@ export default function Community() {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const requestControllerRef = useRef(null);
   const [modal, setModal] = useState(false);
   const [content, setContent] = useState('');
   const [busy, setBusy] = useState(false);
+  const publishingRef = useRef(false);
+  const actionLocks = useRef(new Set());
 
-  const load = useCallback(async (refresh = false) => {
-    if (refresh) {
-      setRefreshing(true);
-    } else {
-      setLoading(true);
-    }
+  const load = useCallback(async () => {
+    requestControllerRef.current?.abort();
+    const controller = new AbortController();
+    requestControllerRef.current = controller;
 
     try {
-      const response = await fetchPosts();
+      const response = await fetchPosts({}, {
+        signal: controller.signal,
+        timeout: 12_000,
+      });
+      if (controller.signal.aborted) return;
 
-      if (response.success) {
-        setPosts(response.data || []);
-      }
-    } catch (error) {
-      console.error('Erro ao carregar posts:', error);
-    } finally {
-      if (refresh) {
-        setRefreshing(false);
+      if (response.success && Array.isArray(response.data)) {
+        setPosts(response.data);
+        setLoadError(false);
       } else {
+        // Preserve the last successful feed; a failed request is not an empty feed.
+        setLoadError(true);
+      }
+    } catch (requestError) {
+      if (!controller.signal.aborted && __DEV__) {
+        console.warn('Community feed request failed:', requestError?.message || requestError);
+      }
+      if (!controller.signal.aborted) setLoadError(true);
+    } finally {
+      if (requestControllerRef.current === controller) {
+        requestControllerRef.current = null;
         setLoading(false);
+        setRefreshing(false);
       }
     }
   }, []);
 
   useEffect(() => {
-    load();
+    let active = true;
+
+    // Start after the effect setup has completed; React's cleanup can cancel
+    // this scheduled start before any network request is created.
+    Promise.resolve().then(() => {
+      if (active) void load();
+    });
+
+    return () => {
+      active = false;
+      requestControllerRef.current?.abort();
+      requestControllerRef.current = null;
+    };
   }, [load]);
 
   const publish = async () => {
     const text = content.trim();
 
-    if (!text || text.length > 500) {
+    if (publishingRef.current || !text || text.length > 500) {
       return;
     }
 
+    publishingRef.current = true;
     setBusy(true);
 
     try {
@@ -137,16 +165,20 @@ export default function Community() {
         t.publishError
       );
     } finally {
+      publishingRef.current = false;
       setBusy(false);
     }
   };
 
   const actLike = async (post) => {
+    const lockKey = `like:${post.id}`;
+    if (actionLocks.current.has(lockKey)) return;
     if (!logged) {
       router.push('/login');
       return;
     }
 
+    actionLocks.current.add(lockKey);
     try {
       const response = await likePost(post.id);
 
@@ -175,15 +207,20 @@ export default function Community() {
         t.error,
         t.likeError
       );
+    } finally {
+      actionLocks.current.delete(lockKey);
     }
   };
 
   const report = async (post) => {
+    const lockKey = `report:${post.id}`;
+    if (actionLocks.current.has(lockKey)) return;
     if (!logged) {
       router.push('/login');
       return;
     }
 
+    actionLocks.current.add(lockKey);
     try {
       const confirmed = await confirmAlert(
         t.reportPost,
@@ -226,6 +263,8 @@ export default function Community() {
         t.error,
         t.reportError
       );
+    } finally {
+      actionLocks.current.delete(lockKey);
     }
   };
 
@@ -300,17 +339,17 @@ export default function Community() {
     return (
       <View
         style={[
-          styles.post,
+          scaleDensityStyle(styles.post, density),
           {
             backgroundColor: theme.card,
             borderColor: theme.surfaceVariant,
           },
         ]}
       >
-        <View style={styles.top}>
+        <View style={scaleDensityStyle(styles.top, density)}>
           <View
             style={[
-              styles.avatar,
+              scaleDensityStyle(styles.avatar, density),
               {
                 backgroundColor:
                   theme.primaryContainer,
@@ -327,8 +366,8 @@ export default function Community() {
             </AppText>
           </View>
 
-          <View style={styles.author}>
-            <View style={styles.nameRow}>
+          <View style={scaleDensityStyle(styles.author, density)}>
+            <View style={scaleDensityStyle(styles.nameRow, density)}>
               <AppText
                 style={styles.name}
                 numberOfLines={1}
@@ -340,7 +379,7 @@ export default function Community() {
               {post.is_admin_post ? (
                 <View
                   style={[
-                    styles.badge,
+                    scaleDensityStyle(styles.badge, density),
                     {
                       backgroundColor:
                         theme.primary,
@@ -384,10 +423,10 @@ export default function Community() {
           {post.content || ''}
         </AppText>
 
-        <View style={styles.actions}>
+        <View style={scaleDensityStyle(styles.actions, density)}>
           <Pressable
             onPress={() => actLike(post)}
-            style={styles.action}
+            style={scaleDensityStyle(styles.action, density)}
             hitSlop={8}
             accessibilityRole="button"
             accessibilityLabel={
@@ -452,14 +491,14 @@ export default function Community() {
 
   return (
     <Screen>
-      <View style={styles.headerContainer}>
+      <View style={scaleDensityStyle(styles.headerContainer, density)}>
         <AppHeader title={t.community} />
       </View>
 
       {!logged ? (
         <View
           style={[
-            styles.banner,
+            scaleDensityStyle(styles.banner, density),
             {
               backgroundColor:
                 theme.primaryContainer,
@@ -474,7 +513,7 @@ export default function Community() {
             color={theme.primary}
           />
 
-          <View style={styles.bannerCopy}>
+          <View style={scaleDensityStyle(styles.bannerCopy, density)}>
             <AppText
               style={{
                 fontWeight: '700',
@@ -496,7 +535,7 @@ export default function Community() {
           <Pressable
             onPress={() => router.push('/login')}
             style={[
-              styles.smallButton,
+              scaleDensityStyle(styles.smallButton, density),
               {
                 backgroundColor:
                   theme.primary,
@@ -525,20 +564,36 @@ export default function Community() {
           }
           renderItem={renderPost}
           refreshing={refreshing}
-          onRefresh={() => load(true)}
+          onRefresh={() => { setRefreshing(true); load(); }}
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.list}
+          contentContainerStyle={scaleDensityStyle(styles.list, density)}
+          ListHeaderComponent={
+            loadError && posts.length > 0 ? (
+              <AppText muted>{t.loadError}</AppText>
+            ) : null
+          }
           ListEmptyComponent={
-            <View style={styles.empty}>
+            <View style={scaleDensityStyle(styles.empty, density)}>
               <MaterialIcons
-                name="forum"
+                name={loadError ? "cloud-off" : "forum"}
                 size={44}
                 color={theme.onSurfaceVariant}
               />
 
               <AppText muted>
-                {t.noPosts}
+                {loadError ? t.loadError : t.noPosts}
               </AppText>
+              {loadError ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => { setRefreshing(true); load(); }}
+                  style={scaleDensityStyle(styles.smallButton, density)}
+                >
+                  <AppText style={{ color: theme.primary }}>
+                    {t.retry || t.tryAgain || t.back}
+                  </AppText>
+                </Pressable>
+              ) : null}
             </View>
           }
         />
@@ -548,7 +603,7 @@ export default function Community() {
         <Pressable
           onPress={() => setModal(true)}
           style={[
-            styles.fab,
+            scaleDensityStyle(styles.fab, density),
             {
               backgroundColor:
                 theme.primary,
@@ -566,15 +621,15 @@ export default function Community() {
       <Modal
         visible={modal}
         transparent
-        animationType="fade"
+        animationType={getModalAnimationType(animations, reduceMotionEnabled, "fade", animationPreferenceReady)}
         onRequestClose={() =>
           setModal(false)
         }
       >
-        <View style={styles.overlay}>
+        <View style={scaleDensityStyle(styles.overlay, density)}>
           <View
             style={[
-              styles.composer,
+              scaleDensityStyle(styles.composer, density),
               {
                 backgroundColor: theme.card,
                 borderColor:
@@ -600,7 +655,7 @@ export default function Community() {
                 theme.onSurfaceVariant
               }
               style={[
-                styles.textarea,
+                scaleDensityStyle(styles.textarea, density),
                 {
                   color: theme.onSurface,
                   borderColor:
@@ -611,18 +666,18 @@ export default function Community() {
               ]}
             />
 
-            <View style={styles.composerBottom}>
+            <View style={scaleDensityStyle(styles.composerBottom, density)}>
               <AppText muted>
                 {content.length}/500
               </AppText>
 
-              <View style={styles.row}>
+              <View style={scaleDensityStyle(styles.row, density)}>
                 <Pressable
                   onPress={() =>
                     setModal(false)
                   }
                   style={[
-                    styles.cancel,
+                    scaleDensityStyle(styles.cancel, density),
                     {
                       backgroundColor:
                         theme.surfaceVariant,
@@ -641,7 +696,7 @@ export default function Community() {
                   }
                   onPress={publish}
                   style={[
-                    styles.publish,
+                    scaleDensityStyle(styles.publish, density),
                     {
                       backgroundColor:
                         theme.primary,

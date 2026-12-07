@@ -10,21 +10,37 @@ import { AppText } from '../../components/AppText';
 import { useTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { openExternal } from '../../lib/external';
+import { scaleDensityStyle } from '../../lib/density';
+import { DEBUG_TOOLS_ENABLED } from '../../lib/debugLog';
 
 export default function Settings() {
-  const { theme } = useTheme();
+  const { theme, density } = useTheme();
   const { t } = useLanguage();
   const router = useRouter();
   const [query, setQuery] = useState('');
 
-  const items = useMemo(() => [
-    ['appearance', 'palette', t.customization, t.customizationDesc, `${t.theme} ${t.materialYou} ${t.accent}`],
-    ['language', 'language', t.language, t.languageDesc, `${t.portuguese} ${t.english} ${t.spanish}`],
-    ['connections', 'link', t.connectionsTitle, t.connectionsDesc, `${t.github} ${t.itch}`],
-    ['account', 'account-circle', t.accountTitle, t.accountDesc, `${t.login} ${t.register}`],
-    ['support', 'favorite-border', t.supportTitle, t.supportDesc, `${t.supportItch} ${t.supportGithub}`],
-    ['links', 'public', t.linksTitle, t.linksDesc, `${t.portfolio} ${t.apiSite} ${t.docs}`],
-  ], [t]);
+  const items = useMemo(() => {
+    const entries = [
+      ['appearance', 'palette', t.customization, t.customizationDesc, `${t.theme} ${t.materialYou} ${t.accent}`],
+      ['language', 'language', t.language, t.languageDesc, `${t.portuguese} ${t.english} ${t.spanish}`],
+      ['connections', 'link', t.connectionsTitle, t.connectionsDesc, `${t.github} ${t.githubDesc}`],
+      ['account', 'account-circle', t.accountTitle, t.accountDesc, `${t.login} ${t.register}`],
+      ['support', 'favorite-border', t.supportTitle, t.supportDesc, `${t.supportItch} ${t.supportGithub}`],
+      ['links', 'public', t.linksTitle, t.linksDesc, `${t.portfolio} ${t.apiSite} ${t.docs}`],
+    ];
+
+    if (DEBUG_TOOLS_ENABLED) {
+      entries.push([
+        'debug',
+        'bug-report',
+        'Debug mode',
+        'Inspect errors and copy diagnostic output.',
+        'debug errors warnings logs crash startup diagnostics',
+      ]);
+    }
+
+    return entries;
+  }, [t]);
 
   const normalized = query.trim().toLocaleLowerCase();
   const visible = normalized
@@ -33,10 +49,10 @@ export default function Settings() {
 
   return (
     <Screen>
-      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.container}>
+      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={scaleDensityStyle(styles.container, density)}>
         <AppHeader title={t.settings} />
 
-        <View style={[styles.search, { backgroundColor: theme.card, borderColor: theme.surfaceVariant }]}>
+        <View style={[scaleDensityStyle(styles.search, density), { backgroundColor: theme.card, borderColor: theme.surfaceVariant }]}>
           <MaterialIcons name="search" size={21} color={theme.onSurfaceVariant} />
           <TextInput
             value={query}
@@ -51,9 +67,9 @@ export default function Settings() {
 
         <ServerStatusCard />
 
-        <View style={styles.list}>
+        <View style={scaleDensityStyle(styles.list, density)}>
           {visible.map(([id, icon, title, desc]) => (
-            <SettingCard key={id} icon={icon} title={title} desc={desc} theme={theme} onPress={() => router.push(`/settings/${id}`)} />
+            <SettingCard key={id} icon={icon} title={title} desc={desc} theme={theme} density={density} onPress={() => router.push(`/settings/${id}`)} />
           ))}
         </View>
 
@@ -75,11 +91,11 @@ export default function Settings() {
   );
 }
 
-function SettingCard({ icon, title, desc, theme, onPress }) {
+function SettingCard({ icon, title, desc, theme, density, onPress }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.card, { backgroundColor: theme.card, borderColor: theme.surfaceVariant }, pressed && styles.pressed]}>
-      <View style={[styles.icon, { backgroundColor: theme.primaryContainer }]}><MaterialIcons name={icon} size={22} color={theme.primary} /></View>
-      <View style={styles.copy}><AppText style={styles.title}>{title}</AppText><AppText muted style={styles.desc}>{desc}</AppText></View>
+    <Pressable onPress={onPress} style={({ pressed }) => [scaleDensityStyle(styles.card, density), { backgroundColor: theme.card, borderColor: theme.surfaceVariant }, pressed && styles.pressed]}>
+      <View style={[scaleDensityStyle(styles.icon, density), { backgroundColor: theme.primaryContainer }]}><MaterialIcons name={icon} size={22} color={theme.primary} /></View>
+      <View style={scaleDensityStyle(styles.copy, density)}><AppText style={styles.title}>{title}</AppText><AppText muted style={styles.desc}>{desc}</AppText></View>
       <MaterialIcons name="chevron-right" size={24} color={theme.onSurfaceVariant} />
     </Pressable>
   );

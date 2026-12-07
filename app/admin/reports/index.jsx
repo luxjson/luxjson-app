@@ -18,15 +18,23 @@ export default function Reports() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(null);
 
-  const load = async () => {
-    setLoading(true);
-    const result = await fetchReportedPosts();
-    setItems(result.success ? result.data || [] : []);
-    setLoading(false);
-  };
-
   useEffect(() => {
-    load();
+    let active = true;
+
+    fetchReportedPosts()
+      .then((result) => {
+        if (active) setItems(result.success ? result.data || [] : []);
+      })
+      .catch(() => {
+        if (active) setItems([]);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   const moderate = async (id, action) => {

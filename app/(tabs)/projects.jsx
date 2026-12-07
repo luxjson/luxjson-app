@@ -1,5 +1,5 @@
-import { FlatList, StyleSheet, View } from 'react-native';
-import { useCallback, useEffect, useState } from 'react';
+import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { MaterialIcons } from '@react-native-vector-icons/material-icons/static';
 import Screen from '../../components/Screen';
 import AppHeader from '../../components/AppHeader';
@@ -18,26 +18,37 @@ import { openExternal } from '../../lib/external';
 import BrandIconButton from '../../components/BrandIconButton';
 import IconButton from '../../components/IconButton';
 import InfoSheet from '../../components/InfoSheet';
+import { scaleDensityStyle } from '../../lib/density';
 
 export default function Projects() {
-  const { theme } = useTheme();
+  const { theme, density } = useTheme();
   const { t } = useLanguage();
 
   const [repos, setRepos] = useState([]);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState(false);
+  const requestControllerRef = useRef(null);
   const [selected, setSelected] = useState(null);
   const [info, setInfo] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const loadProjects = useCallback(async () => {
+    requestControllerRef.current?.abort();
+    const controller = new AbortController();
+    requestControllerRef.current = controller;
 
     try {
       const username = await getGithubConnection();
-      const result = await fetchGithubProfile(username);
+      if (controller.signal.aborted) return;
+
+      const result = await fetchGithubProfile(username, {
+        signal: controller.signal,
+        timeoutMs: 8_000,
+      });
+      if (controller.signal.aborted) return;
 
       setProfile(result?.profile ?? null);
-
       setRepos(
         Array.isArray(result?.repos)
           ? result.repos
@@ -45,24 +56,44 @@ export default function Projects() {
               .sort(
                 (a, b) =>
                   new Date(b?.pushed_at || 0).getTime() -
-                  new Date(a?.pushed_at || 0).getTime()
+                  new Date(a?.pushed_at || 0).getTime(),
               )
-          : []
+          : [],
       );
+      setError(false);
     } catch {
-      setProfile(null);
-      setRepos([]);
+      if (!controller.signal.aborted) {
+        // Keep the last successful result during refresh failures; an API
+        // outage must not be presented as an account with no repositories.
+        setError(true);
+      }
     } finally {
-      setLoading(false);
+      if (requestControllerRef.current === controller) {
+        requestControllerRef.current = null;
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
   }, []);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let active = true;
+
+    // Defer the initial request until the effect setup has completed. Cleanup
+    // prevents a stale mount from starting a request after it was cancelled.
+    Promise.resolve().then(() => {
+      if (active) void loadProjects();
+    });
+
+    return () => {
+      active = false;
+      requestControllerRef.current?.abort();
+      requestControllerRef.current = null;
+    };
+  }, [loadProjects]);
 
   const renderFooter = () => (
-    <View style={styles.footer}>
+    <View style={scaleDensityStyle(styles.footer, density)}>
       <DisplayText style={styles.socialTitle}>
         {t.appName}
       </DisplayText>
@@ -71,7 +102,7 @@ export default function Projects() {
         {t.homeShort}
       </AppText>
 
-      <View style={styles.socialRow}>
+      <View style={scaleDensityStyle(styles.socialRow, density)}>
         <BrandIconButton
           icon="github"
           onPress={() =>
@@ -112,7 +143,7 @@ export default function Projects() {
       <FlatList
         data={repos}
         keyExtractor={(item) => String(item.id)}
-        contentContainerStyle={styles.container}
+        contentContainerStyle={scaleDensityStyle(styles.container, density)}
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={
           <>
@@ -126,7 +157,7 @@ export default function Projects() {
             {profile ? (
               <View
                 style={[
-                  styles.stats,
+                  scaleDensityStyle(styles.stats, density),
                   {
                     backgroundColor: theme.card,
                     borderColor: theme.surfaceVariant,
@@ -152,23 +183,44 @@ export default function Projects() {
                 />
               </View>
             ) : null}
+
+            {error && repos.length > 0 ? (
+              <AppText muted>{t.loadError}</AppText>
+            ) : null}
           </>
         }
         ListEmptyComponent={
           loading ? (
-            <View style={styles.loading}>
+            <View style={scaleDensityStyle(styles.loading, density)}>
               <LoadingView label={t.loadingProjects} />
             </View>
           ) : (
-            <View style={styles.empty}>
+            <View style={scaleDensityStyle(styles.empty, density)}>
               <MaterialIcons
-                name="code-off"
+                name={error ? "cloud-off" : "code-off"}
                 size={42}
                 color={theme.onSurfaceVariant}
               />
-              <AppText muted>{t.noProjects}</AppText>
+              <AppText muted>{error ? t.loadError : t.noProjects}</AppText>
+              {error ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => { setRefreshing(true); loadProjects(); }}
+                  style={scaleDensityStyle(styles.retry, density)}
+                >
+                  <AppText style={{ color: theme.primary }}>{t.retry}</AppText>
+                </Pressable>
+              ) : null}
             </View>
           )
+        }
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => { setRefreshing(true); loadProjects(); }}
+            colors={[theme.primary]}
+            tintColor={theme.primary}
+          />
         }
         ListFooterComponent={renderFooter}
         renderItem={({ item }) => (
@@ -252,6 +304,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     padding: 45,
+  },
+  retry: {
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
   },
 
   footer: {

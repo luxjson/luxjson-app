@@ -1,10 +1,11 @@
 import { StyleSheet, View } from 'react-native';
 import { AppText, DisplayText } from './AppText';
 import { useTheme } from '../context/ThemeContext';
+import { scaleDensityStyle } from '../lib/density';
 
 export default function SectionHeader({ eyebrow, title, description }) {
-  const { theme } = useTheme();
-  return <View style={styles.wrap}>
+  const { theme, density } = useTheme();
+  return <View style={scaleDensityStyle(styles.wrap, density)}>
     {eyebrow ? <AppText muted style={[styles.eyebrow, { color: theme.primary }]}>{eyebrow}</AppText> : null}
     <DisplayText style={styles.title}>{title}</DisplayText>
     {description ? <AppText muted style={styles.description}>{description}</AppText> : null}

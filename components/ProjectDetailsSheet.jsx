@@ -2,11 +2,12 @@ import { Modal, Pressable, ScrollView, StyleSheet, View, Image } from 'react-nat
 import { MaterialIcons } from '@react-native-vector-icons/material-icons/static';
 import { AppText, DisplayText } from './AppText';
 import { useTheme } from '../context/ThemeContext';
+import { getModalAnimationType } from '../lib/motion';
 import { useLanguage } from '../context/LanguageContext';
 import { openExternal } from '../lib/external';
 
 export default function ProjectDetailsSheet({ project, visible, onClose }) {
-  const { theme } = useTheme();
+  const { theme, animations, animationPreferenceReady, reduceMotionEnabled } = useTheme();
   const { t, locale } = useLanguage();
   if (!project) return null;
 
@@ -15,15 +16,15 @@ export default function ProjectDetailsSheet({ project, visible, onClose }) {
     : '—';
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.overlay}>
+    <Modal visible={visible} transparent animationType={getModalAnimationType(animations, reduceMotionEnabled, 'slide', animationPreferenceReady)} onRequestClose={onClose}>
+      <View style={styles.overlay} accessibilityViewIsModal>
         <View style={[styles.sheet, { backgroundColor: theme.surface }]}>
           <View style={styles.header}>
             <View style={{ flex: 1 }}>
               <AppText muted style={[styles.eyebrow, { color: theme.primary }]}>{t.project}</AppText>
               <DisplayText style={styles.title}>{project.name.replace(/-/g, ' ')}</DisplayText>
             </View>
-            <Pressable onPress={onClose} hitSlop={10} style={styles.close}>
+            <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel={t.close} style={styles.close}>
               <MaterialIcons name="close" size={25} color={theme.onSurface} />
             </Pressable>
           </View>
@@ -46,6 +47,8 @@ export default function ProjectDetailsSheet({ project, visible, onClose }) {
             </View>
 
             <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${t.openProject}: ${project.name}`}
               onPress={() => openExternal(project.html_url)}
               style={({ pressed }) => [styles.primary, { backgroundColor: theme.primary }, pressed && styles.pressed]}
             >

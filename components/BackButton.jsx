@@ -4,10 +4,11 @@ import { useRouter } from 'expo-router';
 import { AppText } from './AppText';
 import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
+import { scaleDensityStyle } from '../lib/density';
 
 export default function BackButton({ label, fallback = '/' }) {
   const router = useRouter();
-  const { theme } = useTheme();
+  const { theme, density } = useTheme();
   const { t } = useLanguage();
 
   const goBack = () => {
@@ -21,7 +22,7 @@ export default function BackButton({ label, fallback = '/' }) {
       accessibilityRole="button"
       accessibilityLabel={label || t.back}
       style={({ pressed }) => [
-        styles.button,
+        scaleDensityStyle(styles.button, density),
         { backgroundColor: theme.surfaceVariant },
         pressed && styles.pressed,
       ]}

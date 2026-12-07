@@ -14,13 +14,13 @@ import { API_URL } from '../constants/config';
 const ROUTES = [
   {
     method: 'GET',
-    endpoint: '/blog/posts',
-    display: '/blog/posts',
+    endpoint: '/blog/posts?limit=1&publishedOnly=true',
+    display: '/blog/posts?limit=1',
   },
   {
     method: 'GET',
-    endpoint: '/blog/posts/welcome-to-the-blog',
-    display: '/blog/posts/:slug',
+    endpoint: '/community/posts?limit=1&offset=0',
+    display: '/community/posts?limit=1',
   },
   {
     method: 'GET',
@@ -54,9 +54,7 @@ export default function ServerStatusCard() {
 
       const elapsed = Date.now() - started;
 
-      const live =
-        response.status >= 200 &&
-        response.status < 500;
+      const live = response.ok;
 
       return {
         ...route,
@@ -77,10 +75,6 @@ export default function ServerStatusCard() {
   };
 
   const check = useCallback(async () => {
-    setStatus('checking');
-    setRoutes([]);
-    setLatency(null);
-
     const started = Date.now();
 
     try {
@@ -104,8 +98,27 @@ export default function ServerStatusCard() {
   }, []);
 
   useEffect(() => {
-    check();
-  }, [check]);
+    let active = true;
+    const started = Date.now();
+
+    Promise.all(ROUTES.map((route) => request(route)))
+      .then((results) => {
+        if (!active) return;
+        setRoutes(results);
+        setStatus(results.some((route) => route.status === 'down') ? 'down' : 'live');
+        setLatency(Date.now() - started);
+      })
+      .catch(() => {
+        if (!active) return;
+        setRoutes([]);
+        setStatus('down');
+        setLatency(null);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const checking = status === 'checking';
   const live = status === 'live';
@@ -218,7 +231,12 @@ export default function ServerStatusCard() {
         ) : null}
 
         <Pressable
-          onPress={check}
+          onPress={() => {
+            setStatus('checking');
+            setRoutes([]);
+            setLatency(null);
+            check();
+          }}
           hitSlop={8}
           accessibilityLabel={t.refresh}
         >

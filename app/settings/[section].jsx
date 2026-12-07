@@ -17,13 +17,16 @@ import { AppText, DisplayText } from "../../components/AppText";
 import { useTheme } from "../../context/ThemeContext";
 import { useLanguage } from "../../context/LanguageContext";
 import { useAuth } from "../../context/AuthContext";
-import { getItchConnection, saveItchConnection } from "../../lib/itch";
 import { getGithubConnection, saveGithubConnection } from "../../lib/github";
 import { deletePost, fetchUserPosts, updateProfile } from "../../lib/communityApi";
 import * as Clipboard from 'expo-clipboard';
 import { openExternal } from "../../lib/external";
 import { API_URL, SUPPORT_PIX_KEY } from "../../constants/config";
+import { getModalAnimationType } from "../../lib/motion";
 import { confirmAlert, showAlert } from "../../lib/ui";
+import { scaleDensityStyle } from "../../lib/density";
+import { DEBUG_TOOLS_ENABLED } from "../../lib/debugLog";
+import DebugModePanel from "../../components/DebugModePanel";
 
 const sections = [
   "appearance",
@@ -32,6 +35,7 @@ const sections = [
   "account",
   "support",
   "links",
+  ...(DEBUG_TOOLS_ENABLED ? ["debug"] : []),
 ];
 
 export default function SettingsSection() {
@@ -51,15 +55,32 @@ export default function SettingsSection() {
     density,
     setDensityMode,
     animations,
+    animationPreferenceReady,
+    reduceMotionEnabled,
     setAnimationsEnabled,
   } = useTheme();
   const { language, setLanguage, t } = useLanguage();
-  const { isAuthenticated, logout, admin, currentUser, userRole, isUserAuthenticated, logoutUser } = useAuth();
+  const { isAuthenticated, logout, admin, currentUser, userRole, isUserAuthenticated, logoutUser, updateCurrentUser } = useAuth();
   const router = useRouter();
   const [github, setGithub] = useState("luxjson");
-  const [itch, setItch] = useState("deadsml");
-  const [itchKey, setItchKey] = useState("");
+  const [connectionsReady, setConnectionsReady] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    getGithubConnection()
+      .then((username) => {
+        if (active) setGithub(username);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setConnectionsReady(true);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!sections.includes(id)) router.replace("/(tabs)/settings");
@@ -73,15 +94,16 @@ export default function SettingsSection() {
       account: t.accountTitle,
       support: t.supportTitle,
       links: t.linksTitle,
+      debug: "Debug mode",
     }),
     [t],
   );
 
   const saveConnections = async () => {
+    if (!connectionsReady || saving) return;
     setSaving(true);
     try {
       await saveGithubConnection(github);
-      await saveItchConnection({ username: itch, apiKey: itchKey });
       showAlert(t.saved, t.connected);
     } catch {
       showAlert(t.error, t.apiUnavailable);
@@ -103,7 +125,7 @@ export default function SettingsSection() {
     <Screen>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.container}
+        contentContainerStyle={scaleDensityStyle(styles.container, density)}
         keyboardShouldPersistTaps="handled"
       >
         <AppHeader title={titleMap[id] || t.settings} />
@@ -142,29 +164,28 @@ export default function SettingsSection() {
             theme={theme}
             github={github}
             setGithub={setGithub}
-            itch={itch}
-            setItch={setItch}
-            itchKey={itchKey}
-            setItchKey={setItchKey}
             saving={saving}
+            ready={connectionsReady}
             save={saveConnections}
           />
         ) : null}
         {id === "account" ? (
-          <Account t={t} theme={theme} isAuthenticated={isAuthenticated} admin={admin} currentUser={currentUser} userRole={userRole} isUserAuthenticated={isUserAuthenticated} router={router} logout={logout} logoutUser={logoutUser} />
+          <Account key={`${userRole}:${currentUser?.id ?? admin?.id ?? "guest"}:${currentUser?.updated_at ?? ""}`} t={t} theme={theme} isAuthenticated={isAuthenticated} admin={admin} currentUser={currentUser} userRole={userRole} isUserAuthenticated={isUserAuthenticated} router={router} logout={logout} logoutUser={logoutUser} updateCurrentUser={updateCurrentUser} />
         ) : null}
-        {id === "support" ? <Support t={t} theme={theme} language={language} /> : null}
+        {id === "support" ? <Support t={t} theme={theme} language={language} animations={animations} animationPreferenceReady={animationPreferenceReady} reduceMotionEnabled={reduceMotionEnabled} /> : null}
         {id === "links" ? <Links t={t} theme={theme} /> : null}
+        {id === "debug" && DEBUG_TOOLS_ENABLED ? <DebugModePanel theme={theme} /> : null}
       </ScrollView>
     </Screen>
   );
 }
 
 function Card({ children, theme }) {
+  const { density } = useTheme();
   return (
     <View
       style={[
-        styles.card,
+        scaleDensityStyle(styles.card, density),
         { backgroundColor: theme.card, borderColor: theme.surfaceVariant },
       ]}
     >
@@ -173,14 +194,18 @@ function Card({ children, theme }) {
   );
 }
 function ChoiceRow({ values, selected, onChange, theme }) {
+  const { density } = useTheme();
   return (
-    <View style={styles.choiceRow}>
+    <View style={scaleDensityStyle(styles.choiceRow, density)}>
       {values.map(([value, label]) => (
         <Pressable
           key={value}
           onPress={() => onChange(value)}
+          accessibilityRole="radio"
+          accessibilityLabel={label}
+          accessibilityState={{ checked: selected === value, selected: selected === value }}
           style={[
-            styles.choice,
+            scaleDensityStyle(styles.choice, density),
             {
               borderColor:
                 selected === value ? theme.primary : theme.surfaceVariant,
@@ -202,9 +227,10 @@ function ChoiceRow({ values, selected, onChange, theme }) {
   );
 }
 function Row({ icon, title, desc, right, theme }) {
+  const { density } = useTheme();
   return (
-    <View style={styles.row}>
-      <View style={[styles.icon, { backgroundColor: theme.primaryContainer }]}>
+    <View style={scaleDensityStyle(styles.row, density)}>
+      <View style={[scaleDensityStyle(styles.icon, density), { backgroundColor: theme.primaryContainer }]}>
         <MaterialIcons name={icon} size={22} color={theme.primary} />
       </View>
       <View style={styles.flex}>
@@ -219,12 +245,15 @@ function Row({ icon, title, desc, right, theme }) {
     </View>
   );
 }
-function Button({ children, theme, primary = false, onPress, icon }) {
+function Button({ children, theme, primary = false, onPress, icon, disabled = false }) {
+  const { density } = useTheme();
   return (
     <Pressable
       onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
       style={[
-        styles.button,
+        scaleDensityStyle(styles.button, density),
         { backgroundColor: primary ? theme.primary : theme.surfaceVariant },
       ]}
     >
@@ -279,7 +308,12 @@ function Appearance({
           <AppText muted style={styles.flex}>
             {t.materialDesc}
           </AppText>
-          <Switch value={materialYou} onValueChange={setMaterialYouEnabled} />
+          <Switch
+            value={materialYou}
+            onValueChange={setMaterialYouEnabled}
+            accessibilityLabel={t.materialYou}
+            accessibilityHint={t.materialDesc}
+          />
         </View>
         <AppText style={styles.label}>{t.theme}</AppText>
         <ChoiceRow
@@ -293,19 +327,21 @@ function Appearance({
           theme={theme}
         />
         <AppText style={styles.label}>{t.accent}</AppText>
-        <View style={styles.colors}>
+        <View style={scaleDensityStyle(styles.colors, density)}>
           {Object.keys(accents).map((key) => (
             <Pressable
               key={key}
               onPress={() => setAccentColor(key)}
+              accessibilityRole="radio"
+              accessibilityLabel={`${t.accent}: ${key}`}
+              accessibilityState={{ checked: accent === key, selected: accent === key }}
               style={[
-                styles.color,
+                scaleDensityStyle(styles.color, density),
                 {
                   backgroundColor: accents[key],
                   borderColor: accent === key ? theme.onSurface : "transparent",
                 },
               ]}
-              accessibilityLabel={key}
             />
           ))}
         </View>
@@ -343,7 +379,11 @@ function Appearance({
               {t.animations}
             </AppText>
           </View>
-          <Switch value={animations} onValueChange={setAnimationsEnabled} />
+          <Switch
+            value={animations}
+            onValueChange={setAnimationsEnabled}
+            accessibilityLabel={t.animations}
+          />
         </View>
         <Button theme={theme} icon="restart-alt" onPress={reset}>
           {t.reset}
@@ -378,11 +418,12 @@ function Language({ t, language, setLanguage, theme }) {
     </Card>
   );
 }
-function Field({ icon, value, onChangeText, placeholder, theme, secure }) {
+function Field({ icon, value, onChangeText, placeholder, theme, secure, disabled = false }) {
+  const { density } = useTheme();
   return (
     <View
       style={[
-        styles.field,
+        scaleDensityStyle(styles.field, density),
         { borderColor: theme.surfaceVariant, backgroundColor: theme.surface },
       ]}
     >
@@ -391,8 +432,10 @@ function Field({ icon, value, onChangeText, placeholder, theme, secure }) {
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
+        accessibilityLabel={placeholder}
         placeholderTextColor={theme.onSurfaceVariant}
         secureTextEntry={secure}
+        editable={!disabled}
         autoCapitalize="none"
         style={[styles.input, { color: theme.onSurface }]}
       />
@@ -404,11 +447,8 @@ function Connections({
   theme,
   github,
   setGithub,
-  itch,
-  setItch,
-  itchKey,
-  setItchKey,
   saving,
+  ready,
   save,
 }) {
   return (
@@ -429,8 +469,10 @@ function Connections({
         onChangeText={setGithub}
         placeholder={t.githubUsername}
         theme={theme}
+        disabled={!ready}
       />
       <Pressable
+        disabled={!ready}
         onPress={() =>
           openExternal(`https://github.com/${github || "luxjson"}`)
         }
@@ -439,18 +481,25 @@ function Connections({
         <MaterialIcons name="open-in-new" size={19} color={theme.primary} />
         <AppText style={styles.flex}>github.com/{github || "luxjson"}</AppText>
       </Pressable>
-      <Button theme={theme} primary icon="save" onPress={save}>
+      <Button theme={theme} primary icon="save" onPress={save} disabled={!ready || saving}>
         {saving ? t.saving : t.save}
       </Button>
     </Card>
   );
 }
-function Account({t,theme,isAuthenticated,admin,currentUser,userRole,isUserAuthenticated,router,logout,logoutUser}){
+function Account({t,theme,isAuthenticated,admin,currentUser,userRole,isUserAuthenticated,router,logout,logoutUser,updateCurrentUser}){
  const [name,setName]=useState(currentUser?.name||''),[username,setUsername]=useState(currentUser?.username||''),[avatar,setAvatar]=useState(currentUser?.avatar_url||''),[saving,setSaving]=useState(false),[posts,setPosts]=useState([]);
- const loadPosts=async()=>{if(!isUserAuthenticated||userRole!=='user'||!currentUser?.id)return;const r=await fetchUserPosts(currentUser.id);if(r.success)setPosts(r.data||[]);};
- useEffect(()=>{setName(currentUser?.name||'');setUsername(currentUser?.username||'');setAvatar(currentUser?.avatar_url||'');},[currentUser]);
- useEffect(()=>{loadPosts();},[isUserAuthenticated,userRole,currentUser?.id]);
- const save=async()=>{setSaving(true);const r=await updateProfile({name,username,avatar_url:avatar});setSaving(false);if(r.success)showAlert(t.saved,t.saveChanges);else showAlert(t.error,r.message);};
+ useEffect(() => {
+   if (!isUserAuthenticated || userRole !== 'user' || !currentUser?.id) return undefined;
+   let active = true;
+   fetchUserPosts(currentUser.id)
+     .then((result) => {
+       if (active && result.success) setPosts(result.data || []);
+     })
+     .catch(() => {});
+   return () => { active = false; };
+ }, [isUserAuthenticated, userRole, currentUser?.id]);
+ const save=async()=>{setSaving(true);const r=await updateProfile({name,username,avatar_url:avatar});setSaving(false);if(r.success){updateCurrentUser(r.data);showAlert(t.saved,t.saveChanges);}else showAlert(t.error,r.message);};
  const removeMyPost=async(post)=>{
    const confirmed=await confirmAlert(t.deletePost||'Excluir post',t.deleteConfirm||'Tem certeza que deseja excluir este post?',{confirmText:t.deletePost||'Excluir',cancelText:t.cancel||'Cancelar'});
    if(!confirmed)return;
@@ -466,7 +515,7 @@ function Account({t,theme,isAuthenticated,admin,currentUser,userRole,isUserAuthe
  if(!isUserAuthenticated)return <Card theme={theme}><Row icon="account-circle" title={t.accountTitle} desc={t.accountDesc} theme={theme}/><Button theme={theme} primary icon="login" onPress={()=>router.push('/login')}>{t.login}</Button><Button theme={theme} onPress={()=>router.push('/register')}>{t.register}</Button></Card>;
  return <><Card theme={theme}><View style={styles.profileHeader}><View style={[styles.avatar,{backgroundColor:theme.primaryContainer}]}><AppText style={{fontSize:22,color:theme.primary,fontWeight:'800'}}>{String(name||'?').charAt(0).toUpperCase()}</AppText></View><View style={styles.flex}><DisplayText style={{fontSize:24}}>{name}</DisplayText><AppText muted>@{username} · #{currentUser?.registration_number}</AppText></View></View><AppText style={styles.label}>{t.fullName}</AppText><Field icon="person" value={name} onChangeText={setName} placeholder={t.fullName} theme={theme}/><AppText style={styles.label}>Username</AppText><Field icon="alternate-email" value={username} onChangeText={setUsername} placeholder={t.username} theme={theme}/><AppText style={styles.label}>{t.avatarUrl}</AppText><Field icon="image" value={avatar} onChangeText={setAvatar} placeholder={t.avatarUrl} theme={theme}/><Button theme={theme} primary icon="save" onPress={save}>{saving?t.saving:t.saveChanges}</Button></Card><Card theme={theme}><Row icon="forum" title={t.myPosts} theme={theme}/>{posts.map(p=><View key={p.id} style={[styles.myPost,{borderBottomColor:theme.surfaceVariant}]}><View style={styles.flex}><AppText numberOfLines={3}>{p.content}</AppText><AppText muted style={{fontSize:10}}>{new Date(p.created_at).toLocaleDateString()}</AppText></View><Pressable onPress={()=>removeMyPost(p)} hitSlop={8} accessibilityRole="button" accessibilityLabel={t.deletePost||'Excluir post'} style={[styles.deleteMyPost,{borderColor:theme.error}]}><MaterialIcons name="delete-outline" size={20} color={theme.error}/></Pressable></View>)}{!posts.length?<AppText muted>{t.noPosts||'Nenhum post ainda.'}</AppText>:null}</Card><Button theme={theme} onPress={async()=>{await logoutUser();router.replace('/login')}}>{t.logout}</Button></>;
 }
-function Support({ t, theme }) {
+function Support({ t, theme, animations, animationPreferenceReady, reduceMotionEnabled }) {
   const pixKey = SUPPORT_PIX_KEY;
   const [pixModalVisible, setPixModalVisible] = useState(false);
 
@@ -519,7 +568,7 @@ function Support({ t, theme }) {
       <Modal
         visible={pixModalVisible}
         transparent
-        animationType="fade"
+        animationType={getModalAnimationType(animations, reduceMotionEnabled, "fade", animationPreferenceReady)}
         onRequestClose={() => setPixModalVisible(false)}
       >
         <View style={styles.pixOverlay}>

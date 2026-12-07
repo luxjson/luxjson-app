@@ -1,15 +1,31 @@
-import { Animated, Easing, Platform, StyleSheet } from 'react-native';
+import { useEffect, useState } from 'react';
+import {
+  Animated,
+  Easing,
+  Platform,
+  StyleSheet,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useEffect, useRef } from 'react';
 import { useTheme } from '../context/ThemeContext';
+import { shouldAnimateMotion } from '../lib/motion';
 
 export default function Screen({ children, style }) {
-  const { theme } = useTheme();
-  const opacity = useRef(new Animated.Value(0)).current;
-  const translateY = useRef(new Animated.Value(10)).current;
+  const { theme, animations, animationPreferenceReady, reduceMotionEnabled } = useTheme();
+  const [opacity] = useState(() => new Animated.Value(1));
+  const [translateY] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
-    Animated.parallel([
+    // Keep the first frame visible while the operating-system preference loads.
+    if (!shouldAnimateMotion(animations, reduceMotionEnabled, animationPreferenceReady)) {
+      opacity.setValue(1);
+      translateY.setValue(0);
+      return undefined;
+    }
+
+    opacity.setValue(0);
+    translateY.setValue(10);
+
+    const animation = Animated.parallel([
       Animated.timing(opacity, {
         toValue: 1,
         duration: 260,
@@ -22,8 +38,11 @@ export default function Screen({ children, style }) {
         easing: Easing.out(Easing.cubic),
         useNativeDriver: Platform.OS !== 'web',
       }),
-    ]).start();
-  }, [opacity, translateY]);
+    ]);
+
+    animation.start();
+    return () => animation.stop();
+  }, [animations, animationPreferenceReady, reduceMotionEnabled, opacity, translateY]);
 
   return (
     <SafeAreaView

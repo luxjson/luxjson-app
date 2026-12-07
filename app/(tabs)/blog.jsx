@@ -10,26 +10,31 @@ import LoadingView from "../../components/LoadingView";
 import { useTheme } from "../../context/ThemeContext";
 import { api, unwrapList } from "../../lib/api";
 import { useLanguage } from "../../context/LanguageContext";
+import { resolveImageUrl } from "../../lib/safeUrl";
+import { scaleDensityStyle } from "../../lib/density";
 
 function Card({ post }) {
-  const { theme } = useTheme();
-  const { t, locale } = useLanguage();
+  const { theme, density } = useTheme();
+  const { locale, t } = useLanguage();
   const router = useRouter();
+  const coverImage = resolveImageUrl(post.cover_image);
   return (
     <Pressable
-      onPress={() => router.push(`/blog/${post.slug}`)}
+      accessibilityRole="button"
+      accessibilityLabel={`${t.blog}: ${post.title}`}
+      onPress={() => router.push(`/blog/${encodeURIComponent(String(post.slug || ''))}`)}
       style={({ pressed }) => [
-        styles.card,
+        scaleDensityStyle(styles.card, density),
         { backgroundColor: theme.card, borderColor: theme.surfaceVariant },
         pressed && { opacity: 0.9 },
       ]}
     >
-      {post.cover_image ? (
-        <Image source={{ uri: post.cover_image }} style={styles.cover} />
+      {coverImage ? (
+        <Image source={{ uri: coverImage }} style={scaleDensityStyle(styles.cover, density)} />
       ) : (
         <View
           style={[
-            styles.cover,
+            scaleDensityStyle(styles.cover, density),
             {
               backgroundColor: theme.primaryContainer,
               alignItems: "center",
@@ -49,7 +54,7 @@ function Card({ post }) {
             {post.excerpt}
           </AppText>
         ) : null}
-        <View style={styles.meta}>
+        <View style={scaleDensityStyle(styles.meta, density)}>
           <AppText muted style={styles.metaText}>
             {new Date(post.published_at || post.created_at).toLocaleDateString(
               locale
@@ -67,8 +72,8 @@ function Card({ post }) {
   );
 }
 export default function Blog() {
-  const { theme } = useTheme();
-  const { t, locale } = useLanguage();
+  const { theme, density } = useTheme();
+  const { t } = useLanguage();
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -91,7 +96,26 @@ export default function Blog() {
   };
   
   useEffect(() => {
-    fetchPosts().finally(() => setLoading(false));
+    let active = true;
+
+    api.get("/blog/posts?limit=10&publishedOnly=true")
+      .then((response) => {
+        if (!active) return;
+        setPosts(unwrapList(response));
+        setError(false);
+      })
+      .catch(() => {
+        if (!active) return;
+        setPosts([]);
+        setError(true);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
 
@@ -108,7 +132,7 @@ export default function Blog() {
       <FlatList
         data={posts}
         keyExtractor={(item) => String(item.id || item.slug)}
-        contentContainerStyle={styles.container}
+        contentContainerStyle={scaleDensityStyle(styles.container, density)}
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={
           <>
@@ -118,7 +142,7 @@ export default function Blog() {
         }
         renderItem={({ item }) => <Card post={item} />}
         ListEmptyComponent={
-          <View style={[styles.empty, { backgroundColor: theme.card }]}>
+          <View style={[scaleDensityStyle(styles.empty, density), { backgroundColor: theme.card }]}>
             <MaterialIcons
               name={error ? "cloud-off" : "article"}
               size={50}

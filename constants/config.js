@@ -1,5 +1,7 @@
 // Usa a URL injetada pelo Expo/.env; em desenvolvimento local, mantém localhost como fallback.
-export const API_URL = process.env.EXPO_PUBLIC_API_URL || 'https://api.luxjson.is-a.dev/api';
+import { resolveApiBaseUrl } from '../lib/apiConfig';
+
+export const API_URL = resolveApiBaseUrl(process.env.EXPO_PUBLIC_API_URL, __DEV__);
 
 export const GITHUB_USER = 'luxjson';
 
