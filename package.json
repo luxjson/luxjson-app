@@ -20,7 +20,7 @@
     "@react-native-vector-icons/fontawesome6": "^13.1.2",
     "@react-native-vector-icons/material-icons": "^13.1.2",
     "axios": "^1.7.0",
-    "expo": "~57.0.34",
+    "expo": "~58.1.1",
     "expo-asset": "~57.0.22",
     "expo-background-task": "~57.0.24",
     "expo-clipboard": "~57.0.2",
