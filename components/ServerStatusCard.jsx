@@ -14,13 +14,13 @@ import { API_URL } from '../constants/config';
 const ROUTES = [
   {
     method: 'GET',
-    endpoint: '/blog/posts',
-    display: '/blog/posts',
+    endpoint: '/blog/posts?limit=1&publishedOnly=true',
+    display: '/blog/posts?limit=1',
   },
   {
     method: 'GET',
-    endpoint: '/blog/posts/welcome-to-the-blog',
-    display: '/blog/posts/:slug',
+    endpoint: '/swagger.json',
+    display: '/swagger.json',
   },
   {
     method: 'GET',
@@ -54,9 +54,7 @@ export default function ServerStatusCard() {
 
       const elapsed = Date.now() - started;
 
-      const live =
-        response.status >= 200 &&
-        response.status < 500;
+      const live = response.ok;
 
       return {
         ...route,
