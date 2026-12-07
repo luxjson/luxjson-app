@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  Platform,
   Pressable,
   StyleSheet,
   View,
@@ -24,7 +25,8 @@ export default function DebugModePanel({ theme }) {
   const copyReport = async () => {
     try {
       await Clipboard.setStringAsync(formatDebugReport({
-        platform: Constants.platform?.android ? 'android' : 'unknown',
+        platform: Platform.OS,
+        osVersion: String(Platform.Version),
         appVersion: Constants.expoConfig?.version || 'unknown',
         runtime: 'JavaScript / React Native',
       }));
