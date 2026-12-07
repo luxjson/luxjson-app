@@ -111,7 +111,7 @@ export default function BlogPost() {
               onPress={() => setRetryKey((value) => value + 1)}
               style={[styles.button, { backgroundColor: theme.primary }]}
             >
-              <AppText style={{ color: theme.onPrimary }}>{t.retry || t.tryAgain || t.back}</AppText>
+              <AppText style={{ color: theme.onPrimary }}>{t.retry}</AppText>
             </Pressable>
           ) : null}
           <Pressable
