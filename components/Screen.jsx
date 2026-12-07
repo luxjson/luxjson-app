@@ -12,8 +12,8 @@ import { useTheme } from '../context/ThemeContext';
 export default function Screen({ children, style }) {
   const { theme, animations } = useTheme();
   const [reduceMotionEnabled, setReduceMotionEnabled] = useState(null);
-  const [opacity] = useState(() => new Animated.Value(0));
-  const [translateY] = useState(() => new Animated.Value(10));
+  const [opacity] = useState(() => new Animated.Value(1));
+  const [translateY] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     let active = true;
@@ -38,6 +38,7 @@ export default function Screen({ children, style }) {
   }, []);
 
   useEffect(() => {
+    // Keep the first frame visible while the operating-system preference loads.
     if (reduceMotionEnabled === null) return undefined;
 
     if (!animations || reduceMotionEnabled) {
