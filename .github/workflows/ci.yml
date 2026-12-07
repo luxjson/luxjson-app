@@ -78,7 +78,7 @@ jobs:
           const fs = require('node:fs');
           const path = 'android/app/build.gradle';
           let source = fs.readFileSync(path, 'utf8');
-          const marker = /(^react\\s*\\{\\s*$)/m;
+          const marker = /(^react\s*\{\s*$)/m;
           const match = source.match(marker);
 
           if (!match || match.index === undefined) {
@@ -86,19 +86,19 @@ jobs:
           }
 
           const blockStart = match.index + match[0].length;
-          const blockEnd = source.indexOf('\\n}', blockStart);
+          const blockEnd = source.indexOf('\n}', blockStart);
           if (blockEnd < 0) {
             throw new Error('Could not find the end of the React Native Gradle configuration block.');
           }
 
           const block = source.slice(blockStart, blockEnd);
-          if (/^\\s*debuggableVariants\\s*=/m.test(block)) {
+          if (/^\s*debuggableVariants\s*=/m.test(block)) {
             throw new Error('The generated Gradle template already defines debuggableVariants; review it before changing the build.');
           }
 
           source = source.slice(0, blockStart)
-            + '    // Bundle JS into Debug so the APK starts without Metro.\\n'
-            + '    debuggableVariants = []\\n'
+            + '    // Bundle JS into Debug so the APK starts without Metro.\n'
+            + '    debuggableVariants = []\n'
             + source.slice(blockStart);
           fs.writeFileSync(path, source);
           console.log('Configured Debug to embed its JavaScript bundle.');
