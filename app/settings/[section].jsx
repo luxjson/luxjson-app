@@ -25,6 +25,8 @@ import { API_URL, SUPPORT_PIX_KEY } from "../../constants/config";
 import { getModalAnimationType } from "../../lib/motion";
 import { confirmAlert, showAlert } from "../../lib/ui";
 import { scaleDensityStyle } from "../../lib/density";
+import { DEBUG_TOOLS_ENABLED } from "../../lib/debugLog";
+import DebugModePanel from "../../components/DebugModePanel";
 
 const sections = [
   "appearance",
@@ -33,6 +35,7 @@ const sections = [
   "account",
   "support",
   "links",
+  ...(DEBUG_TOOLS_ENABLED ? ["debug"] : []),
 ];
 
 export default function SettingsSection() {
@@ -91,6 +94,7 @@ export default function SettingsSection() {
       account: t.accountTitle,
       support: t.supportTitle,
       links: t.linksTitle,
+      debug: "Debug mode",
     }),
     [t],
   );
@@ -170,6 +174,7 @@ export default function SettingsSection() {
         ) : null}
         {id === "support" ? <Support t={t} theme={theme} language={language} animations={animations} animationPreferenceReady={animationPreferenceReady} reduceMotionEnabled={reduceMotionEnabled} /> : null}
         {id === "links" ? <Links t={t} theme={theme} /> : null}
+        {id === "debug" && DEBUG_TOOLS_ENABLED ? <DebugModePanel theme={theme} /> : null}
       </ScrollView>
     </Screen>
   );
