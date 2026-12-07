@@ -10,13 +10,13 @@ import { useTheme } from '../context/ThemeContext';
 import { shouldAnimateMotion } from '../lib/motion';
 
 export default function Screen({ children, style }) {
-  const { theme, animations, reduceMotionEnabled } = useTheme();
+  const { theme, animations, animationPreferenceReady, reduceMotionEnabled } = useTheme();
   const [opacity] = useState(() => new Animated.Value(1));
   const [translateY] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     // Keep the first frame visible while the operating-system preference loads.
-    if (!shouldAnimateMotion(animations, reduceMotionEnabled)) {
+    if (!shouldAnimateMotion(animations, reduceMotionEnabled, animationPreferenceReady)) {
       opacity.setValue(1);
       translateY.setValue(0);
       return undefined;
@@ -42,7 +42,7 @@ export default function Screen({ children, style }) {
 
     animation.start();
     return () => animation.stop();
-  }, [animations, reduceMotionEnabled, opacity, translateY]);
+  }, [animations, animationPreferenceReady, reduceMotionEnabled, opacity, translateY]);
 
   return (
     <SafeAreaView
