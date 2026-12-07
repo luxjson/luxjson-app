@@ -15,8 +15,8 @@ export default function ProjectDetailsSheet({ project, visible, onClose }) {
     : '—';
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} accessibilityViewIsModal>
-      <View style={styles.overlay}>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <View style={styles.overlay} accessibilityViewIsModal>
         <View style={[styles.sheet, { backgroundColor: theme.surface }]}>
           <View style={styles.header}>
             <View style={{ flex: 1 }}>
