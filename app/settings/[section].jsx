@@ -22,6 +22,7 @@ import { deletePost, fetchUserPosts, updateProfile } from "../../lib/communityAp
 import * as Clipboard from 'expo-clipboard';
 import { openExternal } from "../../lib/external";
 import { API_URL, SUPPORT_PIX_KEY } from "../../constants/config";
+import { getModalAnimationType } from "../../lib/motion";
 import { confirmAlert, showAlert } from "../../lib/ui";
 
 const sections = [
@@ -50,6 +51,7 @@ export default function SettingsSection() {
     density,
     setDensityMode,
     animations,
+    reduceMotionEnabled,
     setAnimationsEnabled,
   } = useTheme();
   const { language, setLanguage, t } = useLanguage();
@@ -164,7 +166,7 @@ export default function SettingsSection() {
         {id === "account" ? (
           <Account key={`${userRole}:${currentUser?.id ?? admin?.id ?? "guest"}:${currentUser?.updated_at ?? ""}`} t={t} theme={theme} isAuthenticated={isAuthenticated} admin={admin} currentUser={currentUser} userRole={userRole} isUserAuthenticated={isUserAuthenticated} router={router} logout={logout} logoutUser={logoutUser} updateCurrentUser={updateCurrentUser} />
         ) : null}
-        {id === "support" ? <Support t={t} theme={theme} language={language} /> : null}
+        {id === "support" ? <Support t={t} theme={theme} language={language} animations={animations} reduceMotionEnabled={reduceMotionEnabled} /> : null}
         {id === "links" ? <Links t={t} theme={theme} /> : null}
       </ScrollView>
     </Screen>
@@ -501,7 +503,7 @@ function Account({t,theme,isAuthenticated,admin,currentUser,userRole,isUserAuthe
  if(!isUserAuthenticated)return <Card theme={theme}><Row icon="account-circle" title={t.accountTitle} desc={t.accountDesc} theme={theme}/><Button theme={theme} primary icon="login" onPress={()=>router.push('/login')}>{t.login}</Button><Button theme={theme} onPress={()=>router.push('/register')}>{t.register}</Button></Card>;
  return <><Card theme={theme}><View style={styles.profileHeader}><View style={[styles.avatar,{backgroundColor:theme.primaryContainer}]}><AppText style={{fontSize:22,color:theme.primary,fontWeight:'800'}}>{String(name||'?').charAt(0).toUpperCase()}</AppText></View><View style={styles.flex}><DisplayText style={{fontSize:24}}>{name}</DisplayText><AppText muted>@{username} · #{currentUser?.registration_number}</AppText></View></View><AppText style={styles.label}>{t.fullName}</AppText><Field icon="person" value={name} onChangeText={setName} placeholder={t.fullName} theme={theme}/><AppText style={styles.label}>Username</AppText><Field icon="alternate-email" value={username} onChangeText={setUsername} placeholder={t.username} theme={theme}/><AppText style={styles.label}>{t.avatarUrl}</AppText><Field icon="image" value={avatar} onChangeText={setAvatar} placeholder={t.avatarUrl} theme={theme}/><Button theme={theme} primary icon="save" onPress={save}>{saving?t.saving:t.saveChanges}</Button></Card><Card theme={theme}><Row icon="forum" title={t.myPosts} theme={theme}/>{posts.map(p=><View key={p.id} style={[styles.myPost,{borderBottomColor:theme.surfaceVariant}]}><View style={styles.flex}><AppText numberOfLines={3}>{p.content}</AppText><AppText muted style={{fontSize:10}}>{new Date(p.created_at).toLocaleDateString()}</AppText></View><Pressable onPress={()=>removeMyPost(p)} hitSlop={8} accessibilityRole="button" accessibilityLabel={t.deletePost||'Excluir post'} style={[styles.deleteMyPost,{borderColor:theme.error}]}><MaterialIcons name="delete-outline" size={20} color={theme.error}/></Pressable></View>)}{!posts.length?<AppText muted>{t.noPosts||'Nenhum post ainda.'}</AppText>:null}</Card><Button theme={theme} onPress={async()=>{await logoutUser();router.replace('/login')}}>{t.logout}</Button></>;
 }
-function Support({ t, theme }) {
+function Support({ t, theme, animations, reduceMotionEnabled }) {
   const pixKey = SUPPORT_PIX_KEY;
   const [pixModalVisible, setPixModalVisible] = useState(false);
 
@@ -554,7 +556,7 @@ function Support({ t, theme }) {
       <Modal
         visible={pixModalVisible}
         transparent
-        animationType="fade"
+        animationType={getModalAnimationType(animations, reduceMotionEnabled, "fade")}
         onRequestClose={() => setPixModalVisible(false)}
       >
         <View style={styles.pixOverlay}>
