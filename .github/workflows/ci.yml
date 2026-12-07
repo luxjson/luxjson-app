@@ -2,7 +2,7 @@ name: Mobile app verification
 
 on:
   push:
-    branches: [main, audit/mobile-functional-fixes-20261207]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
