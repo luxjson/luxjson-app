@@ -1,7 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { MaterialIcons } from '@react-native-vector-icons/material-icons/static';
-import { useRouter } from 'expo-router';
 import { AppText } from './AppText';
 import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -11,7 +10,6 @@ import InfoSheet from './InfoSheet';
 export default function AppHeader({ title = 'luxjson', showActions = true }) {
   const { theme, colorScheme } = useTheme();
   const { t } = useLanguage();
-  const router = useRouter();
   const [contact, setContact] = React.useState(false);
   const [info, setInfo] = React.useState(false);
 
