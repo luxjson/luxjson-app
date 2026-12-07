@@ -9,8 +9,8 @@ export default function InfoSheet({ visible, onClose }) {
   const { theme } = useTheme();
   const { t } = useLanguage();
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} accessibilityViewIsModal>
-      <View style={styles.overlay}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <View style={styles.overlay} accessibilityViewIsModal>
         <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.surfaceVariant }]}>
           <View style={styles.header}>
             <View style={[styles.icon, { backgroundColor: theme.primaryContainer }]}>
