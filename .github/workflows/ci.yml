@@ -40,10 +40,12 @@ jobs:
         run: npx expo export --platform android
 
   android-native:
-    name: Android native debug build
+    name: Standalone Android debug-tools APK
     needs: verify
     runs-on: ubuntu-latest
-    steps:
+    env:
+      EXPO_PUBLIC_DEBUG_TOOLS: "1"
+    steps
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -69,13 +71,15 @@ jobs:
           "$SDKMANAGER" --install "platforms;android-37.0" "build-tools;37.0.0" "platform-tools" "ndk;27.1.12297006" --channel=3
       - name: Generate clean native Android project
         run: npx expo prebuild --platform android --no-install --clean
-      - name: Compile debug APK
+      # The debug Gradle variant expects Metro. Use the standalone release variant
+      # with the debug-tools flag so the installed internal APK embeds its JS bundle.
+      - name: Compile standalone debug-tools APK
         working-directory: android
-        run: ./gradlew --no-daemon --stacktrace assembleDebug
-      - name: Upload debug APK
+        run: ./gradlew --no-daemon --stacktrace assembleRelease
+      - name: Upload standalone debug-tools APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: luxjson-app-debug-${{ github.sha }}
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: luxjson-app-debug-tools-${{ github.sha }}
+          path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 7
