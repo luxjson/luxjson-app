@@ -1,5 +1,5 @@
 import { FlatList, StyleSheet, View } from 'react-native';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { MaterialIcons } from '@react-native-vector-icons/material-icons/static';
 import Screen from '../../components/Screen';
 import AppHeader from '../../components/AppHeader';
@@ -28,32 +28,6 @@ export default function Projects() {
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState(null);
   const [info, setInfo] = useState(false);
-
-  const load = useCallback(async () => {
-    try {
-      const username = await getGithubConnection();
-      const result = await fetchGithubProfile(username);
-
-      setProfile(result?.profile ?? null);
-
-      setRepos(
-        Array.isArray(result?.repos)
-          ? result.repos
-              .filter((repo) => !repo.fork)
-              .sort(
-                (a, b) =>
-                  new Date(b?.pushed_at || 0).getTime() -
-                  new Date(a?.pushed_at || 0).getTime()
-              )
-          : []
-      );
-    } catch {
-      setProfile(null);
-      setRepos([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
 
   useEffect(() => {
     let active = true;
