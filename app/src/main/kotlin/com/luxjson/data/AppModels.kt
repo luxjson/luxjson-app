@@ -16,7 +16,8 @@ data class AuthSession(
     val role: String,
     val id: Long? = null,
     val name: String = "",
-    val username: String = ""
+    val username: String = "",
+    val avatarUrl: String = ""
 )
 
 data class GithubProfile(
@@ -69,12 +70,36 @@ data class CommunityPost(
     val reportReason: String = ""
 )
 
+data class AdminStats(
+    val posts: Int = 0,
+    val published: Int = 0,
+    val views: Long = 0
+)
+
+data class ReportedPost(
+    val id: Long,
+    val reportId: Long,
+    val content: String,
+    val authorName: String,
+    val registrationNumber: String,
+    val isAdminPost: Boolean,
+    val createdAt: String,
+    val reportReason: String,
+    val reporterName: String,
+    val reportedAt: String
+)
 data class AppUiState(
     val session: AuthSession? = null,
     val profile: GithubProfile? = null,
     val projects: List<Project> = emptyList(),
     val blogPosts: List<BlogPost> = emptyList(),
     val communityPosts: List<CommunityPost> = emptyList(),
+    val userPosts: List<CommunityPost> = emptyList(),
+    val adminStats: AdminStats = AdminStats(),
+    val adminPosts: List<BlogPost> = emptyList(),
+    val reportedPosts: List<ReportedPost> = emptyList(),
+    val loadingAdmin: Boolean = false,
+    val loadingReports: Boolean = false,
     val loadingProjects: Boolean = false,
     val loadingBlog: Boolean = false,
     val loadingCommunity: Boolean = false,

@@ -1314,6 +1314,8 @@ object Texts {
         val supplemental = when (key) {
             "close" -> mapOf("pt" to "Fechar", "en" to "Close", "es" to "Cerrar", "fr" to "Fermer", "de" to "Schließen", "it" to "Chiudi")
             "like" -> mapOf("pt" to "Curtir", "en" to "Like", "es" to "Me gusta", "fr" to "J’aime", "de" to "Gefällt mir", "it" to "Mi piace")
+            "reportReason" -> mapOf("pt" to "Motivo da denúncia (opcional)", "en" to "Report reason (optional)", "es" to "Motivo del reporte (opcional)", "fr" to "Motif du signalement (facultatif)", "de" to "Meldegrund (optional)", "it" to "Motivo della segnalazione (facoltativo)")
+            "reporter" -> mapOf("pt" to "Denunciante", "en" to "Reporter", "es" to "Denunciante", "fr" to "Auteur du signalement", "de" to "Melder", "it" to "Segnalante")
             else -> emptyMap()
         }
         return supplemental[language] ?: dictionaries[language]?.get(key) ?: dictionaries["pt"]?.get(key) ?: key

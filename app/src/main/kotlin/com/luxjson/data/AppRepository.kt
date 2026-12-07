@@ -43,7 +43,8 @@ class AppRepository(context: Context) {
             role = result.optString("role", "user"),
             id = user.optLong("id").takeIf { it > 0 },
             name = user.optString("name"),
-            username = user.optString("username", username.trim())
+            username = user.optString("username", username.trim()),
+            avatarUrl = user.optString("avatar_url")
         )
     }
 
@@ -154,7 +155,8 @@ class AppRepository(context: Context) {
                 role = role,
                 id = profile.optLong("id").takeIf { it > 0 },
                 name = profile.optString("name"),
-                username = profile.optString("username")
+                username = profile.optString("username"),
+                avatarUrl = profile.optString("avatar_url")
             )
         } catch (_: Exception) {
             sessions.clear()
@@ -182,8 +184,19 @@ class AppRepository(context: Context) {
         throw IOException("Contact email configuration is not available in this native build.")
     }
 
-    suspend fun adminStats(): JSONObject = withContext(Dispatchers.IO) {
-        apiRequest("/blog/stats", auth = true)
+    suspend fun fetchUserPosts(userId: Long): List<CommunityPost> = withContext(Dispatchers.IO) {
+        require(userId > 0)
+        val json = apiRequest("/community/users/$userId/posts", auth = true)
+        parseCommunityPosts(findArray(json, "posts", "data"))
+    }
+
+    suspend fun adminStats(): AdminStats = withContext(Dispatchers.IO) {
+        val json = apiRequest("/blog/stats", auth = true)
+        AdminStats(
+            posts = json.optInt("posts"),
+            published = json.optInt("published"),
+            views = json.optLong("views")
+        )
     }
 
     suspend fun adminPosts(): List<BlogPost> = withContext(Dispatchers.IO) {
@@ -191,7 +204,15 @@ class AppRepository(context: Context) {
         parseBlogPosts(findArray(json, "posts", "data"))
     }
 
+    suspend fun adminPost(id: Long): BlogPost = withContext(Dispatchers.IO) {
+        require(id > 0)
+        val json = apiRequest("/blog/posts/id/$id", auth = true)
+        parseBlogPost(json.optJSONObject("post") ?: json.optJSONObject("data") ?: json)
+    }
+
     suspend fun saveAdminPost(id: Long?, title: String, excerpt: String, content: String, cover: String, published: Boolean) = withContext(Dispatchers.IO) {
+        require(title.isNotBlank() && title.length <= 160)
+        require(content.isNotBlank())
         val payload = JSONObject()
             .put("title", title.trim())
             .put("excerpt", excerpt.trim())
@@ -203,17 +224,36 @@ class AppRepository(context: Context) {
     }
 
     suspend fun deleteAdminPost(id: Long) = withContext(Dispatchers.IO) {
+        require(id > 0)
         apiRequest("/blog/posts/$id", "DELETE")
     }
 
-    suspend fun reportedPosts(): List<JSONObject> = withContext(Dispatchers.IO) {
+    suspend fun reportedPosts(): List<ReportedPost> = withContext(Dispatchers.IO) {
         val json = apiRequest("/community/admin/reports", auth = true)
-        val array = findArray(json, "reports", "posts", "data")
-        buildList { for (i in 0 until array.length()) array.optJSONObject(i)?.let(::add) }
+        val array = findArray(json, "posts", "reports", "data")
+        buildList {
+            for (i in 0 until array.length()) {
+                val item = array.optJSONObject(i) ?: continue
+                add(
+                    ReportedPost(
+                        id = item.optLong("id"),
+                        reportId = item.optLong("report_id"),
+                        content = item.optString("content"),
+                        authorName = item.optString("author_name"),
+                        registrationNumber = item.optString("registration_number"),
+                        isAdminPost = item.optBoolean("is_admin_post"),
+                        createdAt = item.optString("created_at"),
+                        reportReason = item.optString("report_reason"),
+                        reporterName = item.optString("reporter_name"),
+                        reportedAt = item.optString("reported_at")
+                    )
+                )
+            }
+        }
     }
 
     suspend fun moderatePost(id: Long, action: String) = withContext(Dispatchers.IO) {
-        require(action in setOf("approve", "remove"))
+        require(id > 0 && action in setOf("approve", "remove"))
         apiRequest("/community/admin/posts/$id/moderate", "PUT", JSONObject().put("action", action))
     }
 

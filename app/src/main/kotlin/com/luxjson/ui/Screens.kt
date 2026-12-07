@@ -531,6 +531,10 @@ fun CommunityScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, 
     var content by rememberSaveable { mutableStateOf("") }
     var busy by rememberSaveable { mutableStateOf(false) }
     var status by rememberSaveable { mutableStateOf<String?>(null) }
+    var reportTarget by rememberSaveable { mutableStateOf<Long?>(null) }
+    var reportReason by rememberSaveable { mutableStateOf("") }
+    var reportBusy by rememberSaveable { mutableStateOf(false) }
+    var reportError by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) { vm.refreshCommunity() }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -566,7 +570,15 @@ fun CommunityScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, 
                 post = post,
                 settings = settings,
                 onLike = { vm.likePost(post.id) },
-                onReport = { status = tr(settings, "reportPost") + " · #" + post.id },
+                canDelete = post.canDelete || state.session?.role == "admin" || post.authorId == state.session?.id,
+                onReport = {
+                    if (state.session == null) nav.navigate("login")
+                    else {
+                        reportTarget = post.id
+                        reportReason = ""
+                        reportError = null
+                    }
+                },
                 onDelete = { vm.deleteCommunityPost(post.id) }
             )
         }
@@ -605,7 +617,35 @@ fun CommunityScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, 
             shape = RoundedCornerShape(30.dp)
         )
     }
-    status?.takeIf { !composer }?.let {
+    if (reportTarget != null) {
+        AlertDialog(
+            onDismissRequest = { if (!reportBusy) reportTarget = null },
+            title = { LText(tr(settings, "reportPost"), size = 23) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    NativeTextField(reportReason, { if (it.length <= 1000) reportReason = it }, tr(settings, "reportReason"), multiline = true, minLines = 4)
+                    reportError?.let { LText(it, color = MaterialTheme.colorScheme.error, size = 12) }
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = !reportBusy, onClick = {
+                    val target = reportTarget ?: return@TextButton
+                    reportBusy = true
+                    vm.reportPost(target, reportReason) { message ->
+                        reportBusy = false
+                        if (message == null) {
+                            reportTarget = null
+                            status = tr(settings, "reported")
+                        } else reportError = message
+                    }
+                }) { LText(if (reportBusy) tr(settings, "sending") else tr(settings, "send"), color = MaterialTheme.colorScheme.primary) }
+            },
+            dismissButton = { TextButton(enabled = !reportBusy, onClick = { reportTarget = null }) { LText(tr(settings, "cancel")) } },
+            containerColor = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(30.dp)
+        )
+    }
+    status?.takeIf { !composer && reportTarget == null }?.let {
         AlertDialog(onDismissRequest = { status = null }, title = { LText(tr(settings, "reportPost")) }, text = { LText(it) }, confirmButton = { TextButton(onClick = { status = null }) { LText(tr(settings, "close")) } })
     }
 }
@@ -616,7 +656,8 @@ private fun CommunityTile(
     settings: AppSettings,
     onLike: () -> Unit,
     onReport: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    canDelete: Boolean
 ) {
     LCard(modifier = Modifier.fillMaxWidth(), radius = 28.dp, padding = 17.dp) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
@@ -642,7 +683,7 @@ private fun CommunityTile(
                 LText(post.likes.toString(), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 12)
             }
             Icon(Icons.Default.Flag, contentDescription = tr(settings, "reportPost"), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp).clickable(onClick = onReport))
-            if (post.canDelete) Icon(Icons.Default.DeleteOutline, contentDescription = tr(settings, "deletePost"), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(21.dp).clickable(onClick = onDelete))
+            if (canDelete) Icon(Icons.Default.DeleteOutline, contentDescription = tr(settings, "deletePost"), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(21.dp).clickable(onClick = onDelete))
         }
     }
 }
@@ -793,18 +834,88 @@ fun SettingsDetailScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSt
                 }
             }
             "account" -> item {
-                LCard(radius = 28.dp, padding = 19.dp) {
-                    SectionTitle(tr(settings, "accountTitle"), tr(settings, "accountDesc"), size = 23)
-                    if (state.session == null) {
+                val session = state.session
+                if (session == null) {
+                    LCard(radius = 28.dp, padding = 19.dp) {
+                        SectionTitle(tr(settings, "accountTitle"), tr(settings, "accountDesc"), size = 23)
                         LPrimaryButton(tr(settings, "login"), { nav.navigate("login") })
                         LSecondaryButton(tr(settings, "register")) { nav.navigate("register") }
-                    } else {
-                        LText("${state.session.name.ifBlank { state.session.username }}", size = 22)
-                        LText("@${state.session.username} · ${state.session.role}", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (state.session.role == "admin") {
+                    }
+                } else {
+                    var name by rememberSaveable(session.id) { mutableStateOf(session.name) }
+                    var username by rememberSaveable(session.id) { mutableStateOf(session.username) }
+                    var avatar by rememberSaveable(session.id) { mutableStateOf(session.avatarUrl) }
+                    var saving by rememberSaveable(session.id) { mutableStateOf(false) }
+                    var saveError by rememberSaveable(session.id) { mutableStateOf<String?>(null) }
+                    LaunchedEffect(session.id, session.role) {
+                        if (session.role == "user") session.id?.let(vm::loadUserPosts)
+                    }
+                    LCard(radius = 28.dp, padding = 19.dp) {
+                        SectionTitle(tr(settings, "accountTitle"), tr(settings, "accountDesc"), size = 23)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)) {
+                            if (avatar.startsWith("https://")) {
+                                AsyncImage(model = avatar, contentDescription = tr(settings, "avatarUrl"), modifier = Modifier.size(58.dp).clip(CircleShape))
+                            } else {
+                                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(58.dp)) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        LText(name.take(1).uppercase().ifBlank { "?" }, color = MaterialTheme.colorScheme.primary, size = 23, weight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                LText(name.ifBlank { username }, size = 22)
+                                LText("@$username · ${session.role}", color = MaterialTheme.colorScheme.onSurfaceVariant, size = 11)
+                            }
+                        }
+                        if (session.role == "user") {
+                            LText(tr(settings, "fullName"), size = 12, weight = FontWeight.Bold)
+                            NativeTextField(name, { name = it.take(80) }, tr(settings, "fullName"))
+                            LText(tr(settings, "username"), size = 12, weight = FontWeight.Bold)
+                            NativeTextField(username, { username = it.take(30) }, tr(settings, "username"))
+                            LText(tr(settings, "avatarUrl"), size = 12, weight = FontWeight.Bold)
+                            NativeTextField(avatar, { avatar = it.take(2048) }, tr(settings, "avatarUrl"))
+                            saveError?.let { LText(it, color = MaterialTheme.colorScheme.error, size = 12) }
+                            LPrimaryButton(if (saving) tr(settings, "saving") else tr(settings, "saveChanges"), {
+                                saving = true
+                                saveError = null
+                                vm.updateProfile(name, username, avatar) { message ->
+                                    saving = false
+                                    saveError = message
+                                }
+                            }, enabled = !saving && name.isNotBlank() && username.isNotBlank())
+                        } else {
                             LPrimaryButton(tr(settings, "openPanel"), { nav.navigate("admin") })
                         }
-                        LSecondaryButton(tr(settings, "logout")) { vm.logout { nav.navigate("login") { popUpTo("home") } } }
+                        LSecondaryButton(tr(settings, "logout")) {
+                            vm.logout { nav.navigate("login") { popUpTo("home") } }
+                        }
+                    }
+                    if (session.role == "user") {
+                        LCard(radius = 28.dp, padding = 19.dp) {
+                            SectionTitle(tr(settings, "myPosts"), size = 22)
+                            if (state.userPosts.isEmpty()) {
+                                LText(tr(settings, "noPosts"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 12)
+                            } else {
+                                state.userPosts.forEach { post ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                            LText(post.content, maxLines = 3)
+                                            LText(post.createdAt.take(10), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 10)
+                                        }
+                                        TextButton(onClick = {
+                                            vm.deleteCommunityPost(post.id) { message -> saveError = message }
+                                        }) {
+                                            LText(tr(settings, "delete"), color = MaterialTheme.colorScheme.error, size = 12)
+                                        }
+                                    }
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -955,7 +1066,16 @@ fun RegisterScreen(vm: AppViewModel, settings: AppSettings, nav: NavController) 
                 error = null
                 vm.register(name, username, password, confirm) { message ->
                     busy = false
-                    if (message == null) nav.navigate("login") { popUpTo("home") } else error = message
+                    if (message == null) {
+                        vm.login(username, password) { session, loginError ->
+                            busy = false
+                            if (session != null) nav.navigate(if (session.role == "admin") "admin" else "community") { popUpTo("home") }
+                            else nav.navigate("login") { popUpTo("home") }
+                        }
+                    } else {
+                        busy = false
+                        error = message
+                    }
                 }
             }, enabled = !busy && name.isNotBlank() && username.isNotBlank() && password.isNotEmpty())
             TextButton(onClick = { nav.navigate("login") }) { LText("${tr(settings, "login")} →", color = MaterialTheme.colorScheme.primary) }
@@ -1050,6 +1170,7 @@ fun InsomniaScreen(settings: AppSettings, nav: NavController) {
 
 @Composable
 fun AdminScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav: NavController) {
+    LaunchedEffect(Unit) { vm.loadAdminDashboard() }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 36.dp),
@@ -1058,31 +1179,223 @@ fun AdminScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav:
         item { ScreenHeader(tr(settings, "adminLabel"), settings) }
         item { BackPill(tr(settings, "back"), { nav.popBackStack() }) }
         item { SectionTitle(tr(settings, "adminDashboard"), "${tr(settings, "hello")}, ${state.session?.username ?: "Admin"}.") }
+        if (state.loadingAdmin) item { LoadingState(tr(settings, "loading")) }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                QuickStat(Icons.Default.Article, state.adminStats.published.toString(), tr(settings, "published"), Modifier.weight(1f))
+                QuickStat(Icons.Default.Visibility, state.adminStats.views.toString(), tr(settings, "postViews"), Modifier.weight(1f))
+                QuickStat(Icons.Default.Article, state.adminStats.posts.toString(), tr(settings, "allPostsTitle"), Modifier.weight(1f))
+            }
+        }
+        item {
+            LCard(radius = 28.dp, padding = 19.dp) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    LText(tr(settings, "reportedPosts"), size = 22)
+                    SmallTag(state.reportedPosts.size.toString())
+                }
+                LPrimaryButton(tr(settings, "reportedPosts"), { nav.navigate("admin/reports") })
+            }
+        }
         item {
             LCard(radius = 28.dp, padding = 19.dp) {
                 LText(tr(settings, "management"), size = 22)
                 LPrimaryButton(tr(settings, "allPosts"), { nav.navigate("admin/posts") })
-                LSecondaryButton(tr(settings, "reportedPosts")) { nav.navigate("admin/reports") }
+                LSecondaryButton(tr(settings, "newPost")) { nav.navigate("admin/post/new") }
+            }
+        }
+        item {
+            LCard(radius = 28.dp, padding = 19.dp) {
+                LText(tr(settings, "recentPosts"), size = 22)
+                state.adminPosts.take(5).forEach { post ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            LText(post.title, weight = FontWeight.Bold, maxLines = 1)
+                            LText(post.publishedAt.take(10).ifBlank { post.slug }, color = MaterialTheme.colorScheme.onSurfaceVariant, size = 10)
+                        }
+                        SmallTag(if (post.published) tr(settings, "published") else tr(settings, "draft"))
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+                }
+                if (state.adminPosts.isEmpty() && !state.loadingAdmin) {
+                    LText(tr(settings, "noPosts"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 12)
+                }
             }
         }
     }
 }
 
 @Composable
-fun AdminPostsScreen(vm: AppViewModel, settings: AppSettings, nav: NavController) {
-    LCard(modifier = Modifier.fillMaxSize().padding(18.dp), radius = 28.dp, padding = 20.dp) {
-        LText(tr(settings, "allPostsTitle"), size = 27)
-        LText("The native admin editor is being ported and is not active yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        BackPill(tr(settings, "back"), { nav.popBackStack() })
+fun AdminPostsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav: NavController) {
+    var deleteTarget by remember { mutableStateOf<Long?>(null) }
+    var actionError by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) { vm.loadAdminPosts() }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp).let { it.copy(bottom = 36.dp) },
+        verticalArrangement = Arrangement.spacedBy(13.dp)
+    ) {
+        item { ScreenHeader(tr(settings, "allPostsTitle"), settings) }
+        item { BackPill(tr(settings, "back"), { nav.popBackStack() }) }
+        item { LPrimaryButton(tr(settings, "addPost"), { nav.navigate("admin/post/new") }, trailing = true) }
+        if (state.loadingAdmin && state.adminPosts.isEmpty()) item { LoadingState(tr(settings, "loadingPosts")) }
+        if (state.adminPosts.isEmpty() && !state.loadingAdmin) item { EmptyState(Icons.Default.Article, tr(settings, "noPosts")) }
+        state.lastError?.let { message -> item { LText(message, color = MaterialTheme.colorScheme.error, size = 12) } }
+        actionError?.let { message -> item { LText(message, color = MaterialTheme.colorScheme.error, size = 12) } }
+        items(state.adminPosts, key = { it.id }) { post ->
+            LCard(modifier = Modifier.fillMaxWidth(), radius = 26.dp, padding = 18.dp) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LText(post.title, size = 19, weight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 2)
+                    SmallTag(if (post.published) tr(settings, "published") else tr(settings, "draft"))
+                }
+                if (post.excerpt.isNotBlank()) LText(post.excerpt, color = MaterialTheme.colorScheme.onSurfaceVariant, size = 12, maxLines = 2)
+                LText(post.publishedAt.take(10).ifBlank { post.slug }, color = MaterialTheme.colorScheme.onSurfaceVariant, size = 10)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LPrimaryButton(tr(settings, "edit"), { nav.navigate("admin/post/${post.id}") }, Modifier.weight(1f))
+                    LSecondaryButton(tr(settings, "delete"), onClick = { deleteTarget = post.id }, modifier = Modifier.weight(1f))
+                }
+            }
+        }
+    }
+    if (deleteTarget != null) {
+        AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            title = { LText(tr(settings, "confirmDelete")) },
+            text = { LText(tr(settings, "confirmDelete"), color = MaterialTheme.colorScheme.onSurfaceVariant) },
+            confirmButton = {
+                TextButton(onClick = {
+                    val id = deleteTarget ?: return@TextButton
+                    deleteTarget = null
+                    vm.deleteAdminPost(id) { error -> actionError = error }
+                }) { LText(tr(settings, "delete"), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { deleteTarget = null }) { LText(tr(settings, "cancel")) } },
+            containerColor = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(28.dp)
+        )
     }
 }
 
 @Composable
-fun AdminReportsScreen(settings: AppSettings, nav: NavController) {
-    LCard(modifier = Modifier.fillMaxSize().padding(18.dp), radius = 28.dp, padding = 20.dp) {
-        LText(tr(settings, "reportedPosts"), size = 27)
-        LText(tr(settings, "noReports"), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        BackPill(tr(settings, "back"), { nav.popBackStack() })
+fun AdminPostFormScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, postId: String, nav: NavController) {
+    val editingId = postId.toLongOrNull()
+    var title by rememberSaveable(postId) { mutableStateOf("") }
+    var excerpt by rememberSaveable(postId) { mutableStateOf("") }
+    var content by rememberSaveable(postId) { mutableStateOf("") }
+    var cover by rememberSaveable(postId) { mutableStateOf("") }
+    var published by rememberSaveable(postId) { mutableStateOf(true) }
+    var initialized by rememberSaveable(postId) { mutableStateOf(postId == "new") }
+    var saving by rememberSaveable(postId) { mutableStateOf(false) }
+    var error by rememberSaveable(postId) { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(postId) {
+        if (editingId != null && !initialized) {
+            vm.loadAdminPost(editingId) { item, message ->
+                if (item != null) {
+                    title = item.title
+                    excerpt = item.excerpt
+                    content = item.content
+                    cover = item.coverUrl
+                    published = item.published
+                } else {
+                    error = message
+                }
+                initialized = true
+            }
+        }
+    }
+
+    if (!initialized) {
+        LoadingState(tr(settings, "loadingPost"))
+        return
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp).let { it.copy(bottom = 36.dp) },
+        verticalArrangement = Arrangement.spacedBy(13.dp)
+    ) {
+        item { ScreenHeader(if (editingId == null) tr(settings, "createPost") else tr(settings, "editPost"), settings) }
+        item { BackPill(tr(settings, "back"), { nav.popBackStack() }) }
+        item {
+            LCard(radius = 28.dp, padding = 20.dp) {
+                SectionTitle(if (editingId == null) tr(settings, "createPost") else tr(settings, "editPost"), size = 25)
+                LText(tr(settings, "title"), size = 12, weight = FontWeight.Bold)
+                NativeTextField(title, { title = it.take(160) }, tr(settings, "titlePlaceholder"))
+                LText(tr(settings, "excerpt"), size = 12, weight = FontWeight.Bold)
+                NativeTextField(excerpt, { excerpt = it.take(300) }, tr(settings, "excerptPlaceholder"), multiline = true, minLines = 2)
+                LText(tr(settings, "cover"), size = 12, weight = FontWeight.Bold)
+                NativeTextField(cover, { cover = it.take(2048) }, "https://example.com/cover.jpg")
+                LText(tr(settings, "content"), size = 12, weight = FontWeight.Bold)
+                NativeTextField(content, { content = it }, tr(settings, "contentPlaceholder"), multiline = true, minLines = 8)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    LText(tr(settings, "publishedLabel"), weight = FontWeight.Bold)
+                    Switch(checked = published, onCheckedChange = { published = it })
+                }
+                error?.let { LText(it, color = MaterialTheme.colorScheme.error, size = 12) }
+                LPrimaryButton(if (saving) tr(settings, "saving") else if (editingId == null) tr(settings, "create") else tr(settings, "update"), {
+                    saving = true
+                    error = null
+                    vm.saveAdminPost(editingId, title, excerpt, content, cover, published) { message ->
+                        saving = false
+                        if (message == null) nav.popBackStack() else error = message
+                    }
+                }, enabled = !saving && title.isNotBlank() && content.isNotBlank())
+                LSecondaryButton(tr(settings, "cancel")) { nav.popBackStack() }
+            }
+        }
+    }
+}
+
+@Composable
+fun AdminReportsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav: NavController) {
+    var busyId by remember { mutableStateOf<Long?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) { vm.loadReportedPosts() }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp).let { it.copy(bottom = 36.dp) },
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item { ScreenHeader(tr(settings, "reportedPosts"), settings) }
+        item { BackPill(tr(settings, "back"), { nav.popBackStack() }) }
+        if (state.loadingReports && state.reportedPosts.isEmpty()) item { LoadingState(tr(settings, "loading")) }
+        if (state.reportedPosts.isEmpty() && !state.loadingReports) item { EmptyState(Icons.Default.CheckCircle, tr(settings, "noReports")) }
+        error?.let { message -> item { LText(message, color = MaterialTheme.colorScheme.error, size = 12) } }
+        items(state.reportedPosts, key = { it.reportId }) { report ->
+            LCard(modifier = Modifier.fillMaxWidth(), radius = 28.dp, padding = 17.dp) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Surface(shape = RoundedCornerShape(15.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(44.dp)) {
+                        Box(contentAlignment = Alignment.Center) {
+                            LText(report.authorName.take(1).uppercase().ifBlank { "?" }, color = MaterialTheme.colorScheme.primary, weight = FontWeight.Bold)
+                        }
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        LText(report.authorName, weight = FontWeight.Bold, maxLines = 1)
+                        LText(if (report.isAdminPost) "ADMIN" else "#${report.registrationNumber}", color = MaterialTheme.colorScheme.onSurfaceVariant, size = 10)
+                    }
+                    SmallTag(report.reportedAt.take(10))
+                }
+                LText(report.content, size = 15)
+                LCard(radius = 16.dp, padding = 12.dp, background = MaterialTheme.colorScheme.background) {
+                    LText(report.reportReason.ifBlank { tr(settings, "reported") }, size = 12)
+                    LText("${tr(settings, "reporter")}: ${report.reporterName}", size = 10, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LPrimaryButton(tr(settings, "approvePost"), {
+                        busyId = report.id
+                        vm.moderatePost(report.id, "approve") { message -> busyId = null; error = message }
+                    }, Modifier.weight(1f), enabled = busyId != report.id)
+                    LSecondaryButton(tr(settings, "removePost"), onClick = {
+                        busyId = report.id
+                        vm.moderatePost(report.id, "remove") { message -> busyId = null; error = message }
+                    }, modifier = Modifier.weight(1f))
+                }
+            }
+        }
     }
 }
 

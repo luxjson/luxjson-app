@@ -46,6 +46,7 @@ jobs:
         run: gradle --no-daemon testDebugUnitTest assembleDebug assembleRelease
 
       - name: Launch standalone APK in Android emulator
+        id: emulator
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 36
@@ -71,12 +72,33 @@ jobs:
             fi
 
       - name: Collect startup diagnostics
-        if: always()
+        if: always() && steps.emulator.outcome != 'skipped'
         run: |
           mkdir -p diagnostics
-          adb logcat -d -t 6000 > diagnostics/android-startup.log 2>&1 || true
-          adb shell dumpsys activity activities > diagnostics/activities.txt 2>&1 || true
-          adb shell pidof com.luxjson > diagnostics/app-pid.txt 2>&1 || true
+          if adb devices | grep -Eq '[[:space:]]device
+
+      - name: Upload Debug APK
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: luxjson-native-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: ignore
+
+      - name: Upload startup diagnostics
+        if: always() && steps.emulator.outcome != 'skipped'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: luxjson-native-startup-diagnostics
+          path: diagnostics/
+          if-no-files-found: ignore
+; then
+            timeout 20s adb logcat -d -t 6000 > diagnostics/android-startup.log 2>&1 || true
+            timeout 10s adb shell dumpsys activity activities > diagnostics/activities.txt 2>&1 || true
+            timeout 10s adb shell pidof com.luxjson > diagnostics/app-pid.txt 2>&1 || true
+          else
+            echo 'No emulator/device was connected for startup diagnostics.' > diagnostics/android-startup.log
+          fi
 
       - name: Upload Debug APK
         if: always()

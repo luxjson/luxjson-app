@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.luxjson.data.AppRepository
 import com.luxjson.data.AppSettings
+import com.luxjson.data.AdminStats
+import com.luxjson.data.ReportedPost
 import com.luxjson.data.AppUiState
 import com.luxjson.data.AuthSession
 import com.luxjson.data.BlogPost
@@ -176,6 +178,7 @@ class AppViewModel(
         viewModelScope.launch {
             try {
                 repository.deleteCommunityPost(id)
+                _state.value = _state.value.copy(userPosts = _state.value.userPosts.filterNot { it.id == id })
                 refreshCommunity()
                 onResult(null)
             } catch (error: Exception) {
@@ -197,6 +200,140 @@ class AppViewModel(
         if (_state.value.projects.isNotEmpty()) refreshProjects()
     }
     fun resetAppearance() = viewModelScope.launch { settingsRepository.resetAppearance() }
+
+
+    fun loadAdminDashboard() {
+        viewModelScope.launch {
+            _state.value = _state.value.copy(loadingAdmin = true, lastError = null)
+            try {
+                val stats = repository.adminStats()
+                val posts = repository.adminPosts()
+                val reports = repository.reportedPosts()
+                _state.value = _state.value.copy(
+                    adminStats = stats,
+                    adminPosts = posts,
+                    reportedPosts = reports,
+                    loadingAdmin = false,
+                    loadingReports = false
+                )
+            } catch (error: Exception) {
+                _state.value = _state.value.copy(loadingAdmin = false, lastError = error.message)
+            }
+        }
+    }
+
+    fun loadAdminPost(id: Long, onResult: (com.luxjson.data.BlogPost?, String?) -> Unit) {
+        viewModelScope.launch {
+            try {
+                onResult(repository.adminPost(id), null)
+            } catch (error: Exception) {
+                onResult(null, error.message ?: "Could not load this post.")
+            }
+        }
+    }
+
+    fun loadAdminPosts() {
+        viewModelScope.launch {
+            _state.value = _state.value.copy(loadingAdmin = true, lastError = null)
+            try {
+                val posts = repository.adminPosts()
+                _state.value = _state.value.copy(adminPosts = posts, loadingAdmin = false)
+            } catch (error: Exception) {
+                _state.value = _state.value.copy(loadingAdmin = false, lastError = error.message)
+            }
+        }
+    }
+
+    fun saveAdminPost(
+        id: Long?,
+        title: String,
+        excerpt: String,
+        content: String,
+        cover: String,
+        published: Boolean,
+        onResult: (String?) -> Unit
+    ) {
+        viewModelScope.launch {
+            try {
+                repository.saveAdminPost(id, title, excerpt, content, cover, published)
+                loadAdminPosts()
+                onResult(null)
+            } catch (error: Exception) {
+                onResult(error.message ?: "Could not save this post.")
+            }
+        }
+    }
+
+    fun deleteAdminPost(id: Long, onResult: (String?) -> Unit = {}) {
+        viewModelScope.launch {
+            try {
+                repository.deleteAdminPost(id)
+                _state.value = _state.value.copy(adminPosts = _state.value.adminPosts.filterNot { it.id == id })
+                onResult(null)
+            } catch (error: Exception) {
+                onResult(error.message)
+            }
+        }
+    }
+
+    fun loadReportedPosts() {
+        viewModelScope.launch {
+            _state.value = _state.value.copy(loadingReports = true, lastError = null)
+            try {
+                val reports = repository.reportedPosts()
+                _state.value = _state.value.copy(reportedPosts = reports, loadingReports = false)
+            } catch (error: Exception) {
+                _state.value = _state.value.copy(loadingReports = false, lastError = error.message)
+            }
+        }
+    }
+
+    fun moderatePost(id: Long, action: String, onResult: (String?) -> Unit = {}) {
+        viewModelScope.launch {
+            try {
+                repository.moderatePost(id, action)
+                _state.value = _state.value.copy(
+                    reportedPosts = _state.value.reportedPosts.filterNot { it.id == id }
+                )
+                onResult(null)
+            } catch (error: Exception) {
+                onResult(error.message)
+            }
+        }
+    }
+
+    fun loadUserPosts(userId: Long) {
+        viewModelScope.launch {
+            try {
+                val posts = repository.fetchUserPosts(userId)
+                _state.value = _state.value.copy(userPosts = posts)
+            } catch (error: Exception) {
+                _state.value = _state.value.copy(lastError = error.message)
+            }
+        }
+    }
+
+    fun updateProfile(name: String, username: String, avatarUrl: String, onResult: (String?) -> Unit) {
+        viewModelScope.launch {
+            try {
+                val response = repository.updateProfile(name, username, avatarUrl)
+                val user = response.optJSONObject("user") ?: response.optJSONObject("data") ?: response
+                val current = _state.value.session
+                if (current != null) {
+                    _state.value = _state.value.copy(
+                        session = current.copy(
+                            name = user.optString("name", name),
+                            username = user.optString("username", username),
+                            avatarUrl = user.optString("avatar_url", avatarUrl)
+                        )
+                    )
+                }
+                onResult(null)
+            } catch (error: Exception) {
+                onResult(error.message)
+            }
+        }
+    }
 
     class Factory(
         private val repository: AppRepository,
