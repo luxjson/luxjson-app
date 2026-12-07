@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Platform } from 'react-native';
-import { Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Constants from 'expo-constants';
 import { MaterialIcons } from '@react-native-vector-icons/material-icons/static';
 import { useTheme } from '../context/ThemeContext';
