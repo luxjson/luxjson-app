@@ -56,7 +56,24 @@ export default function SettingsSection() {
   const { isAuthenticated, logout, admin, currentUser, userRole, isUserAuthenticated, logoutUser } = useAuth();
   const router = useRouter();
   const [github, setGithub] = useState("luxjson");
+  const [connectionsReady, setConnectionsReady] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    getGithubConnection()
+      .then((username) => {
+        if (active) setGithub(username);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setConnectionsReady(true);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!sections.includes(id)) router.replace("/(tabs)/settings");
@@ -75,6 +92,7 @@ export default function SettingsSection() {
   );
 
   const saveConnections = async () => {
+    if (!connectionsReady || saving) return;
     setSaving(true);
     try {
       await saveGithubConnection(github);
@@ -139,6 +157,7 @@ export default function SettingsSection() {
             github={github}
             setGithub={setGithub}
             saving={saving}
+            ready={connectionsReady}
             save={saveConnections}
           />
         ) : null}
@@ -211,10 +230,11 @@ function Row({ icon, title, desc, right, theme }) {
     </View>
   );
 }
-function Button({ children, theme, primary = false, onPress, icon }) {
+function Button({ children, theme, primary = false, onPress, icon, disabled = false }) {
   return (
     <Pressable
       onPress={onPress}
+      disabled={disabled}
       style={[
         styles.button,
         { backgroundColor: primary ? theme.primary : theme.surfaceVariant },
@@ -370,7 +390,7 @@ function Language({ t, language, setLanguage, theme }) {
     </Card>
   );
 }
-function Field({ icon, value, onChangeText, placeholder, theme, secure }) {
+function Field({ icon, value, onChangeText, placeholder, theme, secure, disabled = false }) {
   return (
     <View
       style={[
@@ -385,6 +405,7 @@ function Field({ icon, value, onChangeText, placeholder, theme, secure }) {
         placeholder={placeholder}
         placeholderTextColor={theme.onSurfaceVariant}
         secureTextEntry={secure}
+        editable={!disabled}
         autoCapitalize="none"
         style={[styles.input, { color: theme.onSurface }]}
       />
@@ -397,6 +418,7 @@ function Connections({
   github,
   setGithub,
   saving,
+  ready,
   save,
 }) {
   return (
@@ -417,8 +439,10 @@ function Connections({
         onChangeText={setGithub}
         placeholder={t.githubUsername}
         theme={theme}
+        disabled={!ready}
       />
       <Pressable
+        disabled={!ready}
         onPress={() =>
           openExternal(`https://github.com/${github || "luxjson"}`)
         }
@@ -427,7 +451,7 @@ function Connections({
         <MaterialIcons name="open-in-new" size={19} color={theme.primary} />
         <AppText style={styles.flex}>github.com/{github || "luxjson"}</AppText>
       </Pressable>
-      <Button theme={theme} primary icon="save" onPress={save}>
+      <Button theme={theme} primary icon="save" onPress={save} disabled={!ready || saving}>
         {saving ? t.saving : t.save}
       </Button>
     </Card>
