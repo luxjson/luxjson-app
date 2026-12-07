@@ -50,9 +50,37 @@ export default function Insomnia() {
   }, []);
 
   useEffect(() => {
-    health();
-    return () => controllerRef.current?.abort();
-  }, [health]);
+    const controller = new AbortController();
+    controllerRef.current = controller;
+    const started = Date.now();
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, 8000);
+
+    fetch(`${API_URL}/health`, { signal: controller.signal })
+      .then((response) => {
+        if (controller.signal.aborted) return;
+        setLatency(Date.now() - started);
+        setStatus(response.ok ? 'online' : 'error');
+      })
+      .catch((error) => {
+        if (error?.name === 'AbortError' && !timedOut) return;
+        setLatency(null);
+        setStatus('error');
+      })
+      .finally(() => {
+        clearTimeout(timer);
+        if (controllerRef.current === controller) controllerRef.current = null;
+      });
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+      if (controllerRef.current === controller) controllerRef.current = null;
+    };
+  }, []);
   return <Screen><ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
     <AppHeader title={t.insomnia} />
     <BackButton fallback="/(tabs)/projects"/>
