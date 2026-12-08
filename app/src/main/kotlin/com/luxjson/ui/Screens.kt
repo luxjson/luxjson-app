@@ -662,7 +662,7 @@ fun CommunityScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, 
                         if (message == null) {
                             deleteTarget = null
                             statusTitle = tr(settings, "deletePost")
-                            status = tr(settings, "deleted")
+                            status = tr(settings, "deleteSuccess")
                         } else deleteError = message
                     }
                 }) { LText(if (deleteBusy) tr(settings, "deleting") else tr(settings, "delete"), color = MaterialTheme.colorScheme.error) }
