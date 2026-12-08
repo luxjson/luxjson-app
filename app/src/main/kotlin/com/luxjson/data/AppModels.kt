@@ -17,7 +17,8 @@ data class AuthSession(
     val id: Long? = null,
     val name: String = "",
     val username: String = "",
-    val avatarUrl: String = ""
+    val avatarUrl: String = "",
+    val registrationNumber: String = ""
 )
 
 data class GithubProfile(

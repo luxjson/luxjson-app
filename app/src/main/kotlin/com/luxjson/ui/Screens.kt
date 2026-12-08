@@ -862,6 +862,9 @@ fun SettingsDetailScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSt
                     var avatar by rememberSaveable(session.id) { mutableStateOf(session.avatarUrl) }
                     var saving by rememberSaveable(session.id) { mutableStateOf(false) }
                     var saveError by rememberSaveable(session.id) { mutableStateOf<String?>(null) }
+                    var saveStatus by rememberSaveable(session.id) { mutableStateOf<String?>(null) }
+                    var deleteTarget by rememberSaveable(session.id) { mutableStateOf<Long?>(null) }
+                    var deleteBusy by rememberSaveable(session.id) { mutableStateOf(false) }
                     LaunchedEffect(session.id, session.role) {
                         if (session.role == "user") session.id?.let(vm::loadUserPosts)
                     }
@@ -879,7 +882,7 @@ fun SettingsDetailScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSt
                             }
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 LText(name.ifBlank { username }, size = 22)
-                                LText("@$username · ${session.role}", color = MaterialTheme.colorScheme.onSurfaceVariant, size = 11)
+                                LText(if (session.role == "user") "@$username · #${session.registrationNumber}" else "@$username · admin", color = MaterialTheme.colorScheme.onSurfaceVariant, size = 11)
                             }
                         }
                         if (session.role == "user") {
@@ -890,12 +893,15 @@ fun SettingsDetailScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSt
                             LText(tr(settings, "avatarUrl"), size = 12, weight = FontWeight.Bold)
                             NativeTextField(avatar, { avatar = it.take(2048) }, tr(settings, "avatarUrl"))
                             saveError?.let { LText(it, color = MaterialTheme.colorScheme.error, size = 12) }
+                            saveStatus?.let { LText(it, color = MaterialTheme.colorScheme.primary, size = 12) }
                             LPrimaryButton(if (saving) tr(settings, "saving") else tr(settings, "saveChanges"), {
                                 saving = true
                                 saveError = null
+                                saveStatus = null
                                 vm.updateProfile(name, username, avatar) { message ->
                                     saving = false
                                     saveError = message
+                                    saveStatus = if (message == null) tr(settings, "saved") else null
                                 }
                             }, enabled = !saving && name.isNotBlank() && username.isNotBlank())
                         } else {
@@ -921,25 +927,73 @@ fun SettingsDetailScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSt
                                             LText(post.content, maxLines = 3)
                                             LText(post.createdAt.take(10), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 10)
                                         }
-                                        TextButton(onClick = {
-                                            vm.deleteCommunityPost(post.id) { message -> saveError = message }
-                                        }) {
-                                            LText(tr(settings, "delete"), color = MaterialTheme.colorScheme.error, size = 12)
+                                        TextButton(onClick = { deleteTarget = post.id }, enabled = !deleteBusy) {
+                                            LText(tr(settings, "deletePost"), color = MaterialTheme.colorScheme.error, size = 12)
                                         }
                                     }
                                     HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
                                 }
                             }
                         }
+                        if (deleteTarget != null) {
+                            AlertDialog(
+                                onDismissRequest = { if (!deleteBusy) deleteTarget = null },
+                                title = { LText(tr(settings, "deletePost")) },
+                                text = { LText(tr(settings, "deleteConfirm"), color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                                confirmButton = {
+                                    TextButton(enabled = !deleteBusy, onClick = {
+                                        val target = deleteTarget ?: return@TextButton
+                                        deleteBusy = true
+                                        vm.deleteCommunityPost(target) { message ->
+                                            deleteBusy = false
+                                            deleteTarget = null
+                                            saveError = message
+                                            saveStatus = if (message == null) tr(settings, "saved") else null
+                                        }
+                                    }) { LText(tr(settings, "deletePost"), color = MaterialTheme.colorScheme.error) }
+                                },
+                                dismissButton = {
+                                    TextButton(enabled = !deleteBusy, onClick = { deleteTarget = null }) { LText(tr(settings, "cancel")) }
+                                },
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                shape = RoundedCornerShape(28.dp)
+                            )
+                        }
                     }
                 }
             }
             "support" -> item {
                 val openExternal = rememberOpenExternal()
+                val context = LocalContext.current
+                var pixCopied by rememberSaveable { mutableStateOf(false) }
                 LCard(radius = 28.dp, padding = 19.dp) {
                     SectionTitle(tr(settings, "supportTitle"), tr(settings, "supportDesc"), size = 23)
+                    if (com.luxjson.BuildConfig.SUPPORT_PIX_KEY.isNotBlank()) {
+                        LPrimaryButton(tr(settings, "supportPix"), {
+                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            clipboard.setPrimaryClip(ClipData.newPlainText("PIX", com.luxjson.BuildConfig.SUPPORT_PIX_KEY))
+                            pixCopied = true
+                        })
+                    }
                     LPrimaryButton(tr(settings, "supportItch"), { openExternal("https://deadsml.itch.io/") })
                     LSecondaryButton(tr(settings, "supportGithub")) { openExternal("https://github.com/luxjson") }
+                }
+                if (pixCopied) {
+                    AlertDialog(
+                        onDismissRequest = { pixCopied = false },
+                        title = { LText(tr(settings, "pixCopied"), size = 23) },
+                        text = {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                LText(tr(settings, "pixOnlyBrazil"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 13)
+                                LText(com.luxjson.BuildConfig.SUPPORT_PIX_KEY, size = 13, weight = FontWeight.Bold)
+                            }
+                        },
+                        confirmButton = {
+                            TextButton(onClick = { pixCopied = false }) { LText("OK", color = MaterialTheme.colorScheme.primary) }
+                        },
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        shape = RoundedCornerShape(28.dp)
+                    )
                 }
             }
             "links" -> item {
@@ -950,6 +1004,7 @@ fun SettingsDetailScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSt
                     ExternalRow(tr(settings, "apiSite"), "https://api.luxjson.is-a.dev", openExternal)
                     ExternalRow(tr(settings, "docs"), "https://api.luxjson.is-a.dev/docs", openExternal)
                     ExternalRow(tr(settings, "github"), "https://github.com/luxjson", openExternal)
+                    ExternalRow("itch.io", "https://deadsml.itch.io", openExternal)
                 }
             }
             "debug" -> item {

@@ -44,7 +44,8 @@ class AppRepository(context: Context) {
             id = user.optLong("id").takeIf { it > 0 },
             name = user.optString("name"),
             username = user.optString("username", username.trim()),
-            avatarUrl = user.optString("avatar_url")
+            avatarUrl = user.optString("avatar_url"),
+            registrationNumber = user.optString("registration_number")
         )
     }
 
@@ -156,7 +157,8 @@ class AppRepository(context: Context) {
                 id = profile.optLong("id").takeIf { it > 0 },
                 name = profile.optString("name"),
                 username = profile.optString("username"),
-                avatarUrl = profile.optString("avatar_url")
+                avatarUrl = profile.optString("avatar_url"),
+                registrationNumber = profile.optString("registration_number")
             )
         } catch (_: Exception) {
             sessions.clear()

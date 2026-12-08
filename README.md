@@ -50,6 +50,7 @@ The native contact sheet uses the same EmailJS endpoint and template parameter n
 EMAILJS_SERVICE_ID=your_service_id
 EMAILJS_TEMPLATE_ID=your_template_id
 EMAILJS_PUBLIC_KEY=your_public_key
+PIX_KEY=your_optional_pix_key
 ```
 
-Gradle also accepts `EXPO_PUBLIC_EMAILJS_SERVICE_ID`, `EXPO_PUBLIC_EMAILJS_TEMPLATE_ID`, and `EXPO_PUBLIC_EMAILJS_PUBLIC_KEY` as environment variables. The values are compiled into Android `BuildConfig`; do not commit `local.properties` or real configuration values. When they are absent, the form displays a configuration error instead of pretending the message was sent.
+Gradle also accepts `EXPO_PUBLIC_EMAILJS_SERVICE_ID`, `EXPO_PUBLIC_EMAILJS_TEMPLATE_ID`, and `EXPO_PUBLIC_EMAILJS_PUBLIC_KEY` as environment variables. The EmailJS values are compiled into Android `BuildConfig`; `PIX_KEY` is optional and enables the PIX copy action in Support. Do not commit `local.properties` or real configuration values. When EmailJS values are absent, the form displays a configuration error instead of pretending the message was sent.
