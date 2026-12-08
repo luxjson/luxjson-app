@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -22,6 +23,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -34,6 +37,7 @@ import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Favorite
@@ -60,6 +64,9 @@ import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -111,6 +118,7 @@ private fun tr(settings: AppSettings, key: String) = Texts.get(settings.language
 private fun ScreenHeader(
     title: String,
     settings: AppSettings,
+    vm: AppViewModel,
     showActions: Boolean = true
 ) {
     var infoVisible by rememberSaveable { mutableStateOf(false) }
@@ -133,7 +141,7 @@ private fun ScreenHeader(
             onClose = { infoVisible = false }
         )
     }
-    if (contactVisible) ContactDialog(settings = settings, onClose = { contactVisible = false })
+    if (contactVisible) ContactDialog(vm = vm, settings = settings, onClose = { contactVisible = false })
 }
 
 @Composable
@@ -299,7 +307,7 @@ fun HomeScreen(
             onClose = { info = false }
         )
     }
-    if (contact) ContactDialog(settings = settings, onClose = { contact = false })
+    if (contact) ContactDialog(vm = vm, settings = settings, onClose = { contact = false })
 }
 
 @Composable
@@ -337,7 +345,7 @@ fun ProjectsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 115.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        item { ScreenHeader(tr(settings, "projects"), settings) }
+        item { ScreenHeader(tr(settings, "projects"), settings, vm) }
         item {
             SectionTitle(
                 tr(settings, "projects"),
@@ -430,7 +438,7 @@ fun BlogScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav: 
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 115.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        item { ScreenHeader(tr(settings, "blog"), settings) }
+        item { ScreenHeader(tr(settings, "blog"), settings, vm) }
         item { SectionTitle(tr(settings, "blogNews"), tr(settings, "blogDesc")) }
         if (state.loadingBlog) item { LoadingState(tr(settings, "loadingPosts")) }
         if (!state.loadingBlog && state.blogPosts.isEmpty()) {
@@ -491,7 +499,7 @@ fun BlogDetailScreen(vm: AppViewModel, settings: AppSettings, slug: String, nav:
             contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 36.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            item { ScreenHeader(tr(settings, "blog"), settings) }
+            item { ScreenHeader(tr(settings, "blog"), settings, vm) }
             item { BackPill(tr(settings, "backBlog"), { nav.popBackStack() }) }
             item {
                 LCard(radius = 30.dp, padding = 22.dp) {
@@ -540,12 +548,13 @@ fun CommunityScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, 
     var reportBusy by rememberSaveable { mutableStateOf(false) }
     var reportError by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) { vm.refreshCommunity() }
+    Box(modifier = Modifier.fillMaxSize()) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item { ScreenHeader(tr(settings, "community"), settings) }
+        item { ScreenHeader(tr(settings, "community"), settings, vm) }
         if (state.session == null) {
             item {
                 Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.fillMaxWidth()) {
@@ -589,7 +598,7 @@ fun CommunityScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, 
     }
     if (state.session != null) {
         Surface(
-            modifier = Modifier.padding(end = 22.dp, bottom = 104.dp).size(58.dp).clip(CircleShape).clickable { composer = true },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 22.dp, bottom = 104.dp).size(58.dp).clip(CircleShape).clickable { composer = true },
             shape = CircleShape,
             color = MaterialTheme.colorScheme.primary,
             shadowElevation = 4.dp
@@ -598,6 +607,7 @@ fun CommunityScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, 
                 Icon(Icons.Default.Add, contentDescription = tr(settings, "publish"), tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(28.dp))
             }
         }
+    }
     }
     if (composer) {
         AlertDialog(
@@ -713,7 +723,7 @@ fun SettingsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 115.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        item { ScreenHeader(tr(settings, "settings"), settings) }
+        item { ScreenHeader(tr(settings, "settings"), settings, vm) }
         item {
             NativeTextField(query, { query = it }, tr(settings, "searchSettings"), leading = Icons.Default.Search)
         }
@@ -788,7 +798,7 @@ fun SettingsDetailScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSt
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 36.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        item { ScreenHeader(sectionTitle(settings, section), settings) }
+        item { ScreenHeader(sectionTitle(settings, section), settings, vm) }
         item { BackPill(tr(settings, "back"), { nav.popBackStack() }) }
         when (section) {
             "appearance" -> item {
@@ -1043,7 +1053,7 @@ fun LoginScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav:
         modifier = Modifier.fillMaxSize().padding(18.dp),
         verticalArrangement = Arrangement.Center
     ) {
-        ScreenHeader(tr(settings, "login"), settings)
+        ScreenHeader(tr(settings, "login"), settings, vm)
         LCard(radius = 32.dp, padding = 24.dp) {
             Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(62.dp)) {
                 Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(30.dp)) }
@@ -1077,7 +1087,7 @@ fun RegisterScreen(vm: AppViewModel, settings: AppSettings, nav: NavController) 
     var busy by rememberSaveable { mutableStateOf(false) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.Center) {
-        ScreenHeader(tr(settings, "registerTitle"), settings)
+        ScreenHeader(tr(settings, "registerTitle"), settings, vm)
         LCard(radius = 32.dp, padding = 24.dp) {
             Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(60.dp)) {
                 Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.PersonAdd, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(30.dp)) }
@@ -1157,14 +1167,14 @@ private fun ExternalRow(label: String, url: String, open: (String) -> Unit) {
 }
 
 @Composable
-fun InsomniaScreen(settings: AppSettings, nav: NavController) {
+fun InsomniaScreen(vm: AppViewModel, settings: AppSettings, nav: NavController) {
     val openExternal = rememberOpenExternal()
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 34.dp),
         verticalArrangement = Arrangement.spacedBy(15.dp)
     ) {
-        item { ScreenHeader(tr(settings, "insomnia"), settings) }
+        item { ScreenHeader(tr(settings, "insomnia"), settings, vm) }
         item { BackPill(tr(settings, "back"), { nav.popBackStack() }) }
         item {
             Surface(shape = RoundedCornerShape(30.dp), color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.fillMaxWidth().height(300.dp)) {
@@ -1204,7 +1214,7 @@ fun AdminScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav:
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 36.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        item { ScreenHeader(tr(settings, "adminLabel"), settings) }
+        item { ScreenHeader(tr(settings, "adminLabel"), settings, vm) }
         item { BackPill(tr(settings, "back"), { nav.popBackStack() }) }
         item { SectionTitle(tr(settings, "adminDashboard"), "${tr(settings, "hello")}, ${state.session?.username ?: "Admin"}.") }
         if (state.loadingAdmin) item { LoadingState(tr(settings, "loading")) }
@@ -1266,7 +1276,7 @@ fun AdminPostsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState,
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 36.dp),
         verticalArrangement = Arrangement.spacedBy(13.dp)
     ) {
-        item { ScreenHeader(tr(settings, "allPostsTitle"), settings) }
+        item { ScreenHeader(tr(settings, "allPostsTitle"), settings, vm) }
         item { BackPill(tr(settings, "back"), { nav.popBackStack() }) }
         item { LPrimaryButton(tr(settings, "addPost"), { nav.navigate("admin/post/new") }, trailing = true) }
         if (state.loadingAdmin && state.adminPosts.isEmpty()) item { LoadingState(tr(settings, "loadingPosts")) }
@@ -1346,7 +1356,7 @@ fun AdminPostFormScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSta
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 36.dp),
         verticalArrangement = Arrangement.spacedBy(13.dp)
     ) {
-        item { ScreenHeader(if (editingId == null) tr(settings, "createPost") else tr(settings, "editPost"), settings) }
+        item { ScreenHeader(if (editingId == null) tr(settings, "createPost") else tr(settings, "editPost"), settings, vm) }
         item { BackPill(tr(settings, "back"), { nav.popBackStack() }) }
         item {
             LCard(radius = 28.dp, padding = 20.dp) {
@@ -1388,7 +1398,7 @@ fun AdminReportsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiStat
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 36.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item { ScreenHeader(tr(settings, "reportedPosts"), settings) }
+        item { ScreenHeader(tr(settings, "reportedPosts"), settings, vm) }
         item { BackPill(tr(settings, "back"), { nav.popBackStack() }) }
         if (state.loadingReports && state.reportedPosts.isEmpty()) item { LoadingState(tr(settings, "loading")) }
         if (state.reportedPosts.isEmpty() && !state.loadingReports) item { EmptyState(Icons.Default.CheckCircle, tr(settings, "noReports")) }
@@ -1427,41 +1437,59 @@ fun AdminReportsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiStat
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ContactDialog(settings: AppSettings, onClose: () -> Unit) {
+private fun ContactDialog(vm: AppViewModel, settings: AppSettings, onClose: () -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
     var email by rememberSaveable { mutableStateOf("") }
     var subject by rememberSaveable { mutableStateOf("") }
     var message by rememberSaveable { mutableStateOf("") }
-    val context = LocalContext.current
-    AlertDialog(
-        onDismissRequest = onClose,
-        title = { LText(tr(settings, "contactTitle"), size = 25) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                NativeTextField(name, { name = it }, tr(settings, "name"))
-                NativeTextField(email, { email = it }, tr(settings, "email"))
-                NativeTextField(subject, { subject = it }, tr(settings, "subject"))
-                NativeTextField(message, { message = it }, tr(settings, "message"), multiline = true, minLines = 4)
-                LText(when (settings.language) { "pt" -> "Seu aplicativo de e-mail será aberto para revisar e enviar a mensagem."; "es" -> "Se abrirá tu aplicación de correo para revisar y enviar el mensaje."; "fr" -> "Votre application de messagerie s’ouvrira pour envoyer le message."; "de" -> "Ihre E-Mail-App wird geöffnet, damit Sie die Nachricht senden können."; "it" -> "Si aprirà l’app email per inviare il messaggio."; else -> "Your email app will open so you can review and send the message." }, size = 11, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                val intent = Intent(Intent.ACTION_SENDTO).apply {
-                    data = Uri.parse("mailto:")
-                    putExtra(Intent.EXTRA_SUBJECT, subject.ifBlank { "luxjson contact" })
-                    putExtra(Intent.EXTRA_TEXT, "Name: $name\nEmail: $email\n\n$message")
-                }
-                runCatching { context.startActivity(intent) }
-                onClose()
-            }, enabled = name.isNotBlank() && email.contains("@") && message.isNotBlank()) {
-                LText(tr(settings, "send"), color = MaterialTheme.colorScheme.primary)
-            }
-        },
-        dismissButton = { TextButton(onClick = onClose) { LText(tr(settings, "cancel")) } },
+    var status by rememberSaveable { mutableStateOf<String?>(null) }
+    var sending by rememberSaveable { mutableStateOf(false) }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = { if (!sending) onClose() },
+        sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(30.dp)
-    )
+        scrimColor = Color.Black.copy(alpha = 0.62f),
+        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+        dragHandle = null
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().fillMaxHeight(0.92f).padding(22.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                LText(tr(settings, "contactTitle"), size = 27, modifier = Modifier.weight(1f))
+                androidx.compose.material3.IconButton(onClick = { if (!sending) onClose() }, enabled = !sending) {
+                    Icon(Icons.Default.Close, contentDescription = tr(settings, "close"), tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(26.dp))
+                }
+            }
+            Column(modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                NativeTextField(name, { name = it.take(100) }, tr(settings, "name"))
+                NativeTextField(email, { email = it.take(254) }, tr(settings, "email"))
+                NativeTextField(subject, { subject = it.take(180) }, tr(settings, "subject"))
+                NativeTextField(message, { message = it.take(8000) }, tr(settings, "message"), multiline = true, minLines = 6)
+                status?.let { LText(it, color = if (it == tr(settings, "sent")) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error, size = 12) }
+                LPrimaryButton(
+                    if (sending) tr(settings, "sending") else tr(settings, "send"),
+                    onClick = {
+                        sending = true
+                        status = null
+                        vm.sendContactEmail(name, email, subject, message) { error ->
+                            sending = false
+                            if (error == null) {
+                                status = tr(settings, "sent")
+                                name = ""
+                                email = ""
+                                subject = ""
+                                message = ""
+                            } else status = error
+                        }
+                    },
+                    enabled = !sending && name.isNotBlank() && email.contains("@") && message.isNotBlank()
+                )
+            }
+        }
+    }
 }
-

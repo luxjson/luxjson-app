@@ -83,7 +83,8 @@ fun LuxTheme(settings: AppSettings, content: @Composable () -> Unit) {
             onTertiary = Color(0xFF44263D),
             background = DarkBackground,
             onBackground = DarkOnSurface,
-            surface = DarkCard,
+            surface = DarkSurface,
+            surfaceContainerLow = DarkCard,
             onSurface = DarkOnSurface,
             surfaceVariant = DarkSurfaceVariant,
             onSurfaceVariant = DarkOnVariant,
@@ -103,7 +104,8 @@ fun LuxTheme(settings: AppSettings, content: @Composable () -> Unit) {
             onTertiary = Color.White,
             background = LightBackground,
             onBackground = LightOnSurface,
-            surface = LightCard,
+            surface = LightSurface,
+            surfaceContainerLow = LightCard,
             onSurface = LightOnSurface,
             surfaceVariant = LightSurfaceVariant,
             onSurfaceVariant = LightOnVariant,
@@ -112,17 +114,9 @@ fun LuxTheme(settings: AppSettings, content: @Composable () -> Unit) {
         )
     }
     val accent = AccentColors[settings.accent] ?: LightPrimary
-    val brightAccent = if (dark) {
-        Color(
-            red = (accent.red * 0.72f + 0.28f).coerceIn(0f, 1f),
-            green = (accent.green * 0.72f + 0.28f).coerceIn(0f, 1f),
-            blue = (accent.blue * 0.72f + 0.28f).coerceIn(0f, 1f),
-            alpha = 1f
-        )
-    } else accent
     val scheme = if (!settings.materialYou && settings.accent != "blue") {
         base.copy(
-            primary = brightAccent,
+            primary = accent,
             primaryContainer = if (dark) accent.copy(alpha = 0.34f) else accent.copy(alpha = 0.12f)
         )
     } else base

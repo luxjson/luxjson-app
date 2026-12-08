@@ -3,6 +3,21 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val nativeLocalProperties = java.util.Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
+fun nativeBuildConfig(name: String): String {
+    val value = System.getenv("EXPO_PUBLIC_$name")
+        ?: System.getenv(name)
+        ?: providers.gradleProperty(name).orNull
+        ?: nativeLocalProperties.getProperty(name)
+        ?: ""
+    val escaped = value.replace("\\", "\\\\").replace("\"", "\\\"")
+    return "\"$escaped\""
+}
+
 android {
     namespace = "com.luxjson"
     compileSdk {
@@ -19,6 +34,10 @@ android {
         versionName = "1.0.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "API_BASE_URL", "\"https://api.luxjson.is-a.dev/api\"")
+        buildConfigField("String", "EMAILJS_SERVICE_ID", nativeBuildConfig("EMAILJS_SERVICE_ID"))
+        buildConfigField("String", "EMAILJS_TEMPLATE_ID", nativeBuildConfig("EMAILJS_TEMPLATE_ID"))
+        buildConfigField("String", "EMAILJS_PUBLIC_KEY", nativeBuildConfig("EMAILJS_PUBLIC_KEY"))
+        buildConfigField("String", "SUPPORT_PIX_KEY", nativeBuildConfig("PIX_KEY"))
     }
 
     buildFeatures {

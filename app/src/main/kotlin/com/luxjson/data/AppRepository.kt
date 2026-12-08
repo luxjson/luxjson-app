@@ -178,10 +178,52 @@ class AppRepository(context: Context) {
         TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started)
     }
 
-    suspend fun sendContactEmail(name: String, email: String, subject: String, message: String) {
-        // EmailJS is intentionally not guessed or embedded: the legacy .env may
-        // contain deployment-specific public configuration that is not in Git.
-        throw IOException("Contact email configuration is not available in this native build.")
+    suspend fun sendContactEmail(name: String, email: String, subject: String, message: String) = withContext(Dispatchers.IO) {
+        val serviceId = BuildConfig.EMAILJS_SERVICE_ID.trim()
+        val templateId = BuildConfig.EMAILJS_TEMPLATE_ID.trim()
+        val publicKey = BuildConfig.EMAILJS_PUBLIC_KEY.trim()
+        if (serviceId.isBlank() || templateId.isBlank() || publicKey.isBlank()) {
+            throw IOException("EmailJS não configurado: defina EXPO_PUBLIC_EMAILJS_SERVICE_ID, EXPO_PUBLIC_EMAILJS_TEMPLATE_ID e EXPO_PUBLIC_EMAILJS_PUBLIC_KEY no ambiente de build ou em local.properties.")
+        }
+
+        val cleanName = name.trim()
+        val cleanEmail = email.trim()
+        val cleanSubject = subject.trim()
+        val cleanMessage = message.trim()
+        require(cleanName.isNotBlank() && cleanEmail.contains("@") && cleanMessage.isNotBlank()) {
+            "Preencha nome, email e mensagem."
+        }
+
+        val templateParams = JSONObject()
+            .put("user_name", cleanName)
+            .put("user_email", cleanEmail)
+            .put("from_name", cleanName)
+            .put("from_email", cleanEmail)
+            .put("reply_to", cleanEmail)
+            .put("sender_name", cleanName)
+            .put("sender_email", cleanEmail)
+            .put("name", cleanName)
+            .put("email", cleanEmail)
+            .put("subject", cleanSubject)
+            .put("message", cleanMessage)
+
+        val payload = JSONObject()
+            .put("service_id", serviceId)
+            .put("template_id", templateId)
+            .put("user_id", publicKey)
+            .put("template_params", templateParams)
+
+        val request = Request.Builder()
+            .url("https://api.emailjs.com/api/v1.0/email/send")
+            .post(payload.toString().toRequestBody(jsonType))
+            .header("Accept", "application/json")
+            .build()
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) {
+                val reason = response.body?.string().orEmpty().take(500)
+                throw IOException(reason.ifBlank { "EmailJS request failed with HTTP ${response.code}." })
+            }
+        }
     }
 
     suspend fun fetchUserPosts(userId: Long): List<CommunityPost> = withContext(Dispatchers.IO) {

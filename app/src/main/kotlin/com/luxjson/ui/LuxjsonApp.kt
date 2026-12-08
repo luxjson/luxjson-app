@@ -158,7 +158,7 @@ fun LuxjsonApp(viewModel: AppViewModel, settings: AppSettings, uiState: com.luxj
             }
             composable("login") { LoginScreen(viewModel, settings, uiState, navController) }
             composable("register") { RegisterScreen(viewModel, settings, navController) }
-            composable("insomnia") { InsomniaScreen(settings, navController) }
+            composable("insomnia") { InsomniaScreen(viewModel, settings, navController) }
             composable("admin") { AdminScreen(viewModel, settings, uiState, navController) }
             composable("admin/posts") { AdminPostsScreen(viewModel, settings, uiState, navController) }
             composable("admin/reports") { AdminReportsScreen(viewModel, settings, uiState, navController) }

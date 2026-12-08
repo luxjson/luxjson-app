@@ -1,6 +1,7 @@
 package com.luxjson.viewmodel
 
 import androidx.lifecycle.ViewModel
+import java.net.URI
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.luxjson.data.AppRepository
@@ -220,6 +221,17 @@ class AppViewModel(
     fun resetAppearance() = viewModelScope.launch { settingsRepository.resetAppearance() }
 
 
+    fun sendContactEmail(name: String, email: String, subject: String, message: String, onResult: (String?) -> Unit) {
+        viewModelScope.launch {
+            try {
+                repository.sendContactEmail(name, email, subject, message)
+                onResult(null)
+            } catch (error: Exception) {
+                NativeDebugLog.record("ERROR", "contact", error.message ?: error.javaClass.simpleName)
+                onResult(error.message ?: "Could not send the contact message.")
+            }
+        }
+    }
     fun loadAdminDashboard() {
         viewModelScope.launch {
             _state.value = _state.value.copy(loadingAdmin = true, lastError = null)
@@ -341,8 +353,16 @@ class AppViewModel(
 
     fun updateProfile(name: String, username: String, avatarUrl: String, onResult: (String?) -> Unit) {
         viewModelScope.launch {
+            val cleanAvatar = avatarUrl.trim()
+            if (cleanAvatar.isNotEmpty()) {
+                val parsed = runCatching { URI(cleanAvatar) }.getOrNull()
+                if (parsed?.scheme != "https" || parsed.host.isNullOrBlank() || parsed.userInfo != null) {
+                    onResult("Avatar URL must be a valid HTTPS address.")
+                    return@launch
+                }
+            }
             try {
-                val response = repository.updateProfile(name, username, avatarUrl)
+                val response = repository.updateProfile(name, username, cleanAvatar)
                 val user = response.optJSONObject("user") ?: response.optJSONObject("data") ?: response
                 val current = _state.value.session
                 if (current != null) {
@@ -350,7 +370,7 @@ class AppViewModel(
                         session = current.copy(
                             name = user.optString("name", name),
                             username = user.optString("username", username),
-                            avatarUrl = user.optString("avatar_url", avatarUrl)
+                            avatarUrl = user.optString("avatar_url", cleanAvatar)
                         )
                     )
                 }
