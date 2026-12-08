@@ -198,6 +198,9 @@ fun LuxjsonApp(viewModel: AppViewModel, settings: AppSettings, uiState: com.luxj
             composable("admin") { AdminScreen(viewModel, settings, uiState, navController) }
             composable("admin/posts") { AdminPostsScreen(viewModel, settings, uiState, navController) }
             composable("admin/reports") { AdminReportsScreen(viewModel, settings, uiState, navController) }
+            composable("admin/post/{postId}") { entry ->
+                AdminPostFormScreen(viewModel, settings, uiState, entry.arguments?.getString("postId") ?: "new", navController)
+            }
         }
     }
     uiState.update?.let { update ->
