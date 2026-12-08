@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -26,6 +27,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MailOutline
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.Button
@@ -54,6 +56,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.luxjson.ui.theme.LuxFont
+import com.luxjson.data.AppUpdate
+import com.luxjson.data.AppSettings
 
 @Composable
 fun LText(
@@ -304,6 +308,70 @@ fun InfoDialog(
         }
     }
 }
+@Composable
+fun UpdateDialog(
+    update: AppUpdate,
+    settings: AppSettings,
+    onLater: () -> Unit,
+    onDownload: () -> Unit
+) {
+    Dialog(
+        onDismissRequest = onLater,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Box(
+            modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)).padding(24.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            LCard(
+                modifier = Modifier.fillMaxWidth().widthIn(max = 420.dp),
+                radius = 28.dp,
+                padding = 24.dp,
+                background = MaterialTheme.colorScheme.surface
+            ) {
+                Surface(
+                    modifier = Modifier.size(56.dp),
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.SystemUpdate, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(28.dp))
+                    }
+                }
+                LText(Texts.get(settings.language, "updateAvailable"), size = 22, weight = FontWeight.Bold)
+                LText(Texts.get(settings.language, "updateMessage"), size = 15, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                LCard(
+                    radius = 16.dp,
+                    padding = 14.dp,
+                    background = MaterialTheme.colorScheme.surfaceVariant,
+                    border = false
+                ) {
+                    LText(Texts.get(settings.language, "version").uppercase(), size = 11, weight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    LText(update.version, size = 18, weight = FontWeight.Bold)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(
+                        onClick = onLater,
+                        modifier = Modifier.weight(1f).height(48.dp),
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        Text(Texts.get(settings.language, "later"), fontFamily = LuxFont, color = MaterialTheme.colorScheme.primary)
+                    }
+                    Button(
+                        onClick = onDownload,
+                        modifier = Modifier.weight(1f).height(48.dp),
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        Icon(Icons.Default.ArrowOutward, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(7.dp))
+                        Text(Texts.get(settings.language, "download"), fontFamily = LuxFont)
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 fun rememberOpenExternal(): (String) -> Unit {
     val context = LocalContext.current

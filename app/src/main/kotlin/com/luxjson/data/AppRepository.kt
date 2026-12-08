@@ -174,6 +174,24 @@ class AppRepository(context: Context) {
         )
     }
 
+    suspend fun latestRelease(): JSONObject = withContext(Dispatchers.IO) {
+        val request = Request.Builder()
+            .url("https://api.github.com/repos/luxjson/luxjson-app/releases/latest")
+            .header("Accept", "application/vnd.github+json")
+            .header("X-GitHub-Api-Version", "2022-11-28")
+            .get()
+            .build()
+        val updateClient = client.newBuilder()
+            .connectTimeout(7, TimeUnit.SECONDS)
+            .readTimeout(7, TimeUnit.SECONDS)
+            .callTimeout(7, TimeUnit.SECONDS)
+            .build()
+        updateClient.newCall(request).execute().use { response ->
+            val raw = response.body?.string().orEmpty()
+            if (!response.isSuccessful) throw ApiFailure(response.code, "GitHub release check returned HTTP ${response.code}.")
+            JSONObject(raw)
+        }
+    }
     suspend fun health(): Long = withContext(Dispatchers.IO) {
         val started = System.nanoTime()
         apiRequest("/health", auth = false)

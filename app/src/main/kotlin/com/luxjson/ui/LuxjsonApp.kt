@@ -1,5 +1,13 @@
 package com.luxjson.ui
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.clickable
@@ -27,6 +35,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
@@ -50,6 +59,8 @@ private data class AppTab(
 @Composable
 fun LuxjsonApp(viewModel: AppViewModel, settings: AppSettings, uiState: com.luxjson.data.AppUiState) {
     val navController = rememberNavController()
+    val openExternal = rememberOpenExternal()
+    LaunchedEffect(viewModel) { viewModel.checkForUpdate() }
     val backStack by navController.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route.orEmpty()
     val mainRoutes = setOf("home", "projects", "community", "blog", "settings")
@@ -143,7 +154,32 @@ fun LuxjsonApp(viewModel: AppViewModel, settings: AppSettings, uiState: com.luxj
         NavHost(
             navController = navController,
             startDestination = "home",
-            modifier = Modifier.fillMaxSize().padding(insets)
+            modifier = Modifier.fillMaxSize().padding(insets),
+            enterTransition = {
+                if (settings.animations) {
+                    fadeIn(animationSpec = tween(260)) +
+                        slideInHorizontally(animationSpec = tween(220)) { it } +
+                        slideInVertically(animationSpec = tween(320)) { it / 60 }
+                } else EnterTransition.None
+            },
+            exitTransition = {
+                if (settings.animations) {
+                    fadeOut(animationSpec = tween(150)) +
+                        slideOutHorizontally(animationSpec = tween(220)) { -it / 12 }
+                } else ExitTransition.None
+            },
+            popEnterTransition = {
+                if (settings.animations) {
+                    fadeIn(animationSpec = tween(260)) +
+                        slideInHorizontally(animationSpec = tween(220)) { -it / 12 }
+                } else EnterTransition.None
+            },
+            popExitTransition = {
+                if (settings.animations) {
+                    fadeOut(animationSpec = tween(150)) +
+                        slideOutHorizontally(animationSpec = tween(220)) { it }
+                } else ExitTransition.None
+            }
         ) {
             composable("home") { HomeScreen(viewModel, settings, uiState, navController) }
             composable("projects") { ProjectsScreen(viewModel, settings, uiState, navController) }
@@ -163,5 +199,16 @@ fun LuxjsonApp(viewModel: AppViewModel, settings: AppSettings, uiState: com.luxj
             composable("admin/posts") { AdminPostsScreen(viewModel, settings, uiState, navController) }
             composable("admin/reports") { AdminReportsScreen(viewModel, settings, uiState, navController) }
         }
+    }
+    uiState.update?.let { update ->
+        UpdateDialog(
+            update = update,
+            settings = settings,
+            onLater = { viewModel.dismissUpdate() },
+            onDownload = {
+                viewModel.dismissUpdate()
+                openExternal("https://github.com/luxjson/luxjson-app/releases/latest")
+            }
+        )
     }
 }

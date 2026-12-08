@@ -1,6 +1,7 @@
 package com.luxjson.viewmodel
 
 import androidx.lifecycle.ViewModel
+import com.luxjson.BuildConfig
 import java.net.URI
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -10,6 +11,7 @@ import com.luxjson.data.AdminStats
 import com.luxjson.data.ReportedPost
 import com.luxjson.data.NativeDebugLog
 import com.luxjson.data.AppUiState
+import com.luxjson.data.AppUpdate
 import com.luxjson.data.AuthSession
 import com.luxjson.data.BlogPost
 import com.luxjson.data.SettingsRepository
@@ -110,6 +112,42 @@ class AppViewModel(
         }
     }
 
+    fun checkForUpdate() {
+        viewModelScope.launch {
+            try {
+                val release = repository.latestRelease()
+                if (release.optBoolean("draft") || release.optBoolean("prerelease")) return@launch
+                val tag = release.optString("tag_name").trim()
+                if (tag.isBlank() || !isNewerVersion(tag, BuildConfig.VERSION_NAME)) return@launch
+                _state.value = _state.value.copy(
+                    update = AppUpdate(
+                        version = tag.removePrefix("v").removePrefix("V"),
+                        name = release.optString("name").ifBlank { tag }
+                    )
+                )
+            } catch (error: Exception) {
+                NativeDebugLog.record("WARNING", "update-check", error.message ?: error.javaClass.simpleName)
+            }
+        }
+    }
+
+    fun dismissUpdate() {
+        _state.value = _state.value.copy(update = null)
+    }
+
+    private fun isNewerVersion(latest: String, current: String): Boolean {
+        fun parts(value: String): List<Int>? {
+            val match = Regex("^[vV]?(\\d+(?:\\.\\d+){0,2})").find(value.trim()) ?: return null
+            return (match.groupValues[1].split('.').mapNotNull(String::toIntOrNull) + listOf(0, 0)).take(3)
+        }
+        val candidate = parts(latest) ?: return false
+        val installed = parts(current) ?: return false
+        for (index in 0..2) {
+            if (candidate[index] > installed[index]) return true
+            if (candidate[index] < installed[index]) return false
+        }
+        return false
+    }
     fun refreshStatus() {
         viewModelScope.launch {
             try {

@@ -89,8 +89,14 @@ data class ReportedPost(
     val reporterName: String,
     val reportedAt: String
 )
+data class AppUpdate(
+    val version: String,
+    val name: String
+)
+
 data class AppUiState(
     val session: AuthSession? = null,
+    val update: AppUpdate? = null,
     val profile: GithubProfile? = null,
     val projects: List<Project> = emptyList(),
     val blogPosts: List<BlogPost> = emptyList(),
