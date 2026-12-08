@@ -59,33 +59,7 @@ jobs:
           emulator-boot-timeout: 900
           disable-animations: true
           script: |
-            set -euo pipefail
-            WORKSPACE_ROOT="$(pwd)"
-            echo "Smoke-test workspace: $WORKSPACE_ROOT"
-            echo "Runner GITHUB_WORKSPACE: ${GITHUB_WORKSPACE:-unset}"
-            APK="$(find "$WORKSPACE_ROOT" -type f -path '*/build/outputs/apk/debug/*.apk' -print -quit)"
-            if [[ -z "$APK" || ! -s "$APK" ]]; then
-              echo "Debug APK was not found under the emulator action working directory." >&2
-              find "$WORKSPACE_ROOT" -type f -name '*.apk' -print >&2 || true
-              exit 1
-            fi
-            echo "Installing APK: $APK"
-            ls -lh "$APK"
-            adb install -r "$APK"
-            adb logcat -c
-            adb shell am force-stop com.luxjson
-            adb shell monkey -p com.luxjson 1
-            sleep 20
-            mkdir -p diagnostics
-            adb exec-out screencap -p > diagnostics/luxjson-home.png
-            adb shell dumpsys activity activities > diagnostics/activities-after-launch.txt
-            PID="$(adb shell pidof com.luxjson | tr -d '\r')"
-            test -n "$PID"
-            adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" | grep -q "com.luxjson"
-            adb logcat -d -t 6000 > android-startup.log
-            if grep -E "FATAL EXCEPTION|Fatal signal|Process: com.luxjson" android-startup.log; then
-              exit 1
-            fi
+            bash -euo pipefail -c 'APK="$GITHUB_WORKSPACE/app/build/outputs/apk/debug/app-debug.apk"; test -s "$APK"; echo "Installing APK: $APK"; ls -lh "$APK"; adb install -r "$APK"; adb logcat -c; adb shell am force-stop com.luxjson; adb shell monkey -p com.luxjson 1; sleep 20; mkdir -p "$GITHUB_WORKSPACE/diagnostics"; adb exec-out screencap -p > "$GITHUB_WORKSPACE/diagnostics/luxjson-home.png"; adb shell dumpsys activity activities > "$GITHUB_WORKSPACE/diagnostics/activities-after-launch.txt"; PID="$(adb shell pidof com.luxjson | tr -d "\r")"; test -n "$PID"; adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" | grep -q "com.luxjson"; adb logcat -d -t 6000 > "$GITHUB_WORKSPACE/android-startup.log"; if grep -E "FATAL EXCEPTION|Fatal signal|Process: com.luxjson" "$GITHUB_WORKSPACE/android-startup.log"; then exit 1; fi'
 
       - name: Collect startup diagnostics
         timeout-minutes: 3
