@@ -1263,7 +1263,7 @@ fun AdminPostsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState,
     LaunchedEffect(Unit) { vm.loadAdminPosts() }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp).let { it.copy(bottom = 36.dp) },
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 36.dp),
         verticalArrangement = Arrangement.spacedBy(13.dp)
     ) {
         item { ScreenHeader(tr(settings, "allPostsTitle"), settings) }
@@ -1343,7 +1343,7 @@ fun AdminPostFormScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSta
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp).let { it.copy(bottom = 36.dp) },
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 36.dp),
         verticalArrangement = Arrangement.spacedBy(13.dp)
     ) {
         item { ScreenHeader(if (editingId == null) tr(settings, "createPost") else tr(settings, "editPost"), settings) }
@@ -1385,7 +1385,7 @@ fun AdminReportsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiStat
     LaunchedEffect(Unit) { vm.loadReportedPosts() }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp).let { it.copy(bottom = 36.dp) },
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 36.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item { ScreenHeader(tr(settings, "reportedPosts"), settings) }
