@@ -187,8 +187,8 @@ fun LPrimaryButton(
 @Composable
 fun LSecondaryButton(
     text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
 ) {
     OutlinedButton(
         onClick = onClick,
