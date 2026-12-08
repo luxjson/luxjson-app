@@ -42,7 +42,9 @@ class AppViewModel(
             }
         }
         viewModelScope.launch {
-            _state.value = _state.value.copy(session = repository.restoreSession())
+            val restoredSession = repository.restoreSession()
+            _state.value = _state.value.copy(session = restoredSession)
+            if (restoredSession != null) refreshCommunity()
             refreshStatus()
         }
     }
@@ -165,6 +167,7 @@ class AppViewModel(
             try {
                 val session = repository.login(username, password)
                 _state.value = _state.value.copy(session = session, lastError = null)
+                refreshCommunity()
                 onResult(session, null)
             } catch (error: Exception) {
                 NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)

@@ -2,7 +2,7 @@ package com.luxjson.data
 
 data class AppSettings(
     val themeMode: String = "system",
-    val language: String = "pt",
+    val language: String = "en",
     val materialYou: Boolean = false,
     val accent: String = "blue",
     val navigationStyle: String = "classic",

@@ -25,7 +25,7 @@ class SettingsRepository(private val context: Context) {
     val settings: Flow<AppSettings> = context.settingsDataStore.data.map { preferences ->
         AppSettings(
             themeMode = preferences[Keys.theme] ?: "system",
-            language = preferences[Keys.language] ?: "pt",
+            language = preferences[Keys.language] ?: "en",
             materialYou = preferences[Keys.materialYou] ?: false,
             accent = preferences[Keys.accent] ?: "blue",
             navigationStyle = preferences[Keys.navigation] ?: "classic",
@@ -76,9 +76,9 @@ class SettingsRepository(private val context: Context) {
     suspend fun resetAppearance() {
         context.settingsDataStore.edit {
             it[Keys.theme] = "system"
-            it[Keys.materialYou] = false
+            it[Keys.materialYou] = true
             it[Keys.accent] = "blue"
-            it[Keys.navigation] = "classic"
+            it[Keys.navigation] = "floating"
             it[Keys.density] = "comfortable"
             it[Keys.animations] = true
         }
