@@ -114,12 +114,14 @@ fun LuxTheme(settings: AppSettings, content: @Composable () -> Unit) {
         )
     }
     val accent = AccentColors[settings.accent] ?: LightPrimary
+    val cardSurface = if (dark) DarkCard else LightCard
+    val themedBase = base.copy(surfaceContainerLow = cardSurface)
     val scheme = if (!settings.materialYou && settings.accent != "blue") {
-        base.copy(
+        themedBase.copy(
             primary = accent,
-            primaryContainer = if (dark) accent.copy(alpha = 0.34f) else accent.copy(alpha = 0.12f)
+            primaryContainer = if (dark) accent.copy(alpha = 0.333f) else accent.copy(alpha = 0.094f)
         )
-    } else base
+    } else themedBase
     val typography = androidx.compose.material3.Typography(
         displayLarge = TextStyle(fontFamily = LuxFont, fontWeight = FontWeight.Normal, fontSize = 42.sp, lineHeight = 46.sp),
         displayMedium = TextStyle(fontFamily = LuxFont, fontWeight = FontWeight.Normal, fontSize = 38.sp, lineHeight = 42.sp),
