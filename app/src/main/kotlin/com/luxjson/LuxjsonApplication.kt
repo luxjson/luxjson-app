@@ -6,6 +6,6 @@ import com.luxjson.data.NativeDebugLog
 class LuxjsonApplication : Application() {
     override fun onCreate() {
         super.onCreate()
-        NativeDebugLog.install(this)
+        if (BuildConfig.DEBUG) NativeDebugLog.install(this)
     }
 }

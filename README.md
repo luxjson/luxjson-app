@@ -36,7 +36,7 @@ The native implementation reuses the existing brand font, app icon, six language
 
 ## Diagnostics
 
-Debug builds expose a Debug mode item in Settings. It displays package/build/network diagnostics. Native crashes before Compose starts are captured by Android system logs; they are not hidden behind an in-app splash timeout.
+Debug builds expose a Debug mode item in Settings. It displays recent package/build/network events, keeps a bounded redacted history in the app-private files directory, and can export or clear it. The uncaught-exception handler is installed before the first Activity and records fatal startup stack traces before handing control to Android's default crash handler. Release builds do not persist this diagnostic history; crashes are never swallowed or hidden behind a splash timeout.
 
 ## Migration notes
 

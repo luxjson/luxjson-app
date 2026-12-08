@@ -2,6 +2,7 @@ package com.luxjson.data
 
 import android.content.Context
 import android.os.Process
+import com.luxjson.BuildConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONObject
@@ -47,6 +48,7 @@ object NativeDebugLog {
     }
 
     fun record(level: String, source: String, message: String) {
+        if (!BuildConfig.DEBUG) return
         val event = NativeDebugEvent(
             timestamp = System.currentTimeMillis(),
             level = level.uppercase().take(10),
@@ -109,7 +111,9 @@ object NativeDebugLog {
 
     private fun redact(value: String): String = value
         .replace(Regex("(?i)Bearer\\s+[A-Za-z0-9._~+/-]+=*"), "Bearer [REDACTED]")
-        .replace(Regex("(?im)(authorization\\s*[:=]\\s*)[^\\r\\n]+"), "$1[REDACTED]")
+        .replace(Regex("(?im)(authorization\\s*[:=]\\s*)[^\\r\\n]+")) { match ->
+            "${match.groupValues[1]}[REDACTED]"
+        }
         .replace(
             Regex("(?i)(token|api[_-]?key|password|secret)(\\s*[:=]\\s*)[^\\s,;]+")
         ) { match ->
