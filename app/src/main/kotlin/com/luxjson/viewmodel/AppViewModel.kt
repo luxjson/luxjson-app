@@ -222,6 +222,9 @@ class AppViewModel(
         viewModelScope.launch {
             try {
                 repository.reportPost(id, reason)
+                _state.value = _state.value.copy(
+                    communityPosts = _state.value.communityPosts.filterNot { it.id == id }
+                )
                 onResult(null)
             } catch (error: Exception) {
                 NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
