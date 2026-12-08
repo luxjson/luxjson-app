@@ -547,6 +547,10 @@ fun CommunityScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, 
     var reportReason by rememberSaveable { mutableStateOf("") }
     var reportBusy by rememberSaveable { mutableStateOf(false) }
     var reportError by rememberSaveable { mutableStateOf<String?>(null) }
+    var deleteTarget by rememberSaveable { mutableStateOf<Long?>(null) }
+    var deleteBusy by rememberSaveable { mutableStateOf(false) }
+    var deleteError by rememberSaveable { mutableStateOf<String?>(null) }
+    var statusTitle by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(Unit) { vm.refreshCommunity() }
     Box(modifier = Modifier.fillMaxSize()) {
     LazyColumn(
@@ -582,8 +586,13 @@ fun CommunityScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, 
             CommunityTile(
                 post = post,
                 settings = settings,
-                onLike = { vm.likePost(post.id) },
-                canDelete = post.canDelete || state.session?.role == "admin" || post.authorId == state.session?.id,
+                onLike = {
+                    if (state.session == null) nav.navigate("login")
+                    else vm.likePost(post.id)
+                },
+                canDelete = post.canDelete ||
+                    state.session?.role == "admin" ||
+                    (post.authorId != null && post.authorId == state.session?.id),
                 onReport = {
                     if (state.session == null) nav.navigate("login")
                     else {
@@ -592,7 +601,10 @@ fun CommunityScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, 
                         reportError = null
                     }
                 },
-                onDelete = { vm.deleteCommunityPost(post.id) }
+                onDelete = {
+                    deleteTarget = post.id
+                    deleteError = null
+                }
             )
         }
     }
@@ -631,6 +643,37 @@ fun CommunityScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, 
             shape = RoundedCornerShape(30.dp)
         )
     }
+    if (deleteTarget != null) {
+        AlertDialog(
+            onDismissRequest = { if (!deleteBusy) deleteTarget = null },
+            title = { LText(tr(settings, "deletePost"), size = 23) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    LText(deleteError ?: tr(settings, "deleteConfirm"), color = if (deleteError != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = !deleteBusy, onClick = {
+                    val target = deleteTarget ?: return@TextButton
+                    deleteBusy = true
+                    deleteError = null
+                    vm.deleteCommunityPost(target) { message ->
+                        deleteBusy = false
+                        if (message == null) {
+                            deleteTarget = null
+                            statusTitle = tr(settings, "deletePost")
+                            status = tr(settings, "deleted")
+                        } else deleteError = message
+                    }
+                }) { LText(if (deleteBusy) tr(settings, "deleting") else tr(settings, "delete"), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(enabled = !deleteBusy, onClick = { deleteTarget = null }) { LText(tr(settings, "cancel")) }
+            },
+            containerColor = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(30.dp)
+        )
+    }
     if (reportTarget != null) {
         AlertDialog(
             onDismissRequest = { if (!reportBusy) reportTarget = null },
@@ -649,6 +692,7 @@ fun CommunityScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, 
                         reportBusy = false
                         if (message == null) {
                             reportTarget = null
+                            statusTitle = tr(settings, "reportPost")
                             status = tr(settings, "reported")
                         } else reportError = message
                     }
@@ -660,7 +704,7 @@ fun CommunityScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, 
         )
     }
     status?.takeIf { !composer && reportTarget == null }?.let {
-        AlertDialog(onDismissRequest = { status = null }, title = { LText(tr(settings, "reportPost")) }, text = { LText(it) }, confirmButton = { TextButton(onClick = { status = null }) { LText(tr(settings, "close")) } })
+        AlertDialog(onDismissRequest = { status = null }, title = { LText(statusTitle.ifBlank { tr(settings, "reportPost") }) }, text = { LText(it) }, confirmButton = { TextButton(onClick = { status = null }) { LText(tr(settings, "close")) } })
     }
 }
 
