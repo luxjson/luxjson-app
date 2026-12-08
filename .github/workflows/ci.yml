@@ -60,8 +60,17 @@ jobs:
           disable-animations: true
           script: |
             set -euo pipefail
-            APK="$GITHUB_WORKSPACE/app/build/outputs/apk/debug/app-debug.apk"
-            test -s "$APK"
+            WORKSPACE_ROOT="$(pwd)"
+            echo "Smoke-test workspace: $WORKSPACE_ROOT"
+            echo "Runner GITHUB_WORKSPACE: ${GITHUB_WORKSPACE:-unset}"
+            APK="$(find "$WORKSPACE_ROOT" -type f -path '*/build/outputs/apk/debug/*.apk' -print -quit)"
+            if [[ -z "$APK" || ! -s "$APK" ]]; then
+              echo "Debug APK was not found under the emulator action working directory." >&2
+              find "$WORKSPACE_ROOT" -type f -name '*.apk' -print >&2 || true
+              exit 1
+            fi
+            echo "Installing APK: $APK"
+            ls -lh "$APK"
             adb install -r "$APK"
             adb logcat -c
             adb shell am force-stop com.luxjson
