@@ -179,3 +179,16 @@ CONTINUATION UPDATE — 2026-12-09 (BLOCK 2 — NORMALIZER TEST COVERAGE REFINEM
 - Expanded BlogContentNormalizerTest HTML fixture to cover ordered lists and alternate inline aliases: b, em and i, in addition to strong, br, ul/li, blockquote and pre/code.
 - Test-only commit: 35d3f6759f5c590093bcb0f70bea41684b50f676.
 - Current Block 2 validation must run against the latest branch HEAD and include these added cases. No app implementation/UI changes were made in this follow-up.
+
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 3 — ADAPTIVE NAVIGATION BASE)
+- Commit 34e5cc496e955f220f2326e1f51714eab83935dd updates app/src/main/AndroidManifest.xml and app/src/main/kotlin/com/luxjson/ui/LuxjsonApp.kt.
+- Removed the portrait-only screen orientation and manual configuration-change handling so the Activity can resize/relayout normally across foldables, DeX and desktop windows. Explicitly enabled the supported predictive-back system integration.
+- Navigation Compose now uses a visible previous-screen scale/slide pop transition instead of fading the previous destination away. Primary tabs support left/right horizontal swipes while excluding the system gesture edge. Expanded windows use a Material 3 NavigationRail; compact windows retain bottom navigation. The floating variant has one capsule surface and no per-item background surfaces.
+- Kept the existing popup/dialog composition unchanged in this block.
+- Official references checked: Android 16 behavior changes (edge-to-edge, predictive back, large-screen resize), Android 17 setup/behavior changes and Compose predictive-back/navigation/adaptive navigation guides:
+  https://developer.android.com/about/versions/16/behavior-changes-16
+  https://developer.android.com/about/versions/17/behavior-changes-17
+  https://developer.android.com/develop/ui/compose/system/predictive-back-setup
+  https://developer.android.com/develop/adaptive-apps/guides/build-adaptive-navigation
+- Next: add instrumentation coverage for tab swipes; compile + emulator-test predictive back/adaptive navigation. Then continue the UI polish, real project/demo data and removal of the obsolete Connections and Insomnia features.

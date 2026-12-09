@@ -8,15 +8,27 @@ import androidx.compose.ui.test.printToLog
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 
 @RunWith(AndroidJUnit4::class)
 class NavigationSmokeTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun horizontalSwipesChangePrimaryTabs() {
+        composeRule.onNodeWithText("Quick access").assertIsDisplayed()
+        composeRule.onRoot().performTouchInput { swipeLeft() }
+        composeRule.onNodeWithText("Selected projects from GitHub.").assertIsDisplayed()
+        composeRule.onRoot().performTouchInput { swipeRight() }
+        composeRule.onNodeWithText("Quick access").assertIsDisplayed()
+    }
 
     @Test
     fun primaryTabsAndSettingsFlowsRender() {
@@ -53,8 +65,6 @@ class NavigationSmokeTest {
         composeRule.onNodeWithText("Back").performClick()
 
         composeRule.onNodeWithText("Connections").performScrollTo().performClick()
-        // The username is prefilled, so OutlinedTextField hides its placeholder.
-        // Assert the actual value rather than the placeholder text.
         composeRule.onNodeWithText("luxjson", substring = false).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Back").performClick()
 
