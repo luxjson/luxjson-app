@@ -173,3 +173,9 @@ CONTINUATION UPDATE — 2026-12-09 (BLOCK 2 — BLOG HTML NORMALIZATION IMPLEMEN
 - Code + test commit: 520f6365a478053045830a1c85306c95e813c60e.
 - Official Android docs consulted before implementation: Compose semantics/testing (https://developer.android.com/develop/ui/compose/testing/semantics and https://developer.android.com/develop/ui/compose/testing); TextField input documentation (https://developer.android.com/develop/ui/compose/text/user-input); Compose HTML conversion API AnnotatedString.fromHtml (https://developer.android.com/reference/kotlin/androidx/compose/ui/text/package-summary) and HtmlCompat.fromHtml (https://developer.android.com/reference/androidx/core/text/HtmlCompat); Compose span styling (https://developer.android.com/develop/ui/compose/text/style-text). The port intentionally preserves the repository's own React normalization output instead of switching to the Android HTML parser, which would change the native Markdown-like rendering contract.
 - Next: validate the current PR HEAD with unit tests, Debug/Release build and Android emulator smoke. Inspect exact CI reports; do not mark block 2 complete until tests pass. Keep PR open/draft and main untouched.
+
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 2 — NORMALIZER TEST COVERAGE REFINEMENT)
+- Expanded BlogContentNormalizerTest HTML fixture to cover ordered lists and alternate inline aliases: b, em and i, in addition to strong, br, ul/li, blockquote and pre/code.
+- Test-only commit: 35d3f6759f5c590093bcb0f70bea41684b50f676.
+- Current Block 2 validation must run against the latest branch HEAD and include these added cases. No app implementation/UI changes were made in this follow-up.
