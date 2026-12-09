@@ -1875,7 +1875,7 @@ fun AdminScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav:
                     ) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             LText(post.title, weight = FontWeight.Bold, maxLines = 1)
-                            LText(localizedDate(post.publishedAt, settings.language).ifBlank { post.slug }, color = MaterialTheme.colorScheme.onSurfaceVariant, size = 10)
+                            LText(localizedDate(post.createdAt, settings.language).ifBlank { post.slug }, color = MaterialTheme.colorScheme.onSurfaceVariant, size = 10)
                         }
                         SmallTag(if (post.published) tr(settings, "published") else tr(settings, "draft"))
                     }
@@ -1913,7 +1913,7 @@ fun AdminPostsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState,
                     SmallTag(if (post.published) tr(settings, "published") else tr(settings, "draft"))
                 }
                 if (post.excerpt.isNotBlank()) LText(post.excerpt, color = MaterialTheme.colorScheme.onSurfaceVariant, size = 12, maxLines = 2)
-                LText(post.publishedAt.take(10).ifBlank { post.slug }, color = MaterialTheme.colorScheme.onSurfaceVariant, size = 10)
+                LText(localizedDate(post.createdAt, settings.language).ifBlank { post.slug }, color = MaterialTheme.colorScheme.onSurfaceVariant, size = 10)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     LPrimaryButton(tr(settings, "edit"), { nav.navigate("admin/post/${post.id}") }, Modifier.weight(1f))
                     LSecondaryButton(tr(settings, "delete"), onClick = { deleteTarget = post.id }, modifier = Modifier.weight(1f))
@@ -1975,7 +1975,7 @@ fun AdminPostFormScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSta
     }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().imePadding(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 36.dp),
         verticalArrangement = Arrangement.spacedBy(13.dp)
     ) {
