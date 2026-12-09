@@ -729,25 +729,74 @@ fun BlogDetailScreen(vm: AppViewModel, settings: AppSettings, slug: String, nav:
 }
 
 @Composable
+@Composable
 private fun MarkdownText(content: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
         content.split(Regex("\\n{2,}")).forEach { block ->
             val text = block.trim()
             if (text.isNotEmpty()) {
-                val heading = text.startsWith("#")
-                LText(
-                    text.removePrefix("#### ").removePrefix("### ").removePrefix("## ").removePrefix("# ").removePrefix("> ").replace("**", ""),
-                    size = if (heading) 21 else 16,
-                    weight = if (heading) FontWeight.Bold else FontWeight.Normal,
-                    color = if (text.startsWith("> ")) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
-                )
+                val headingLevel = when {
+                    text.startsWith("### ") -> 3
+                    text.startsWith("## ") -> 2
+                    text.startsWith("# ") -> 1
+                    else -> 0
+                }
+                when {
+                    headingLevel > 0 -> {
+                        val heading = text.drop(headingLevel + 1)
+                        LText(
+                            heading,
+                            size = when (headingLevel) {
+                                1 -> 30
+                                2 -> 25
+                                else -> 21
+                            },
+                            weight = FontWeight.Bold,
+                            modifier = Modifier.padding(
+                                top = if (headingLevel == 3) 16.dp else 18.dp,
+                                bottom = when (headingLevel) {
+                                    1 -> 12.dp
+                                    2 -> 10.dp
+                                    else -> 8.dp
+                                }
+                            )
+                        )
+                    }
+                    text.startsWith("> ") -> {
+                        Row(
+                            modifier = Modifier.padding(vertical = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            Surface(
+                                modifier = Modifier.width(3.dp).heightIn(min = 25.dp),
+                                shape = RoundedCornerShape(2.dp),
+                                color = MaterialTheme.colorScheme.primary
+                            ) {}
+                            androidx.compose.material3.Text(
+                                text = text.removePrefix("> ").replace("**", "").replace("`", ""),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontFamily = com.luxjson.ui.theme.LuxFont,
+                                fontSize = 16.sp,
+                                lineHeight = 25.sp
+                            )
+                        }
+                    }
+                    else -> {
+                        androidx.compose.material3.Text(
+                            text = text.replace("**", "").replace("`", ""),
+                            modifier = Modifier.padding(bottom = 18.dp),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontFamily = com.luxjson.ui.theme.LuxFont,
+                            fontSize = 16.sp,
+                            lineHeight = 28.sp
+                        )
+                    }
+                }
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
 fun CommunityScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav: NavController) {
     var composer by rememberSaveable { mutableStateOf(false) }
     var content by rememberSaveable { mutableStateOf("") }
