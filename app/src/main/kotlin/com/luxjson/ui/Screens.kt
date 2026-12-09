@@ -1564,6 +1564,13 @@ fun LoginScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav:
     var password by rememberSaveable { mutableStateOf("") }
     var busy by rememberSaveable { mutableStateOf(false) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(state.session?.token, state.session?.role) {
+        val session = state.session ?: return@LaunchedEffect
+        nav.navigate(if (session.role == "admin") "admin" else "settings") {
+            popUpTo("home") { inclusive = false }
+            launchSingleTop = true
+        }
+    }
     Column(Modifier.fillMaxSize().imePadding()) {
         Spacer(Modifier.height(20.dp))
         ScreenHeader(tr(settings, "login"), settings, vm)
@@ -1586,8 +1593,7 @@ fun LoginScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav:
                         error = null
                         vm.login(username, password) { session, message ->
                             busy = false
-                            if (session != null) nav.navigate(if (session.role == "admin") "admin" else "settings") { popUpTo("home") }
-                            else error = message
+                            if (session == null) error = message
                         }
                     }, enabled = !busy && username.isNotBlank() && password.isNotEmpty())
                     TextButton(onClick = { nav.navigate("register") }) { LText("${tr(settings, "register")} →", color = MaterialTheme.colorScheme.primary, weight = FontWeight.Bold) }
