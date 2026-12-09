@@ -483,7 +483,7 @@ fun ProjectsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
 
 @Composable
 fun ProjectTile(project: Project, onClick: () -> Unit) {
-    LCard(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick), radius = 28.dp, padding = 0.dp) {
+    LCard(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick), radius = 28.dp, padding = 0.dp, contentSpacing = 0.dp) {
         Surface(
             modifier = Modifier.fillMaxWidth().height(132.dp),
             color = MaterialTheme.colorScheme.primaryContainer,
@@ -655,7 +655,7 @@ fun BlogScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav: 
 
 @Composable
 fun BlogTile(post: BlogPost, settings: AppSettings, onClick: () -> Unit) {
-    LCard(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick), radius = 28.dp, padding = 0.dp) {
+    LCard(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick), radius = 28.dp, padding = 0.dp, contentSpacing = 0.dp) {
         val coverImage = resolvedApiImage(post.coverUrl)
         if (coverImage != null) {
             AsyncImage(
