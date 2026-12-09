@@ -266,3 +266,15 @@ CONTINUATION UPDATE — 2026-12-09 (BLOCK 3 — VIEWMODEL SPLICE CORRECTED)
 - Restored AppViewModel.kt from the intact pre-updater source in commit e14ea23, added the ReleasePolicy import first, recalculated the splice boundaries, and replaced only the original checkForUpdate/isNewerVersion section with the new release/download methods.
 - Static validation confirms the original methods remain present: refreshCommunity, refreshStatus, login/register, community moderation, admin methods, contact email, updateProfile and ViewModel.Factory.
 - The corrected ViewModel is not yet compiled; next CI must confirm Debug/Release and UI test execution.
+
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 3 — DIRECTIONAL BACK TRANSITIONS + NAVIGATION TEST ASSERTIONS)
+- Latest pre-fix CI: run 48426389840 / HEAD 921b9333bbbe5c950fc083146ae1972018e25c9f. JVM tests and Debug/Release builds passed. Instrumented horizontal tab swipe test passed. Two other instrumentation tests failed only because they matched lower-case tab content descriptions exactly, while the Compose UI exposed localized labels with normal capitalization. Confirmed from the test XML; no app accessibility defect was indicated.
+- Implemented commit 39c0b8297234f7ed2a984d5c5d597609b72d4644:
+  - app/src/main/kotlin/com/luxjson/ui/LuxjsonApp.kt tracks the direction between primary tabs. Swiping/tapping toward the next tab slides in from the right; moving to the previous tab slides in from the left.
+  - NavHost popEnterTransition now fades and slides the previous destination in from the left while popExitTransition sends the current destination toward the right. This uses Navigation Compose's back-stack pop transitions, so it applies to Android native Back and supported predictive-back gestures. No custom BackHandler intercepts the gesture.
+  - Reduced-motion setting remains respected; transitions are disabled when settings.animations is false.
+  - app/src/androidTest/kotlin/com/luxjson/NavigationSmokeTest.kt uses ignoreCase=true for tab content descriptions. This fixes only brittle test assertions; app labels/accessibility strings were not changed.
+  - Popup/dialog implementation and styling were not touched. Existing custom Community Dialog, AlertDialogs and project ModalBottomSheet remain unchanged.
+- New CI run 48430635795 / run #368 was automatically triggered for the new PR head 39c0b8297234f7ed2a984d5c5d597609b72d4644. At the time of this note it was IN PROGRESS. Do not mark these navigation changes validated until unit tests, Debug/Release, instrumentation (including native back + horizontal swipes) and standalone APK installation/startup are green.
+- PR #3 remains OPEN/DRAFT, not merged; main remains untouched.
