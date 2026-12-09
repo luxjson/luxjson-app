@@ -1730,7 +1730,7 @@ fun InsomniaScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
                             Icon(Icons.Default.Terminal, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(31.dp))
                         }
                     }
-                    Spacer(Modifier.height(20.dp))
+                    Spacer(Modifier.weight(1f))
                     LText(tr(settings, "project").uppercase(appLocale(settings.language)), size = 11, color = MaterialTheme.colorScheme.primaryContainer, weight = FontWeight.Bold)
                     LText(tr(settings, "insomnia"), size = 46, color = MaterialTheme.colorScheme.surface)
                     LText(tr(settings, "insomniaSlogan"), size = 14, color = MaterialTheme.colorScheme.surfaceVariant)
