@@ -120,6 +120,8 @@ class TextsTest {
         "noPublished",
         "noReports",
         "noResults",
+        "notFound",
+        "goHome",
         "openInsomnia",
         "openPanel",
         "openProject",
