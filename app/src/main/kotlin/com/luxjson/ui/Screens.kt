@@ -734,7 +734,6 @@ fun BlogDetailScreen(vm: AppViewModel, settings: AppSettings, slug: String, nav:
 }
 
 @Composable
-@Composable
 private fun MarkdownText(content: String) {
     Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
         content.split(Regex("\\n{2,}")).forEach { block ->
@@ -802,6 +801,8 @@ private fun MarkdownText(content: String) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
 fun CommunityScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav: NavController) {
     var composer by rememberSaveable { mutableStateOf(false) }
     var content by rememberSaveable { mutableStateOf("") }
