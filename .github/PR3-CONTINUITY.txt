@@ -121,3 +121,12 @@ CONTINUATION UPDATE — 2026-12-09 (CI FAILURE IS NOW DIAGNOSED)
 - Official Compose guidance consulted: clickable components normally merge descendants; UI tests use the merged semantics tree by default; Android docs recommend printToLog() to inspect merged and unmerged trees. References: https://developer.android.com/develop/ui/compose/accessibility/semantics and https://developer.android.com/develop/ui/compose/testing/semantics.
 - Next: inspect latest run after the two diagnostic commits, download its reports and startup diagnostics, examine NavigationSmokeTest.merged/unmerged lines and the APK screenshot. Fix the actual nav visibility/semantics issue (and only then continue full screen parity tests). Never mark ready until instrumentation + standalone APK startup pass.
 - Branch stays OPEN/DRAFT; do not merge and do not modify main.
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 1 — CI SHELL FIX)
+- Re-checked run 48389734266 / commit f8ecd8bebc07ba281024f66a3674adf4512174bc. Unit tests and Debug/Release builds succeeded. The emulator job failed before connectedDebugAndroidTest or standalone APK installation because the nested multiline `bash -euo pipefail -c '...'` passed to the emulator action became an unterminated quoted string (`/usr/bin/sh: Syntax error: Unterminated quoted string`). Therefore this run provides no new result for the Compose navigation semantics or actual app startup.
+- Added .github/scripts/android-emulator-smoke.sh. It now runs connectedDebugAndroidTest, captures its exit status, and independently installs/launches the APK, records a screenshot, process/resumed-activity state and logcat, then returns the original instrumentation exit status. Missing APK, dead process, non-resumed Activity or fatal startup errors fail the step.
+- Updated .github/workflows/ci.yml to invoke the script as a one-line command, avoiding nested-shell quoting.
+- Script commit: 5f56fa134f864dd4df6659f8ef1d5885a3e40b87.
+- Workflow commit: e5b82b32c4720008f27ab57eeec217ae4ca1e627.
+- Next: inspect CI for latest commit e5b82b32c4720008f27ab57eeec217ae4ca1e627. Confirm instrumentation test actually executes and inspect merged/unmerged Compose semantics output from the test report. Also verify standalone screenshot/logcat artifact. Do not alter app navigation semantics until that evidence exists.
+- PR #3 stays OPEN/DRAFT; main remains untouched.
