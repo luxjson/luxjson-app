@@ -155,3 +155,21 @@ CONTINUATION UPDATE — 2026-12-09 (BLOCK 1 — CONNECTIONS FIELD TEST ASSERTION
 - Current block 1 remains OPEN until the corrected run passes Connections, Account, Login and Register, and the smoke script completes with a successful result.
 - Next: inspect CI for the correction commit, diagnose any next assertion from the XML rather than weakening checks, and only close block 1 once the full instrumented route and standalone startup are green. Then notify the user and continue to Blog HTML normalization.
 - PR #3 remains OPEN/DRAFT and not merged. Main untouched.
+
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 1 COMPLETE — CI #353)
+- Latest branch validation: Native Android CI run 48410909514 / run number 353, tested HEAD 657c118eea644243c0bb777279fc94fca2b86b69; overall conclusion SUCCESS.
+- Unit test XML: 2 test cases across TextsTest and ApiPathPolicyTest, zero failures/errors.
+- Android instrumentation XML: NavigationSmokeTest.primaryTabsAndSettingsFlowsRender, 1 test, 0 failures, 0 errors. The full smoke route completed including Home, Projects, Community, Blog, Settings, Appearance/navigation preference, Language, Connections, Account, Login and Register.
+- Debug and Release build/compile passed. Standalone APK emulator smoke step also passed. APK install succeeded; diagnostics captured Home screenshot and activities file showing com.luxjson/.MainActivity as topResumedActivity and state=RESUMED. No app startup crash was reported by the smoke script. A later post-emulator diagnostics file says no emulator was connected because the emulator action had already shut it down; rely on the successful standalone smoke step, screenshot and Activity dump for startup verification.
+- Artifact IDs: test reports 16339696003; startup diagnostics 16337094247; Debug APK 16336834393.
+- Block 1 is COMPLETE. PR remains OPEN/DRAFT; no merge and main untouched.
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 2 — BLOG HTML NORMALIZATION IMPLEMENTED)
+- Compared native Kotlin BlogDetailScreen/MarkdownText against legacy React implementation app/blog/[slug].jsx and lib/blogContent.js at ref audit/mobile-functional-fixes-20261207. The React screen normalizes post.content before both reading-time calculation and rendering.
+- Added app/src/main/kotlin/com/luxjson/ui/BlogContentNormalizer.kt as a pure Kotlin port of lib/blogContent.js. It leaves existing Markdown untouched when no HTML tag is present; removes script/style element contents; maps br, h1-h4, p, ul/ol/li, blockquote, pre, strong/b, em/i and code; strips remaining tags; normalizes whitespace; decodes the same named entities and decimal/hex numeric code points while retaining unknown/invalid entities.
+- Updated app/src/main/kotlin/com/luxjson/ui/Screens.kt: BlogDetailScreen normalizes content once, uses normalized content for reading-time calculation and MarkdownText, and MarkdownText now renders H4 at 18sp with spacing matching the React reference.
+- Added app/src/test/kotlin/com/luxjson/ui/BlogContentNormalizerTest.kt with seven JVM tests covering unchanged Markdown, HTML block/inline conversion, all heading levels, script/style removal, named and numeric entities, whitespace normalization, and null/empty/malformed input.
+- Code + test commit: 520f6365a478053045830a1c85306c95e813c60e.
+- Official Android docs consulted before implementation: Compose semantics/testing (https://developer.android.com/develop/ui/compose/testing/semantics and https://developer.android.com/develop/ui/compose/testing); TextField input documentation (https://developer.android.com/develop/ui/compose/text/user-input); Compose HTML conversion API AnnotatedString.fromHtml (https://developer.android.com/reference/kotlin/androidx/compose/ui/text/package-summary) and HtmlCompat.fromHtml (https://developer.android.com/reference/androidx/core/text/HtmlCompat); Compose span styling (https://developer.android.com/develop/ui/compose/text/style-text). The port intentionally preserves the repository's own React normalization output instead of switching to the Android HTML parser, which would change the native Markdown-like rendering contract.
+- Next: validate the current PR HEAD with unit tests, Debug/Release build and Android emulator smoke. Inspect exact CI reports; do not mark block 2 complete until tests pass. Keep PR open/draft and main untouched.
