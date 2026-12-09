@@ -479,7 +479,8 @@ class AppRepository(context: Context) {
         coverUrl = item.optString("cover_image"),
         publishedAt = item.optString("published_at").ifBlank { item.optString("created_at") },
         views = item.optInt("views"),
-        published = item.optBoolean("published", true)
+        published = item.optBoolean("published", true),
+        createdAt = item.optString("created_at")
     )
 
     private fun parseCommunityPosts(array: JSONArray): List<CommunityPost> =
