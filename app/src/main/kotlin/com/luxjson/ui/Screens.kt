@@ -58,6 +58,8 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Terminal
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Navigation
@@ -1587,7 +1589,7 @@ private fun ExternalRow(label: String, url: String, open: (String) -> Unit) {
 }
 
 @Composable
-fun InsomniaScreen(vm: AppViewModel, settings: AppSettings, nav: NavController) {
+fun InsomniaScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav: NavController) {
     val openExternal = rememberOpenExternal()
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -1597,36 +1599,125 @@ fun InsomniaScreen(vm: AppViewModel, settings: AppSettings, nav: NavController) 
         item { ScreenHeader(tr(settings, "insomnia"), settings, vm) }
         item { BackPill(tr(settings, "back"), { nav.popBackStack() }) }
         item {
-            Surface(shape = RoundedCornerShape(30.dp), color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.fillMaxWidth().height(300.dp)) {
-                Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.Bottom) {
+            Surface(
+                shape = RoundedCornerShape(30.dp),
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 300.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(22.dp),
+                    verticalArrangement = Arrangement.Bottom
+                ) {
                     Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(62.dp)) {
-                        Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Code, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(30.dp)) }
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.Terminal, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(31.dp))
+                        }
                     }
                     Spacer(Modifier.height(20.dp))
-                    LText("PROJECT", size = 11, color = MaterialTheme.colorScheme.primaryContainer, weight = FontWeight.Bold)
+                    LText(tr(settings, "project").uppercase(appLocale(settings.language)), size = 11, color = MaterialTheme.colorScheme.primaryContainer, weight = FontWeight.Bold)
                     LText(tr(settings, "insomnia"), size = 46, color = MaterialTheme.colorScheme.surface)
                     LText(tr(settings, "insomniaSlogan"), size = 14, color = MaterialTheme.colorScheme.surfaceVariant)
                 }
             }
         }
         item {
-            LCard(radius = 24.dp, padding = 17.dp) {
-                LText("API WORKSPACE", weight = FontWeight.Bold)
-                listOf("GET /api/health", "GET /api/blog/posts", "POST /api/auth/login").forEach {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        SmallTag(it.substringBefore(" "))
-                        LText(it.substringAfter(" "), size = 12)
+            LCard(radius = 24.dp, padding = 16.dp) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = if (state.serverOnline == true) Color(0xFF2E9A61).copy(alpha = 0.15f)
+                        else if (state.serverOnline == false) MaterialTheme.colorScheme.errorContainer
+                        else MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier.size(12.dp)
+                    ) {}
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        LText(
+                            when (state.serverOnline) {
+                                true -> "API ONLINE"
+                                false -> "API UNAVAILABLE"
+                                null -> "CHECKING API"
+                            },
+                            weight = FontWeight.Bold,
+                            size = 13
+                        )
+                        LText(
+                            state.serverLatencyMs?.let { "api.luxjson.is-a.dev · ${it}ms" } ?: "api.luxjson.is-a.dev",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            size = 11
+                        )
                     }
+                    Icon(
+                        Icons.Default.Refresh,
+                        contentDescription = tr(settings, "refresh"),
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(22.dp).clip(CircleShape).clickable { vm.refreshStatus() }
+                    )
                 }
-                LText(tr(settings, "insomniaDesc"), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                LPrimaryButton(tr(settings, "docs"), { openExternal("https://api.luxjson.is-a.dev/docs") })
             }
         }
-        item { LSecondaryButton(tr(settings, "openInsomnia")) { openExternal("https://somiari.itch.io/insomnia") } }
+        item {
+            LCard(radius = 28.dp, padding = 20.dp) {
+                LText("API WORKSPACE", weight = FontWeight.Bold)
+                listOf("GET /api/health", "GET /api/blog/posts", "POST /api/auth/login").forEach { route ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(9.dp)
+                    ) {
+                        SmallTag(route.substringBefore(" "))
+                        LText(route.substringAfter(" "), size = 12)
+                    }
+                }
+                LText(tr(settings, "insomniaDesc"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 13)
+                LPrimaryButton(tr(settings, "docs"), { openExternal("https://api.luxjson.is-a.dev/docs") }, trailing = true)
+            }
+        }
+        item {
+            LCard(radius = 28.dp, padding = 20.dp, background = MaterialTheme.colorScheme.primaryContainer) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+                    Icon(Icons.Default.Terminal, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(25.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        LText("INSOMNIA PROJECT", weight = FontWeight.Bold, size = 12)
+                        LText(tr(settings, "insomniaSlogan"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 12)
+                    }
+                }
+                LSecondaryButton(tr(settings, "openInsomnia")) { openExternal("https://somiari.itch.io/insomnia") }
+            }
+        }
     }
 }
 
 @Composable
+fun NotFoundScreen(vm: AppViewModel, settings: AppSettings, nav: NavController) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        ScreenHeader(tr(settings, "appName"), settings, vm)
+        Box(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                LText("404", size = 100, weight = FontWeight.Bold)
+                LText(tr(settings, "notFound"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                LPrimaryButton(tr(settings, "goHome"), {
+                    nav.navigate("home") {
+                        popUpTo("home") { inclusive = true }
+                        launchSingleTop = true
+                    }
+                }, trailing = true)
+            }
+        }
+    }
+}
+
 fun AdminScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav: NavController) {
     LaunchedEffect(Unit) { vm.loadAdminDashboard() }
     LazyColumn(
