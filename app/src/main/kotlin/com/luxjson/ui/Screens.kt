@@ -238,6 +238,12 @@ fun HomeScreen(
     val openExternal = rememberOpenExternal()
     var info by rememberSaveable { mutableStateOf(false) }
     var contact by rememberSaveable { mutableStateOf(false) }
+    var selectedProject by remember { mutableStateOf<Project?>(null) }
+    PullToRefreshBox(
+        isRefreshing = state.loadingHome,
+        onRefresh = { vm.loadHome() },
+        modifier = Modifier.fillMaxSize()
+    ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 125.dp),
@@ -297,6 +303,19 @@ fun HomeScreen(
             }
         }
         item {
+            SectionTitle(tr(settings, "recentProjects"))
+            when {
+                state.loadingHome && state.projects.isEmpty() -> repeat(3) { ProjectSkeleton() }
+                state.projects.isEmpty() -> EmptyState(Icons.Default.Code, state.lastError ?: tr(settings, "noProjects"))
+                else -> {
+                    state.projects.take(3).forEach { project ->
+                        ProjectTile(project) { selectedProject = project }
+                    }
+                    LSecondaryButton(tr(settings, "viewAll")) { nav.navigate("projects") }
+                }
+            }
+        }
+        item {
             LCard(radius = 30.dp, padding = 21.dp) {
                 Row(horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
                     LText(tr(settings, "builtWithPurpose"), size = 27, modifier = Modifier.weight(1f))
@@ -308,8 +327,8 @@ fun HomeScreen(
                 }
                 LText(tr(settings, "overviewDesc"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 13)
                 Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    QuickStat(Icons.Default.Code, state.profile?.publicRepos?.toString() ?: "0", tr(settings, "projectsStat"), Modifier.weight(1f))
-                    QuickStat(Icons.Default.Article, "03", tr(settings, "postsStat"), Modifier.weight(1f))
+                    QuickStat(Icons.Default.Code, state.profile?.publicRepos?.toString() ?: "—", tr(settings, "projectsStat"), Modifier.weight(1f))
+                    QuickStat(Icons.Default.People, state.profile?.followers?.toString() ?: "—", tr(settings, "followers"), Modifier.weight(1f))
                 }
             }
         }
@@ -352,7 +371,11 @@ fun HomeScreen(
             onClose = { info = false }
         )
     }
+    selectedProject?.let { project ->
+        ProjectDialog(project, settings) { selectedProject = null }
+    }
     if (contact) ContactDialog(vm = vm, settings = settings, onClose = { contact = false })
+    }
 }
 
 @Composable
@@ -427,12 +450,6 @@ fun ProjectsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item { ScreenHeader(tr(settings, "projects"), settings, vm) }
-            item {
-                SectionTitle(
-                    tr(settings, "projects"),
-                    tr(settings, "projectsDesc")
-                )
-            }
             state.profile?.let { profile ->
                 item {
                     LCard(radius = 26.dp, padding = 14.dp) {
@@ -641,7 +658,6 @@ fun BlogScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav: 
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item { ScreenHeader(tr(settings, "blog"), settings, vm) }
-            item { SectionTitle(tr(settings, "blogNews"), tr(settings, "blogDesc")) }
             if (state.loadingBlog) item { LoadingState(tr(settings, "loadingPosts")) }
             if (!state.loadingBlog && state.blogPosts.isEmpty()) {
                 item { EmptyState(if (state.lastError != null) Icons.Default.CloudOff else Icons.Default.Article, state.lastError ?: tr(settings, "noPublished")) }
@@ -894,7 +910,7 @@ fun CommunityScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, 
     }
     if (state.session != null) {
         Surface(
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 22.dp, bottom = 104.dp).size(58.dp).clip(CircleShape).clickable { composer = true },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 22.dp, bottom = 16.dp).size(58.dp).clip(CircleShape).clickable { composer = true },
             shape = CircleShape,
             color = MaterialTheme.colorScheme.primary,
             shadowElevation = 4.dp
@@ -1088,7 +1104,6 @@ fun SettingsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
     val entries = listOf(
         listOf("appearance", "customization", "customizationDesc", "palette"),
         listOf("language", "language", "languageDesc", "language"),
-        listOf("connections", "connectionsTitle", "connectionsDesc", "link"),
         listOf("account", "accountTitle", "accountDesc", "account"),
         listOf("support", "supportTitle", "supportDesc", "favorite"),
         listOf("links", "linksTitle", "linksDesc", "public")
@@ -1204,7 +1219,14 @@ fun SettingsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
                 LText("·", color = MaterialTheme.colorScheme.outline)
                 TextButton(onClick = { openExternal("https://api.luxjson.is-a.dev/docs") }) { LText(tr(settings, "apiSite"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 11) }
             }
-            LText("Version 1.0.2", color = MaterialTheme.colorScheme.onSurfaceVariant, size = 10, modifier = Modifier.fillMaxWidth(),)
+            Text(
+                text = "Version ${com.luxjson.BuildConfig.VERSION_NAME}",
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                textAlign = TextAlign.Center,
+                fontFamily = com.luxjson.ui.theme.LuxFont,
+                fontSize = 11.sp
+            )
         }
     }
 }
@@ -1248,10 +1270,13 @@ fun SettingsDetailScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSt
             "appearance" -> {
                 item {
                     LCard(radius = 28.dp, padding = 19.dp) {
-                        SectionTitle(tr(settings, "customization"), tr(settings, "customizationDesc"), size = 23)
                         LText(tr(settings, "materialYou"), weight = FontWeight.Bold)
                         LText(tr(settings, "materialDesc"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 12)
                         SwitchRow(settings, "materialYou", settings.materialYou) { vm.setMaterialYou(it) }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+                        LText(tr(settings, "amoled"), weight = FontWeight.Bold)
+                        LText(tr(settings, "amoledDesc"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 12)
+                        SwitchRow(settings, "amoled", settings.amoledMode) { vm.setAmoledMode(it) }
                         HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
                         LText(tr(settings, "theme"), weight = FontWeight.Bold)
                         ChoiceRow(settings, listOf("system", "light", "dark"), settings.themeMode) { vm.setTheme(it) }
@@ -1281,47 +1306,16 @@ fun SettingsDetailScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSt
             }
             "language" -> item {
                 LCard(radius = 28.dp, padding = 19.dp) {
-                    SectionTitle(tr(settings, "language"), tr(settings, "languageDesc"), size = 23)
                     listOf("pt", "en", "es", "fr", "de", "it").forEach { language ->
                         ChoiceOption(Texts.languageLabel(language), settings.language == language) { vm.setLanguage(language) }
                     }
                 }
             }
-            "connections" -> item {
-                var github by rememberSaveable(settings.githubUsername) { mutableStateOf(settings.githubUsername) }
-                var saving by rememberSaveable { mutableStateOf(false) }
-                var connectionError by rememberSaveable { mutableStateOf<String?>(null) }
-                var connectionStatus by rememberSaveable { mutableStateOf<String?>(null) }
-                LCard(radius = 28.dp, padding = 19.dp) {
-                    SectionTitle(tr(settings, "connectionsTitle"), tr(settings, "connectionsDesc"), size = 23)
-                    LText(tr(settings, "github"), weight = FontWeight.Bold)
-                    LText(tr(settings, "githubDesc"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 12)
-                    NativeTextField(github, { github = it }, tr(settings, "githubUsername"), username = true)
-                    TextButton(onClick = {
-                        openExternal("https://github.com/${github.trim().removePrefix("@").ifBlank { "luxjson" }}")
-                    }) {
-                        LText("github.com/${github.trim().removePrefix("@").ifBlank { "luxjson" }}", color = MaterialTheme.colorScheme.primary)
-                    }
-                    connectionError?.let { LText(it, color = MaterialTheme.colorScheme.error, size = 12) }
-                    connectionStatus?.let { LText(it, color = MaterialTheme.colorScheme.primary, size = 12) }
-                    LPrimaryButton(if (saving) tr(settings, "saving") else tr(settings, "save"), {
-                        saving = true
-                        connectionError = null
-                        connectionStatus = null
-                        vm.setGithubUsername(github)
-                        vm.setItchConnection(settings.itchUsername, "") { message ->
-                            saving = false
-                            connectionError = message
-                            connectionStatus = if (message == null) tr(settings, "saved") else null
-                        }
-                    }, enabled = !saving && github.isNotBlank())
-                }
-            }
+
             "account" -> item {
                 val session = state.session
                 if (session == null) {
                     LCard(radius = 28.dp, padding = 19.dp) {
-                        SectionTitle(tr(settings, "accountTitle"), tr(settings, "accountDesc"), size = 23)
                         LPrimaryButton(tr(settings, "login"), { nav.navigate("login") })
                         LSecondaryButton(tr(settings, "register")) { nav.navigate("register") }
                     }
@@ -1338,8 +1332,7 @@ fun SettingsDetailScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSt
                         if (session.role == "user") session.id?.let(vm::loadUserPosts)
                     }
                     LCard(radius = 28.dp, padding = 19.dp) {
-                        SectionTitle(tr(settings, "accountTitle"), tr(settings, "accountDesc"), size = 23)
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)) {
                             if (avatar.startsWith("https://")) {
                                 AsyncImage(model = avatar, contentDescription = tr(settings, "avatarUrl"), modifier = Modifier.size(58.dp).clip(CircleShape))
                             } else {
@@ -1436,7 +1429,6 @@ fun SettingsDetailScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSt
                 val context = LocalContext.current
                 var pixCopied by rememberSaveable { mutableStateOf(false) }
                 LCard(radius = 28.dp, padding = 19.dp) {
-                    SectionTitle(tr(settings, "supportTitle"), tr(settings, "supportDesc"), size = 23)
                     if (com.luxjson.BuildConfig.SUPPORT_PIX_KEY.isNotBlank()) {
                         LPrimaryButton(tr(settings, "supportPix"), {
                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -1468,7 +1460,6 @@ fun SettingsDetailScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSt
             "links" -> item {
                 val openExternal = rememberOpenExternal()
                 LCard(radius = 28.dp, padding = 19.dp) {
-                    SectionTitle(tr(settings, "linksTitle"), tr(settings, "linksDesc"), size = 23)
                     ExternalRow(tr(settings, "portfolio"), "https://luxjson.is-a.dev", openExternal)
                     ExternalRow(tr(settings, "apiSite"), "https://api.luxjson.is-a.dev", openExternal)
                     ExternalRow(tr(settings, "docs"), "https://api.luxjson.is-a.dev/docs", openExternal)
@@ -1481,7 +1472,6 @@ fun SettingsDetailScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSt
                 val context = LocalContext.current
                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 LCard(radius = 28.dp, padding = 19.dp) {
-                    SectionTitle("Debug mode", "Native Android diagnostics", size = 23)
                     LText("Build: ${if (com.luxjson.BuildConfig.DEBUG) "debug" else "release"}")
                     LText("Package: com.luxjson")
                     LText("API: https://api.luxjson.is-a.dev/api", color = MaterialTheme.colorScheme.onSurfaceVariant, size = 12)
@@ -1714,107 +1704,6 @@ private fun ExternalRow(label: String, url: String, open: (String) -> Unit) {
     }
 }
 
-@Composable
-fun InsomniaScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav: NavController) {
-    val openExternal = rememberOpenExternal()
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 34.dp),
-        verticalArrangement = Arrangement.spacedBy(15.dp)
-    ) {
-        item { ScreenHeader(tr(settings, "insomnia"), settings, vm) }
-        item { BackPill(tr(settings, "back"), { nav.popBackStack() }) }
-        item {
-            Surface(
-                shape = RoundedCornerShape(30.dp),
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 300.dp)
-            ) {
-                Column(
-                    modifier = Modifier.padding(22.dp),
-                    verticalArrangement = Arrangement.Bottom
-                ) {
-                    Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(62.dp)) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.Terminal, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(31.dp))
-                        }
-                    }
-                    Spacer(Modifier.weight(1f))
-                    LText(tr(settings, "project").uppercase(appLocale(settings.language)), size = 11, color = MaterialTheme.colorScheme.primaryContainer, weight = FontWeight.Bold)
-                    LText(tr(settings, "insomnia"), size = 46, color = MaterialTheme.colorScheme.surface)
-                    LText(tr(settings, "insomniaSlogan"), size = 14, color = MaterialTheme.colorScheme.surfaceVariant)
-                }
-            }
-        }
-        item {
-            LCard(radius = 24.dp, padding = 16.dp) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = if (state.serverOnline == true) Color(0xFF2E9A61).copy(alpha = 0.15f)
-                        else if (state.serverOnline == false) MaterialTheme.colorScheme.errorContainer
-                        else MaterialTheme.colorScheme.surfaceVariant,
-                        modifier = Modifier.size(12.dp)
-                    ) {}
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        LText(
-                            when (state.serverOnline) {
-                                true -> "API ONLINE"
-                                false -> "API UNAVAILABLE"
-                                null -> "CHECKING API"
-                            },
-                            weight = FontWeight.Bold,
-                            size = 13
-                        )
-                        LText(
-                            state.serverLatencyMs?.let { "api.luxjson.is-a.dev · ${it}ms" } ?: "api.luxjson.is-a.dev",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            size = 11
-                        )
-                    }
-                    Icon(
-                        Icons.Default.Refresh,
-                        contentDescription = tr(settings, "refresh"),
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(22.dp).clip(CircleShape).clickable { vm.refreshStatus() }
-                    )
-                }
-            }
-        }
-        item {
-            LCard(radius = 28.dp, padding = 20.dp) {
-                LText("API WORKSPACE", weight = FontWeight.Bold)
-                listOf("GET /api/health", "GET /api/blog/posts", "POST /api/auth/login").forEach { route ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(9.dp)
-                    ) {
-                        SmallTag(route.substringBefore(" "))
-                        LText(route.substringAfter(" "), size = 12)
-                    }
-                }
-                LText(tr(settings, "insomniaDesc"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 13)
-                LPrimaryButton(tr(settings, "docs"), { openExternal("https://api.luxjson.is-a.dev/docs") }, trailing = true)
-            }
-        }
-        item {
-            LCard(radius = 28.dp, padding = 20.dp, background = MaterialTheme.colorScheme.primaryContainer) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
-                    Icon(Icons.Default.Terminal, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(25.dp))
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        LText("INSOMNIA PROJECT", weight = FontWeight.Bold, size = 12)
-                        LText(tr(settings, "insomniaSlogan"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 12)
-                    }
-                }
-                LSecondaryButton(tr(settings, "openInsomnia")) { openExternal("https://somiari.itch.io/insomnia") }
-            }
-        }
-    }
-}
 
 @Composable
 fun NotFoundScreen(vm: AppViewModel, settings: AppSettings, nav: NavController) {

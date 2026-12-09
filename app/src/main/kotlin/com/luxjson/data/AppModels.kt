@@ -4,12 +4,11 @@ data class AppSettings(
     val themeMode: String = "system",
     val language: String = "en",
     val materialYou: Boolean = false,
+    val amoledMode: Boolean = false,
     val accent: String = "blue",
     val navigationStyle: String = "classic",
     val density: String = "comfortable",
     val animations: Boolean = true,
-    val githubUsername: String = "luxjson",
-    val itchUsername: String = "deadsml"
 )
 
 data class AuthSession(
@@ -118,6 +117,7 @@ data class AppUiState(
     val loadingAdmin: Boolean = false,
     val loadingReports: Boolean = false,
     val loadingProjects: Boolean = false,
+    val loadingHome: Boolean = false,
     val loadingBlog: Boolean = false,
     val loadingCommunity: Boolean = false,
     val serverOnline: Boolean? = null,

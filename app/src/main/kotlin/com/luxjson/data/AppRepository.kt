@@ -101,11 +101,21 @@ class AppRepository(context: Context) {
                         openIssues = item.optInt("open_issues_count"),
                         avatarUrl = owner?.optString("avatar_url").orEmpty(),
                         htmlUrl = item.optString("html_url"),
-                        updatedAt = item.optString("pushed_at")
+                        updatedAt = item.optString("updated_at").ifBlank { item.optString("pushed_at") },
+                        homepage = item.optString("homepage"),
+                        topics = item.optJSONArray("topics")?.let { topics ->
+                            buildList {
+                                for (topicIndex in 0 until topics.length()) {
+                                    val topic = topics.optString(topicIndex)
+                                    if (topic.isNotBlank()) add(topic)
+                                }
+                            }
+                        }.orEmpty(),
+                        pushedAt = item.optString("pushed_at")
                     )
                 )
             }
-        }.sortedByDescending { it.updatedAt }
+        }.sortedByDescending { it.pushedAt }
     }
 
     suspend fun fetchBlogPosts(): List<BlogPost> = withContext(Dispatchers.IO) {

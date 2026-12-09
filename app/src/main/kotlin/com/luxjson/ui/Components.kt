@@ -41,6 +41,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberInfiniteTransition
+import androidx.compose.runtime.animateFloat
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -257,6 +264,36 @@ fun QuickLink(
         LText(description, color = MaterialTheme.colorScheme.onSurfaceVariant, size = 12, maxLines = 2)
         Spacer(Modifier.weight(1f))
         Icon(Icons.Default.ArrowOutward, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.align(Alignment.End).size(18.dp))
+    }
+}
+
+@Composable
+fun ProjectSkeleton(animate: Boolean = true) {
+    val transition = rememberInfiniteTransition(label = "project-skeleton")
+    val shift = transition.animateFloat(
+        initialValue = -240f,
+        targetValue = 520f,
+        animationSpec = if (animate) infiniteRepeatable(tween(1100), RepeatMode.Restart) else tween(0),
+        label = "project-skeleton-shift"
+    ).value
+    val base = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.62f)
+    val highlight = MaterialTheme.colorScheme.surface
+    val brush = Brush.linearGradient(
+        colors = listOf(base, highlight, base),
+        start = Offset(shift - 180f, 0f),
+        end = Offset(shift, 0f)
+    )
+    LCard(modifier = Modifier.fillMaxWidth(), radius = 28.dp, padding = 16.dp) {
+        Surface(
+            modifier = Modifier.fillMaxWidth().height(118.dp),
+            shape = RoundedCornerShape(20.dp),
+            color = base
+        ) {
+            Box(modifier = Modifier.fillMaxSize().background(brush))
+        }
+        Surface(modifier = Modifier.fillMaxWidth(0.64f).height(17.dp), shape = CircleShape, color = base) {}
+        Surface(modifier = Modifier.fillMaxWidth().height(12.dp), shape = CircleShape, color = base) {}
+        Surface(modifier = Modifier.fillMaxWidth(0.84f).height(12.dp), shape = CircleShape, color = base) {}
     }
 }
 

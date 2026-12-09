@@ -31,33 +31,7 @@ class SecureTokenStore(context: Context) {
         return value
     }
 
-    @Synchronized
-    fun saveItchApiKey(apiKey: String) {
-        val clean = apiKey.trim()
-        require(clean.length <= 2048) { "Invalid itch.io API key." }
-        if (clean.isBlank()) clearItchApiKey() else saveEncrypted("itch_api_key", clean)
-    }
-
-    @Synchronized
-    fun readItchApiKey(): String? {
-        val value = readEncrypted("itch_api_key")
-        if (value == null && preferences.contains("itch_api_key")) clearItchApiKey()
-        return value
-    }
-
-    @Synchronized
-    fun clearItchApiKey() {
-        check(preferences.edit().remove("itch_api_key").commit()) {
-            "Could not remove the saved itch.io API key."
-        }
-    }
-
-    @Synchronized
-    fun clear() {
-        preferences.edit().remove("token").commit()
-    }
-
-    private fun saveEncrypted(storageKey: String, value: String) {
+    private fun saveEncrypted    private fun saveEncrypted(storageKey: String, value: String) {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
         val encrypted = cipher.doFinal(value.toByteArray(Charsets.UTF_8))

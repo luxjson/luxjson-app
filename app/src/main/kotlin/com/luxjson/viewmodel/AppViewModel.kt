@@ -51,10 +51,11 @@ class AppViewModel(
         viewModelScope.launch {
             var settingsLoaded = false
             settingsRepository.settings.collectLatest { restored ->
-                val profileChanged = !settingsLoaded || _settings.value.githubUsername != restored.githubUsername
                 _settings.value = restored
-                settingsLoaded = true
-                if (profileChanged) loadHome()
+                if (!settingsLoaded) {
+                    settingsLoaded = true
+                    loadHome()
+                }
             }
         }
         viewModelScope.launch {
@@ -67,33 +68,28 @@ class AppViewModel(
 
     fun loadHome() {
         viewModelScope.launch {
-            val username = _settings.value.githubUsername
+            _state.value = _state.value.copy(loadingHome = true, loadingProjects = true, lastError = null)
             try {
-                val profile = repository.fetchProfile(username)
-                _state.value = _state.value.copy(profile = profile)
+                val profile = repository.fetchProfile(PORTFOLIO_GITHUB_USER)
+                val projects = repository.fetchProjects(PORTFOLIO_GITHUB_USER)
+                _state.value = _state.value.copy(
+                    profile = profile,
+                    projects = projects,
+                    loadingHome = false,
+                    loadingProjects = false
+                )
             } catch (error: Exception) {
-                clearExpiredSession(error)
                 NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
-                _state.value = _state.value.copy(lastError = error.message)
+                _state.value = _state.value.copy(
+                    loadingHome = false,
+                    loadingProjects = false,
+                    lastError = error.message
+                )
             }
         }
     }
 
-    fun refreshProjects() {
-        viewModelScope.launch {
-            _state.value = _state.value.copy(loadingProjects = true, lastError = null)
-            try {
-                val username = _settings.value.githubUsername
-                val profile = repository.fetchProfile(username)
-                val projects = repository.fetchProjects(username)
-                _state.value = _state.value.copy(profile = profile, projects = projects, loadingProjects = false)
-            } catch (error: Exception) {
-                clearExpiredSession(error)
-                NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
-                _state.value = _state.value.copy(loadingProjects = false, lastError = error.message)
-            }
-        }
-    }
+    fun refreshProjects() = loadHome()
 
     fun refreshBlog() {
         viewModelScope.launch {
@@ -300,40 +296,7 @@ class AppViewModel(
     fun setNavigation(value: String) = viewModelScope.launch { settingsRepository.setNavigation(value) }
     fun setDensity(value: String) = viewModelScope.launch { settingsRepository.setDensity(value) }
     fun setAnimations(value: Boolean) = viewModelScope.launch { settingsRepository.setAnimations(value) }
-    fun setGithubUsername(value: String) = viewModelScope.launch {
-        settingsRepository.setGithubUsername(value)
-        loadHome()
-        if (_state.value.projects.isNotEmpty()) refreshProjects()
-    }
-
-    fun setItchConnection(
-        username: String,
-        apiKey: String,
-        onResult: (String?) -> Unit
-    ) {
-        viewModelScope.launch {
-            try {
-                settingsRepository.setItchUsername(username)
-                if (apiKey.isNotBlank()) settingsRepository.saveItchApiKey(apiKey)
-                onResult(null)
-            } catch (error: Exception) {
-                NativeDebugLog.record("ERROR", "itch-connection", error.message ?: error.javaClass.simpleName)
-                onResult(error.message ?: "Could not save itch.io connection.")
-            }
-        }
-    }
-
-    fun clearItchApiKey(onResult: (String?) -> Unit = {}) {
-        viewModelScope.launch {
-            try {
-                settingsRepository.clearItchApiKey()
-                onResult(null)
-            } catch (error: Exception) {
-                NativeDebugLog.record("ERROR", "itch-connection", error.message ?: error.javaClass.simpleName)
-                onResult(error.message ?: "Could not remove the itch.io API key.")
-            }
-        }
-    }
+    fun setAmoledMode(value: Boolean) = viewModelScope.launch { settingsRepository.setAmoledMode(value) }
 
     fun resetAppearance() = viewModelScope.launch { settingsRepository.resetAppearance() }
 
@@ -507,6 +470,10 @@ class AppViewModel(
                 onResult(error.message)
             }
         }
+    }
+
+    companion object {
+        private const val PORTFOLIO_GITHUB_USER = "luxjson"
     }
 
     class Factory(

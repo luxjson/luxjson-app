@@ -68,6 +68,27 @@ fun LuxTheme(settings: AppSettings, content: @Composable () -> Unit) {
     val densityScale = if (settings.density == "compact") 0.9f else 1f
     val dynamic = settings.materialYou && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val base = when {
+        settings.amoledMode && dark -> darkColorScheme(
+            primary = DarkPrimary,
+            onPrimary = Color(0xFF08248D),
+            primaryContainer = Color(0xFF0F2FBC),
+            onPrimaryContainer = Color(0xFFDDE2FF),
+            secondary = Color(0xFFC3C6DD),
+            onSecondary = Color(0xFF2D3040),
+            secondaryContainer = Color(0xFF30303A),
+            onSecondaryContainer = Color(0xFFDFE2F9),
+            tertiary = Color(0xFFE6B9D7),
+            onTertiary = Color(0xFF44263D),
+            background = Color.Black,
+            onBackground = DarkOnSurface,
+            surface = Color.Black,
+            surfaceContainerLow = Color(0xFF050505),
+            onSurface = DarkOnSurface,
+            surfaceVariant = Color(0xFF1A1A1A),
+            onSurfaceVariant = DarkOnVariant,
+            outline = DarkOutline,
+            error = DarkError
+        )
         dynamic && dark -> dynamicDarkColorScheme(context)
         dynamic && !dark -> dynamicLightColorScheme(context)
         dark -> darkColorScheme(
