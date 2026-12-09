@@ -6,6 +6,15 @@ import org.junit.Test
 
 class TextsTest {
     private val screenKeys = listOf(
+        "forks",
+        "hideRoutes",
+        "issues",
+        "noRoutes",
+        "posts",
+        "project",
+        "readMinutes",
+        "showRoutes",
+        "stars",
         "debug",
         "accent",
         "accountDesc",
