@@ -400,6 +400,7 @@ private fun SocialFooter(settings: AppSettings, onInfo: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProjectsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav: NavController) {
     var selected by remember { mutableStateOf<Project?>(null) }
@@ -616,6 +617,7 @@ private fun ProjectDialog(project: Project, settings: AppSettings, onClose: () -
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BlogScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav: NavController) {
     LaunchedEffect(Unit) { if (state.blogPosts.isEmpty()) vm.refreshBlog() }
@@ -741,6 +743,7 @@ private fun MarkdownText(content: String) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CommunityScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav: NavController) {
     var composer by rememberSaveable { mutableStateOf(false) }
