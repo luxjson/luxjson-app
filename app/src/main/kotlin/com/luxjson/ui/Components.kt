@@ -273,7 +273,7 @@ fun ProjectSkeleton(animate: Boolean = true) {
     val shift = transition.animateFloat(
         initialValue = -240f,
         targetValue = 520f,
-        animationSpec = if (animate) infiniteRepeatable(tween(1100), RepeatMode.Restart) else tween(0),
+        animationSpec = infiniteRepeatable(tween(if (animate) 1100 else 0), RepeatMode.Restart),
         label = "project-skeleton-shift"
     ).value
     val base = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.62f)
@@ -303,7 +303,7 @@ fun BlogSkeleton(animate: Boolean = true) {
     val shift = transition.animateFloat(
         initialValue = -240f,
         targetValue = 520f,
-        animationSpec = if (animate) infiniteRepeatable(tween(1100), RepeatMode.Restart) else tween(0),
+        animationSpec = infiniteRepeatable(tween(if (animate) 1100 else 0), RepeatMode.Restart),
         label = "blog-skeleton-shift"
     ).value
     val base = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.62f)

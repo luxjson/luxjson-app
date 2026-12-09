@@ -31,7 +31,14 @@ class SecureTokenStore(context: Context) {
         return value
     }
 
-    private fun saveEncrypted    private fun saveEncrypted(storageKey: String, value: String) {
+    @Synchronized
+    fun clear() {
+        check(preferences.edit().remove("token").commit()) {
+            "Could not remove the saved session token."
+        }
+    }
+
+    private fun saveEncrypted(storageKey: String, value: String) {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
         val encrypted = cipher.doFinal(value.toByteArray(Charsets.UTF_8))

@@ -227,3 +227,13 @@ CONTINUATION UPDATE — 2026-12-09 (BLOCK 3 — DATA, SKELETONS, DEMO AND SERVER
 - Added Demo localization in all six supported languages and added server-route detail default so unrelated constructors remain compatible.
 - User experience remains on existing Compose popup style; project details remain the same ModalBottomSheet structure.
 - Next: validate this commit with unit tests, Debug+Release, emulator instrumented navigation + swipe, APK startup. Then finish manual APK update flow and official Material Symbols/brand icons. Keep PR open/draft.
+
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 3 — CI COMPILER FAILURES DIAGNOSED)
+- CI run 48419504452 / SHA a1b6053f5e37c836dd5ccec64850a5a78d1e66ba failed in the compile/test step before emulator startup.
+- Exact compiler issues:
+  1. A malformed method prefix in SecureTokenStore duplicated the saveEncrypted declaration and removed the session clear method. Rebuilt the file with session-only AES-GCM save/read/clear methods; no itch API-key storage remains.
+  2. ProjectSkeleton and BlogSkeleton conditional animation specs returned incompatible TweenSpec vs InfiniteRepeatableSpec types. Both now use the same InfiniteRepeatableSpec<Float>, with duration 0 when animations are disabled.
+  3. Screens.kt used Material3 Text for project topic chips without importing it; added the explicit import.
+- These are compile fixes, not UI behavior changes except restoring the already-required session deletion method and honoring the app animation preference.
+- Next CI run must pass before this block is marked complete. The standalone APK and UI instrumentation were skipped in failed run 48419504452; do not infer startup correctness from that run.
