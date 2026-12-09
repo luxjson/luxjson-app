@@ -58,6 +58,8 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.ForkRight
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.filled.Home
@@ -543,7 +545,7 @@ private fun ProjectDialog(project: Project, settings: AppSettings, onClose: () -
             ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     LText(tr(settings, "project").uppercase(appLocale(settings.language)), color = MaterialTheme.colorScheme.primary, size = 11, weight = FontWeight.Bold)
-                    LText(project.name.replace("-", " "), size = 30, maxLines = 2)
+                    LText(project.name.replace("-", " ").split(" ").joinToString(" ") { word -> word.replaceFirstChar { first -> first.uppercase(appLocale(settings.language)) } }, size = 30, maxLines = 2)
                 }
                 androidx.compose.material3.IconButton(onClick = onClose) {
                     Icon(Icons.Default.Close, contentDescription = tr(settings, "close"), tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(25.dp))
@@ -553,7 +555,7 @@ private fun ProjectDialog(project: Project, settings: AppSettings, onClose: () -
                 modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                LCard(radius = 22.dp, padding = 20.dp, background = MaterialTheme.colorScheme.primaryContainer) {
+                LCard(modifier = Modifier.fillMaxWidth().heightIn(min = 190.dp), radius = 22.dp, padding = 20.dp, background = MaterialTheme.colorScheme.primaryContainer) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -589,16 +591,16 @@ private fun ProjectDialog(project: Project, settings: AppSettings, onClose: () -
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(
-                        Triple("★", project.stars.toString(), tr(settings, "stars")),
-                        Triple("⑂", project.forks.toString(), tr(settings, "forks")),
-                        Triple("●", project.openIssues.toString(), tr(settings, "issues"))
+                        Triple(Icons.Default.Star, project.stars.toString(), tr(settings, "stars")),
+                        Triple(Icons.Default.ForkRight, project.forks.toString(), tr(settings, "forks")),
+                        Triple(Icons.Default.BugReport, project.openIssues.toString(), tr(settings, "issues"))
                     ).forEach { (icon, value, label) ->
                         LCard(
                             modifier = Modifier.weight(1f),
                             radius = 20.dp,
                             padding = 12.dp
                         ) {
-                            LText(icon, color = MaterialTheme.colorScheme.primary, size = 20)
+                            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                             LText(value, size = 22)
                             LText(label, color = MaterialTheme.colorScheme.onSurfaceVariant, size = 11, maxLines = 1)
                         }
@@ -609,7 +611,6 @@ private fun ProjectDialog(project: Project, settings: AppSettings, onClose: () -
                         LText(tr(settings, "languageField"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 12)
                         LText(project.language.ifBlank { "Code" }, weight = FontWeight.Bold, size = 12)
                     }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                         LText(tr(settings, "updated"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 12)
                         LText(localizedDate(project.updatedAt, settings.language), weight = FontWeight.Bold, size = 12)
