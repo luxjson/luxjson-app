@@ -13,15 +13,19 @@ class BlogContentNormalizerTest {
 
     @Test
     fun convertsHtmlBlocksAndInlineMarkersToLegacyMarkdownFormat() {
-        val html = """<h2>News &amp; updates</h2><p><strong>Important</strong> text<br/>next line</p><ul><li>First</li><li>Second</li></ul><blockquote>Quoted</blockquote><pre><code>code</code></pre>"""
+        val html = """<h2>News &amp; updates</h2><p><strong>Important</strong> text<br/>next line</p><p><b>Bold</b>, <em>italic</em>, <i>italic alt</i></p><ul><li>First</li><li>Second</li></ul><ol><li>Third</li></ol><blockquote>Quoted</blockquote><pre><code>code</code></pre>"""
         val expected = listOf(
             "## News & updates",
             "",
             "**Important** text",
             "next line",
             "",
+            "**Bold**, *italic*, *italic alt*",
+            "",
             "• First",
             "• Second",
+            "",
+            "• Third",
             "",
             "> Quoted",
             "",
