@@ -1,0 +1,61 @@
+package com.luxjson
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class NavigationSmokeTest {
+    @get:Rule
+    val composeRule = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun primaryTabsAndSettingsFlowsRender() {
+        composeRule.onNodeWithContentDescription("home").assertIsDisplayed()
+
+        composeRule.onNodeWithContentDescription("projects").performClick()
+        composeRule.onNodeWithText("Selected projects from GitHub.").assertIsDisplayed()
+
+        composeRule.onNodeWithContentDescription("community").performClick()
+        composeRule.onNodeWithText("Log in to interact.").assertIsDisplayed()
+
+        composeRule.onNodeWithContentDescription("blog").performClick()
+        composeRule.onNodeWithText("Blog").assertIsDisplayed()
+
+        composeRule.onNodeWithContentDescription("settings").performClick()
+        composeRule.onNodeWithText("Search settings").assertIsDisplayed()
+
+        composeRule.onNodeWithText("Customization").performScrollTo().performClick()
+        composeRule.onNodeWithText("Material You").assertIsDisplayed()
+        composeRule.onNodeWithText("Navigation").assertIsDisplayed()
+        composeRule.onNodeWithText("Back").performClick()
+
+        composeRule.onNodeWithText("Language").performScrollTo().performClick()
+        composeRule.onNodeWithText("Português").assertIsDisplayed()
+        composeRule.onNodeWithText("Français").assertIsDisplayed()
+        composeRule.onNodeWithText("Back").performClick()
+
+        composeRule.onNodeWithText("Connections").performScrollTo().performClick()
+        composeRule.onNodeWithText("GitHub username").assertIsDisplayed()
+        composeRule.onNodeWithText("itch.io username").assertIsDisplayed()
+        composeRule.onNodeWithText("itch.io API key").assertIsDisplayed()
+        composeRule.onNodeWithText("Back").performClick()
+
+        composeRule.onNodeWithText("Account").performScrollTo().performClick()
+        composeRule.onNodeWithText("Manage your account and profile.").assertIsDisplayed()
+        composeRule.onNodeWithText("Log in").performClick()
+        composeRule.onNodeWithText("Username").assertIsDisplayed()
+        composeRule.onNodeWithText("Password").assertIsDisplayed()
+
+        composeRule.onNodeWithText("Sign up →").performClick()
+        composeRule.onNodeWithText("Confirm password").assertIsDisplayed()
+        composeRule.onNodeWithText("Full name").assertIsDisplayed()
+    }
+}
