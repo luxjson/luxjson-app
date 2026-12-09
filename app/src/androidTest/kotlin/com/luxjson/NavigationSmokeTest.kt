@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.espresso.Espresso.pressBack
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,6 +29,15 @@ class NavigationSmokeTest {
         composeRule.onNodeWithText("Selected projects from GitHub.").assertIsDisplayed()
         composeRule.onRoot().performTouchInput { swipeRight() }
         composeRule.onNodeWithText("Quick access").assertIsDisplayed()
+    }
+
+    @Test
+    fun nativeBackReturnsToPreviousSettingsDestination() {
+        composeRule.onNodeWithContentDescription("settings").performClick()
+        composeRule.onNodeWithText("Language").performScrollTo().performClick()
+        composeRule.onNodeWithText("English").assertIsDisplayed()
+        pressBack()
+        composeRule.onNodeWithText("Search settings").assertIsDisplayed()
     }
 
     @Test
@@ -50,6 +60,7 @@ class NavigationSmokeTest {
 
         composeRule.onNodeWithText("Customization").performScrollTo().performClick()
         composeRule.onNodeWithText("Uses Android 12+ dynamic colors when available.", substring = false).assertIsDisplayed()
+        composeRule.onNodeWithText("AMOLED mode").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Navigation").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Floating").performScrollTo().performClick()
         composeRule.onNodeWithText("Back").performClick()
@@ -64,12 +75,8 @@ class NavigationSmokeTest {
         composeRule.onNodeWithText("Français").assertIsDisplayed()
         composeRule.onNodeWithText("Back").performClick()
 
-        composeRule.onNodeWithText("Connections").performScrollTo().performClick()
-        composeRule.onNodeWithText("luxjson", substring = false).performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Back").performClick()
-
         composeRule.onNodeWithText("Account").performScrollTo().performClick()
-        composeRule.onNodeWithText("Manage your account and profile.").assertIsDisplayed()
+        composeRule.onNodeWithText("Login").assertIsDisplayed()
         composeRule.onNodeWithText("Login").performClick()
         composeRule.onNodeWithText("USERNAME").assertIsDisplayed()
         composeRule.onNodeWithText("PASSWORD").assertIsDisplayed()

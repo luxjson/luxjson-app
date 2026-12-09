@@ -104,7 +104,7 @@ fun LuxjsonApp(viewModel: AppViewModel, settings: AppSettings, uiState: com.luxj
     }
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val expandedWindow = maxWidth >= 840.dp
+        val expandedWindow = maxWidth >= 600.dp
         Scaffold(
             modifier = Modifier.fillMaxSize(),
             containerColor = MaterialTheme.colorScheme.background,

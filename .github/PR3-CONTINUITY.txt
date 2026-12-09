@@ -237,3 +237,10 @@ CONTINUATION UPDATE — 2026-12-09 (BLOCK 3 — CI COMPILER FAILURES DIAGNOSED)
   3. Screens.kt used Material3 Text for project topic chips without importing it; added the explicit import.
 - These are compile fixes, not UI behavior changes except restoring the already-required session deletion method and honoring the app animation preference.
 - Next CI run must pass before this block is marked complete. The standalone APK and UI instrumentation were skipped in failed run 48419504452; do not infer startup correctness from that run.
+
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 3 — ADAPTIVE BREAKPOINT AND REMOVED-SCREEN TEST)
+- Updated LuxjsonApp window-width breakpoint to 600dp for NavigationRail so medium windows (including DeX, resized desktop and split-screen windows) use rail navigation as recommended by Android's window size class guidance. Expanded content remains width-capped to avoid stretching text across desktop-wide windows.
+- NavigationSmokeTest no longer expects the removed Connections settings screen or the removed duplicate Account subtitle. It now verifies the visible Account login action and the AMOLED setting. Added a native Back dispatcher test for Settings -> Language -> Settings.
+- CI run 48420685702 was still in the compile/test step when this commit was prepared. The follow-up push intentionally supersedes that run so the next run tests the current UI/tests together.
+- Official breakpoint guidance: compact <600dp, medium 600–840dp, expanded 840–1200dp, large 1200–1600dp and extra-large >=1600dp; window classes are based on actual app window space and change at runtime. Source: https://developer.android.com/develop/adaptive-apps/guides/use-window-size-classes.
