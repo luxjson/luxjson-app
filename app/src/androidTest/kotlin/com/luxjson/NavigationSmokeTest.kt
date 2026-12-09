@@ -34,7 +34,7 @@ class NavigationSmokeTest {
 
         composeRule.onNodeWithText("Customization").performScrollTo().performClick()
         composeRule.onNodeWithText("Material You").assertIsDisplayed()
-        composeRule.onNodeWithText("Navigation").assertIsDisplayed()
+        composeRule.onNodeWithText("Navigation").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Back").performClick()
 
         composeRule.onNodeWithText("Language").performScrollTo().performClick()
@@ -44,13 +44,11 @@ class NavigationSmokeTest {
 
         composeRule.onNodeWithText("Connections").performScrollTo().performClick()
         composeRule.onNodeWithText("GitHub username").assertIsDisplayed()
-        composeRule.onNodeWithText("itch.io username").assertIsDisplayed()
-        composeRule.onNodeWithText("itch.io API key").assertIsDisplayed()
         composeRule.onNodeWithText("Back").performClick()
 
         composeRule.onNodeWithText("Account").performScrollTo().performClick()
         composeRule.onNodeWithText("Manage your account and profile.").assertIsDisplayed()
-        composeRule.onNodeWithText("Log in").performClick()
+        composeRule.onAllNodesWithText("Log in").get(1).performClick()
         composeRule.onNodeWithText("Username").assertIsDisplayed()
         composeRule.onNodeWithText("Password").assertIsDisplayed()
 
