@@ -18,6 +18,29 @@ if [[ ! -s "$APK" ]]; then
   exit 1
 fi
 
+echo "Reconnecting Android Debug Bridge after instrumentation..."
+adb start-server >/dev/null 2>&1 || true
+for attempt in $(seq 1 30); do
+  if adb devices | grep -q "[[:space:]]device$"; then break; fi
+  adb reconnect device >/dev/null 2>&1 || true
+  sleep 2
+done
+if ! adb devices | grep -q "[[:space:]]device$"; then
+  adb devices -l || true
+  echo "No online emulator is available for standalone APK startup." >&2
+  exit 1
+fi
+adb wait-for-device
+BOOTED=""
+for attempt in $(seq 1 60); do
+  BOOTED="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+  [[ "$BOOTED" == "1" ]] && break
+  sleep 2
+done
+if [[ "$BOOTED" != "1" ]]; then
+  echo "Android emulator did not finish booting after instrumentation." >&2
+  exit 1
+fi
 echo "Installing APK: $APK"
 ls -lh "$APK"
 adb install -r "$APK"

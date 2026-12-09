@@ -252,3 +252,10 @@ CONTINUATION UPDATE — 2026-12-09 (BLOCK 3 — SELF-UPDATER AND ACCESSIBILITY F
 - Added a permission recovery path: if Android does not allow this app to install packages yet, the app opens the per-app install permission screen and resumes the PackageInstaller flow when the user returns after granting permission.
 - Added release policy tests (version ordering, trusted HTTPS asset URL, APK extension, SHA-256 format and size limit).
 - The CI smoke script still needs the ADB reconnect/diagnostics-preservation refinement. All new updater code and the navigation description fix remain unvalidated until the next full CI run.
+
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 3 — ADB RECONNECT AND DIAGNOSTIC PRESERVATION)
+- Hardens the Android emulator smoke path after connectedDebugAndroidTest: restart ADB if needed, reconnect to the online emulator, wait for sys.boot_completed, then install the standalone Debug APK and launch MainActivity with am start -W.
+- Keeps the test exit code so failed UI tests cannot be hidden by a successful standalone launch.
+- Fixes the post-run workflow collector so it does not overwrite android-startup.log produced inside the live emulator with an inaccurate "no emulator" message after the runner has torn down the virtual device.
+- The next CI run will validate the Settings Updates UI, PackageInstaller integration, localized navigation semantics, native back, horizontal tab swipe, and independent APK startup.

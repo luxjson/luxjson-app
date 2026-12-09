@@ -77,12 +77,16 @@ jobs:
         if: always() && steps.emulator.outcome != 'skipped'
         run: |
           mkdir -p diagnostics
-          if timeout 5s adb get-state >/dev/null 2>&1; then
-            timeout 20s adb logcat -d -t 6000 > diagnostics/android-startup.log 2>&1 || true
-            timeout 10s adb shell dumpsys activity activities > diagnostics/activities.txt 2>&1 || true
-            timeout 10s adb shell pidof com.luxjson > diagnostics/app-pid.txt 2>&1 || true
-          else
-            echo "No emulator was connected during startup diagnostics." > diagnostics/android-startup.log
+          # The emulator script captures diagnostics while the AVD is alive.
+          # Preserve those files after the composite runner shuts the AVD down.
+          if [[ ! -s diagnostics/android-startup.log ]]; then
+            if timeout 5s adb get-state >/dev/null 2>&1; then
+              timeout 20s adb logcat -d -t 6000 > diagnostics/android-startup.log 2>&1 || true
+              timeout 10s adb shell dumpsys activity activities > diagnostics/activities-after-workflow.txt 2>&1 || true
+              timeout 10s adb shell pidof com.luxjson > diagnostics/app-pid-after-workflow.txt 2>&1 || true
+            else
+              echo "Emulator was unavailable after the runner step; in-runner diagnostics were not produced." > diagnostics/android-startup.log
+            fi
           fi
 
       - name: Upload Android test reports
