@@ -220,13 +220,21 @@ fun LuxjsonApp(viewModel: AppViewModel, settings: AppSettings, uiState: com.luxj
             }
             composable("login") { LoginScreen(viewModel, settings, uiState, navController) }
             composable("register") { RegisterScreen(viewModel, settings, navController) }
-            composable("insomnia") { InsomniaScreen(viewModel, settings, navController) }
+            composable("insomnia") { InsomniaScreen(viewModel, settings, uiState, navController) }
             composable("admin") { AdminScreen(viewModel, settings, uiState, navController) }
             composable("admin/posts") { AdminPostsScreen(viewModel, settings, uiState, navController) }
             composable("admin/reports") { AdminReportsScreen(viewModel, settings, uiState, navController) }
             composable("admin/post/{postId}") { entry ->
                 AdminPostFormScreen(viewModel, settings, uiState, entry.arguments?.getString("postId") ?: "new", navController)
             }
+            composable("admin/posts/new") {
+                AdminPostFormScreen(viewModel, settings, uiState, "new", navController)
+            }
+            composable("admin/posts/edit/{postId}") { entry ->
+                AdminPostFormScreen(viewModel, settings, uiState, entry.arguments?.getString("postId") ?: "new", navController)
+            }
+            composable("not-found") { NotFoundScreen(viewModel, settings, navController) }
+            composable("{unknown}") { NotFoundScreen(viewModel, settings, navController) }
         }
     }
     uiState.update?.let { update ->
