@@ -210,6 +210,7 @@ class TextsTest {
         listOf("pt", "en", "es", "fr", "de", "it").forEach { language ->
             screenKeys.forEach { key ->
                 val value = Texts.get(language, key)
+                assertTrue("$language:$key is missing from its own language dictionary", Texts.hasTranslation(language, key))
                 assertTrue("$language:$key is blank", value.isNotBlank())
                 assertNotEquals("$language:$key displays its raw translation key", key, value)
             }
