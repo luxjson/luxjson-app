@@ -37,7 +37,7 @@ class NavigationSmokeTest {
         composeRule.onNodeWithText("Search settings").assertIsDisplayed()
 
         composeRule.onNodeWithText("Customization").performScrollTo().performClick()
-        composeRule.onNodeWithText("Material You").assertIsDisplayed()
+        composeRule.onNodeWithText("Uses Android 12+ dynamic colors when available.", substring = false).assertIsDisplayed()
         composeRule.onNodeWithText("Navigation").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Floating").performScrollTo().performClick()
         composeRule.onNodeWithText("Back").performClick()
