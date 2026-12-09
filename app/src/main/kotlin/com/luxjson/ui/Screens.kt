@@ -69,6 +69,8 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -835,26 +837,71 @@ fun CommunityScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, 
     }
     }
     if (composer) {
-        AlertDialog(
+        Dialog(
             onDismissRequest = { if (!busy) composer = false },
-            title = { LText(tr(settings, "publish"), size = 25) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    NativeTextField(content, { if (it.length <= 500) content = it }, tr(settings, "postPlaceholder"), multiline = true, minLines = 5)
-                    LText("${content.length}/500", color = MaterialTheme.colorScheme.onSurfaceVariant, size = 11)
-                    status?.let { LText(it, color = MaterialTheme.colorScheme.error, size = 12) }
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Box(
+                modifier = Modifier.fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.5f))
+                    .imePadding()
+                    .padding(18.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    LCard(
+                        modifier = Modifier.fillMaxWidth().widthIn(max = 520.dp),
+                        radius = 30.dp,
+                        padding = 20.dp,
+                        background = MaterialTheme.colorScheme.surface
+                    ) {
+                        LText(tr(settings, "publish"), size = 25)
+                        NativeTextField(
+                            content,
+                            { if (it.length <= 500) content = it },
+                            tr(settings, "postPlaceholder"),
+                            multiline = true,
+                            minLines = 5,
+                            modifier = Modifier.heightIn(min = 150.dp)
+                        )
+                        status?.let { LText(it, color = MaterialTheme.colorScheme.error, size = 12) }
+                        LText(
+                            "${content.length}/500",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            size = 11
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(9.dp)
+                        ) {
+                            LSecondaryButton(
+                                tr(settings, "cancel"),
+                                modifier = Modifier.weight(1f)
+                            ) { composer = false }
+                            LPrimaryButton(
+                                if (busy) tr(settings, "publishing") else tr(settings, "publish"),
+                                onClick = {
+                                    busy = true
+                                    vm.createPost(content) { error ->
+                                        busy = false
+                                        if (error == null) {
+                                            composer = false
+                                            content = ""
+                                            status = null
+                                        } else status = error
+                                    }
+                                },
+                                modifier = Modifier.weight(1f),
+                                enabled = !busy && content.isNotBlank()
+                            )
+                        }
+                    }
                 }
-            },
-            confirmButton = {
-                TextButton(enabled = !busy && content.isNotBlank(), onClick = {
-                    busy = true
-                    vm.createPost(content) { error -> busy = false; if (error == null) { composer = false; content = ""; status = null } else status = error }
-                }) { LText(if (busy) tr(settings, "publishing") else tr(settings, "publish"), color = MaterialTheme.colorScheme.primary) }
-            },
-            dismissButton = { TextButton(onClick = { composer = false }) { LText(tr(settings, "cancel")) } },
-            containerColor = MaterialTheme.colorScheme.surface,
-            shape = RoundedCornerShape(30.dp)
-        )
+            }
+        }
     }
     if (deleteTarget != null) {
         AlertDialog(
@@ -1551,12 +1598,13 @@ private fun NativeTextField(
     multiline: Boolean = false,
     minLines: Int = 1,
     leading: androidx.compose.ui.graphics.vector.ImageVector? = null,
-    username: Boolean = false
+    username: Boolean = false,
+    modifier: Modifier = Modifier
 ) {
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         placeholder = { LText(placeholder, color = MaterialTheme.colorScheme.onSurfaceVariant, size = 13) },
         singleLine = !multiline,
         minLines = minLines,
