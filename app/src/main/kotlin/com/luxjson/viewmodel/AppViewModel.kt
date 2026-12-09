@@ -88,6 +88,7 @@ class AppViewModel(
                 val projects = repository.fetchProjects(username)
                 _state.value = _state.value.copy(profile = profile, projects = projects, loadingProjects = false)
             } catch (error: Exception) {
+                clearExpiredSession(error)
                 NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
                 _state.value = _state.value.copy(loadingProjects = false, lastError = error.message)
             }
@@ -101,6 +102,7 @@ class AppViewModel(
                 val posts = repository.fetchBlogPosts()
                 _state.value = _state.value.copy(blogPosts = posts, loadingBlog = false)
             } catch (error: Exception) {
+                clearExpiredSession(error)
                 NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
                 _state.value = _state.value.copy(loadingBlog = false, lastError = error.message)
             }
@@ -112,6 +114,7 @@ class AppViewModel(
             try {
                 onResult(repository.fetchBlogPost(slug), null)
             } catch (error: Exception) {
+                clearExpiredSession(error)
                 NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
                 onResult(null, error.message)
             }
@@ -125,6 +128,7 @@ class AppViewModel(
                 val posts = repository.fetchCommunityPosts()
                 _state.value = _state.value.copy(communityPosts = posts, loadingCommunity = false)
             } catch (error: Exception) {
+                clearExpiredSession(error)
                 NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
                 _state.value = _state.value.copy(loadingCommunity = false, lastError = error.message)
             }
@@ -145,6 +149,7 @@ class AppViewModel(
                     )
                 )
             } catch (error: Exception) {
+                clearExpiredSession(error)
                 NativeDebugLog.record("WARNING", "update-check", error.message ?: error.javaClass.simpleName)
             }
         }
@@ -173,6 +178,7 @@ class AppViewModel(
                 val latency = repository.health()
                 _state.value = _state.value.copy(serverOnline = true, serverLatencyMs = latency)
             } catch (error: Exception) {
+                clearExpiredSession(error)
                 NativeDebugLog.record("WARNING", "server-health", error.message ?: "Health check failed.")
                 _state.value = _state.value.copy(serverOnline = false, serverLatencyMs = null)
             }
@@ -187,6 +193,7 @@ class AppViewModel(
                 refreshCommunity()
                 onResult(session, null)
             } catch (error: Exception) {
+                clearExpiredSession(error)
                 NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
                 onResult(null, error.message ?: "Login failed.")
             }
@@ -199,6 +206,7 @@ class AppViewModel(
                 repository.register(name, username, password, confirm)
                 onResult(null)
             } catch (error: Exception) {
+                clearExpiredSession(error)
                 NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
                 onResult(error.message ?: "Registration failed.")
             }
@@ -220,6 +228,7 @@ class AppViewModel(
                 refreshCommunity()
                 onResult(null)
             } catch (error: Exception) {
+                clearExpiredSession(error)
                 NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
                 onResult(error.message)
             }
@@ -232,6 +241,7 @@ class AppViewModel(
                 repository.likePost(id)
                 refreshCommunity()
             } catch (error: Exception) {
+                clearExpiredSession(error)
                 NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
                 _state.value = _state.value.copy(lastError = error.message)
             }
@@ -247,6 +257,7 @@ class AppViewModel(
                 )
                 onResult(null)
             } catch (error: Exception) {
+                clearExpiredSession(error)
                 NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
                 onResult(error.message)
             }
@@ -261,6 +272,7 @@ class AppViewModel(
                 refreshCommunity()
                 onResult(null)
             } catch (error: Exception) {
+                clearExpiredSession(error)
                 NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
                 onResult(error.message)
             }
@@ -288,6 +300,7 @@ class AppViewModel(
                 repository.sendContactEmail(name, email, subject, message)
                 onResult(null)
             } catch (error: Exception) {
+                clearExpiredSession(error)
                 NativeDebugLog.record("ERROR", "contact", error.message ?: error.javaClass.simpleName)
                 onResult(error.message ?: "Could not send the contact message.")
             }
@@ -308,6 +321,7 @@ class AppViewModel(
                     loadingReports = false
                 )
             } catch (error: Exception) {
+                clearExpiredSession(error)
                 NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
                 _state.value = _state.value.copy(loadingAdmin = false, lastError = error.message)
             }
@@ -319,6 +333,7 @@ class AppViewModel(
             try {
                 onResult(repository.adminPost(id), null)
             } catch (error: Exception) {
+                clearExpiredSession(error)
                 NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
                 onResult(null, error.message ?: "Could not load this post.")
             }
@@ -332,6 +347,7 @@ class AppViewModel(
                 val posts = repository.adminPosts()
                 _state.value = _state.value.copy(adminPosts = posts, loadingAdmin = false)
             } catch (error: Exception) {
+                clearExpiredSession(error)
                 NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
                 _state.value = _state.value.copy(loadingAdmin = false, lastError = error.message)
             }
@@ -353,6 +369,7 @@ class AppViewModel(
                 loadAdminPosts()
                 onResult(null)
             } catch (error: Exception) {
+                clearExpiredSession(error)
                 NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
                 onResult(error.message ?: "Could not save this post.")
             }
@@ -366,6 +383,7 @@ class AppViewModel(
                 _state.value = _state.value.copy(adminPosts = _state.value.adminPosts.filterNot { it.id == id })
                 onResult(null)
             } catch (error: Exception) {
+                clearExpiredSession(error)
                 NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
                 onResult(error.message)
             }
@@ -379,6 +397,7 @@ class AppViewModel(
                 val reports = repository.reportedPosts()
                 _state.value = _state.value.copy(reportedPosts = reports, loadingReports = false)
             } catch (error: Exception) {
+                clearExpiredSession(error)
                 NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
                 _state.value = _state.value.copy(loadingReports = false, lastError = error.message)
             }
@@ -394,6 +413,7 @@ class AppViewModel(
                 )
                 onResult(null)
             } catch (error: Exception) {
+                clearExpiredSession(error)
                 NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
                 onResult(error.message)
             }
@@ -406,6 +426,7 @@ class AppViewModel(
                 val posts = repository.fetchUserPosts(userId)
                 _state.value = _state.value.copy(userPosts = posts)
             } catch (error: Exception) {
+                clearExpiredSession(error)
                 NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
                 _state.value = _state.value.copy(lastError = error.message)
             }
@@ -437,6 +458,7 @@ class AppViewModel(
                 }
                 onResult(null)
             } catch (error: Exception) {
+                clearExpiredSession(error)
                 NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
                 onResult(error.message)
             }
