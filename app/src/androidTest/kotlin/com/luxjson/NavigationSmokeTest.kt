@@ -38,6 +38,7 @@ class NavigationSmokeTest {
         composeRule.onNodeWithText("English").assertIsDisplayed()
         pressBack()
         composeRule.onNodeWithText("Search settings").assertIsDisplayed()
+        composeRule.onNodeWithText("Updates").performScrollTo().assertIsDisplayed()
     }
 
     @Test

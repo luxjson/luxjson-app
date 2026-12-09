@@ -186,7 +186,7 @@ fun LuxjsonApp(viewModel: AppViewModel, settings: AppSettings, uiState: com.luxj
                                         ) {
                                             Icon(
                                                 tab.icon,
-                                                contentDescription = null,
+                                                contentDescription = Texts.get(settings.language, tab.labelKey),
                                                 tint = if (selected) MaterialTheme.colorScheme.primary
                                                 else MaterialTheme.colorScheme.onSurfaceVariant,
                                                 modifier = Modifier.size(24.dp)
@@ -219,7 +219,7 @@ fun LuxjsonApp(viewModel: AppViewModel, settings: AppSettings, uiState: com.luxj
                             NavigationRailItem(
                                 selected = currentRoute == tab.route,
                                 onClick = { navigateToTab(tab.route) },
-                                icon = { Icon(tab.icon, contentDescription = null) },
+                                icon = { Icon(tab.icon, contentDescription = Texts.get(settings.language, tab.labelKey)) },
                                 label = { Text(Texts.get(settings.language, tab.labelKey), fontFamily = LuxFont) },
                                 alwaysShowLabel = true
                             )

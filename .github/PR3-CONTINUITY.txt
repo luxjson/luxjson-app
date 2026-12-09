@@ -244,3 +244,11 @@ CONTINUATION UPDATE — 2026-12-09 (BLOCK 3 — ADAPTIVE BREAKPOINT AND REMOVED-
 - NavigationSmokeTest no longer expects the removed Connections settings screen or the removed duplicate Account subtitle. It now verifies the visible Account login action and the AMOLED setting. Added a native Back dispatcher test for Settings -> Language -> Settings.
 - CI run 48420685702 was still in the compile/test step when this commit was prepared. The follow-up push intentionally supersedes that run so the next run tests the current UI/tests together.
 - Official breakpoint guidance: compact <600dp, medium 600–840dp, expanded 840–1200dp, large 1200–1600dp and extra-large >=1600dp; window classes are based on actual app window space and change at runtime. Source: https://developer.android.com/develop/adaptive-apps/guides/use-window-size-classes.
+
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 3 — SELF-UPDATER AND ACCESSIBILITY FIX)
+- The latest emulator report found that the horizontal tab swipe test passes and Home renders, but primary navigation assertions failed because classic bottom navigation and Navigation Rail supplied null content descriptions. The pending root UI revision gives both variants localized tab descriptions.
+- The Settings Updates screen is wired to stable GitHub Release checks and the existing popup style. The download path checks the GitHub URL, asset size, SHA-256, package id/versionCode/versionName and signing certificates, then sends the validated file to PackageInstaller.Session with USER_ACTION_REQUIRED.
+- Added a permission recovery path: if Android does not allow this app to install packages yet, the app opens the per-app install permission screen and resumes the PackageInstaller flow when the user returns after granting permission.
+- Added release policy tests (version ordering, trusted HTTPS asset URL, APK extension, SHA-256 format and size limit).
+- The CI smoke script still needs the ADB reconnect/diagnostics-preservation refinement. All new updater code and the navigation description fix remain unvalidated until the next full CI run.

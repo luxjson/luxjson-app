@@ -16,6 +16,7 @@ import com.luxjson.data.AppUpdate
 import com.luxjson.data.AuthSession
 import com.luxjson.data.BlogPost
 import com.luxjson.data.SettingsRepository
+import com.luxjson.data.ReleasePolicy
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -126,45 +127,103 @@ class AppViewModel(
             } catch (error: Exception) {
                 clearExpiredSession(error)
                 NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
-                _state.value = _state.value.copy(loadingCommunity = false, lastError = error.message)
-            }
-        }
-    }
-
-    fun checkForUpdate() {
+                _state.value = _state.value.copy(loadingCommunity = false, lastError = error.me    fun checkForUpdate() {
         viewModelScope.launch {
+            _state.value = _state.value.copy(
+                checkingUpdate = true,
+                update = null,
+                updateCheckMessage = null,
+                updateError = null
+            )
             try {
                 val release = repository.latestRelease()
-                if (release.optBoolean("draft") || release.optBoolean("prerelease")) return@launch
+                if (release.optBoolean("draft") || release.optBoolean("prerelease")) {
+                    _state.value = _state.value.copy(updateCheckMessage = "releaseUnavailable")
+                    return@launch
+                }
                 val tag = release.optString("tag_name").trim()
-                if (tag.isBlank() || !isNewerVersion(tag, BuildConfig.VERSION_NAME)) return@launch
+                if (!ReleasePolicy.isNewerVersion(tag, BuildConfig.VERSION_NAME)) {
+                    _state.value = _state.value.copy(updateCheckMessage = "upToDate")
+                    return@launch
+                }
+                val assets = release.optJSONArray("assets") ?: org.json.JSONArray()
+                val apkAsset = (0 until assets.length())
+                    .mapNotNull { assets.optJSONObject(it) }
+                    .firstOrNull { it.optString("name").endsWith(".apk", ignoreCase = true) }
+                if (apkAsset == null) {
+                    _state.value = _state.value.copy(updateCheckMessage = "updateAssetUnavailable")
+                    return@launch
+                }
+                val assetUrl = apkAsset.optString("browser_download_url")
+                val assetName = apkAsset.optString("name")
+                val assetSize = apkAsset.optLong("size", 0L)
+                val digest = apkAsset.optString("digest")
+                if (!ReleasePolicy.isValidApkAsset(assetName, assetUrl, assetSize, digest)) {
+                    _state.value = _state.value.copy(updateCheckMessage = "updateAssetUnavailable")
+                    return@launch
+                }
+                val cleanVersion = tag.removePrefix("v").removePrefix("V")
                 _state.value = _state.value.copy(
                     update = AppUpdate(
-                        version = tag.removePrefix("v").removePrefix("V"),
-                        name = release.optString("name").ifBlank { tag }
-                    )
+                        version = cleanVersion,
+                        name = release.optString("name").ifBlank { tag },
+                        assetUrl = assetUrl,
+                        assetName = assetName,
+                        assetSize = assetSize,
+                        sha256 = digest,
+                        releaseNotes = release.optString("body").take(6000)
+                    ),
+                    updateCheckMessage = "updateAvailable"
                 )
             } catch (error: Exception) {
                 clearExpiredSession(error)
                 NativeDebugLog.record("WARNING", "update-check", error.message ?: error.javaClass.simpleName)
+                _state.value = _state.value.copy(
+                    updateError = error.message ?: "Release check failed."
+                )
+            } finally {
+                _state.value = _state.value.copy(checkingUpdate = false)
             }
         }
+    }
+
+    fun downloadUpdate() {
+        val update = _state.value.update ?: return
+        viewModelScope.launch {
+            _state.value = _state.value.copy(
+                downloadingUpdate = true,
+                updateDownloadProgress = 0,
+                downloadedUpdatePath = null,
+                updateError = null
+            )
+            try {
+                val file = repository.downloadAndVerifyUpdate(update) { progress ->
+                    _state.value = _state.value.copy(updateDownloadProgress = progress)
+                }
+                _state.value = _state.value.copy(
+                    downloadingUpdate = false,
+                    updateDownloadProgress = 100,
+                    downloadedUpdatePath = file.absolutePath
+                )
+            } catch (error: Exception) {
+                NativeDebugLog.record("ERROR", "update-download", error.message ?: error.javaClass.simpleName)
+                _state.value = _state.value.copy(
+                    downloadingUpdate = false,
+                    updateError = error.message ?: "The update download failed."
+                )
+            }
+        }
+    }
+
+    fun clearDownloadedUpdate() {
+        _state.value = _state.value.copy(downloadedUpdatePath = null)
     }
 
     fun dismissUpdate() {
         _state.value = _state.value.copy(update = null)
     }
 
-    private fun isNewerVersion(latest: String, current: String): Boolean {
-        fun parts(value: String): List<Int>? {
-            val match = Regex("^[vV]?(\\d+(?:\\.\\d+){0,2})").find(value.trim()) ?: return null
-            return (match.groupValues[1].split('.').mapNotNull(String::toIntOrNull) + listOf(0, 0)).take(3)
-        }
-        val candidate = parts(latest) ?: return false
-        val installed = parts(current) ?: return false
-        for (index in 0..2) {
-            if (candidate[index] > installed[index]) return true
-            if (candidate[index] < installed[index]) return false
+
         }
         return false
     }

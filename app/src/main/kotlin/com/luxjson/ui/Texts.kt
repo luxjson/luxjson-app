@@ -1681,6 +1681,59 @@ object Texts {
             "de" to "Verwendet reines Schwarz im Dunkelmodus auf OLED-Displays.",
             "it" to "Usa superfici completamente nere in modalità scura sugli schermi OLED."
         )[language]
+        "updates" -> mapOf(
+            "pt" to "Atualizações", "en" to "Updates", "es" to "Actualizaciones",
+            "fr" to "Mises à jour", "de" to "Updates", "it" to "Aggiornamenti"
+        )[language]
+        "updatesDesc" -> mapOf(
+            "pt" to "Verifique se há uma nova versão oficial do luxjson.",
+            "en" to "Check whether a new official luxjson version is available.",
+            "es" to "Comprueba si hay una nueva versión oficial de luxjson.",
+            "fr" to "Vérifiez si une nouvelle version officielle de luxjson est disponible.",
+            "de" to "Prüfen, ob eine neue offizielle luxjson-Version verfügbar ist.",
+            "it" to "Controlla se è disponibile una nuova versione ufficiale di luxjson."
+        )[language]
+        "checkUpdates" -> mapOf(
+            "pt" to "Verificar atualizações", "en" to "Check for updates", "es" to "Buscar actualizaciones",
+            "fr" to "Rechercher des mises à jour", "de" to "Nach Updates suchen", "it" to "Cerca aggiornamenti"
+        )[language]
+        "checkingUpdates" -> mapOf(
+            "pt" to "Verificando atualizações…", "en" to "Checking for updates…", "es" to "Buscando actualizaciones…",
+            "fr" to "Recherche des mises à jour…", "de" to "Suche nach Updates…", "it" to "Ricerca aggiornamenti…"
+        )[language]
+        "upToDate" -> mapOf(
+            "pt" to "Você já está na versão mais recente.", "en" to "You're already on the latest version.",
+            "es" to "Ya tienes la versión más reciente.", "fr" to "Vous utilisez déjà la dernière version.",
+            "de" to "Du verwendest bereits die neueste Version.", "it" to "Stai già usando la versione più recente."
+        )[language]
+        "releaseUnavailable" -> mapOf(
+            "pt" to "Não há uma versão estável disponível no momento.", "en" to "No stable release is available right now.",
+            "es" to "No hay una versión estable disponible ahora.", "fr" to "Aucune version stable n'est disponible pour le moment.",
+            "de" to "Derzeit ist keine stabile Version verfügbar.", "it" to "Al momento non è disponibile una versione stabile."
+        )[language]
+        "updateAssetUnavailable" -> mapOf(
+            "pt" to "A versão mais recente não contém um APK verificável.", "en" to "The latest release does not contain a verifiable APK.",
+            "es" to "La última versión no contiene un APK verificable.", "fr" to "La dernière version ne contient pas d'APK vérifiable.",
+            "de" to "Die neueste Version enthält keine überprüfbare APK.", "it" to "L'ultima versione non contiene un APK verificabile."
+        )[language]
+        "updateDownloading" -> mapOf(
+            "pt" to "Baixando e verificando o APK…", "en" to "Downloading and verifying APK…", "es" to "Descargando y verificando el APK…",
+            "fr" to "Téléchargement et vérification de l'APK…", "de" to "APK wird heruntergeladen und überprüft…",
+            "it" to "Download e verifica dell'APK…"
+        )[language]
+        "preparingInstaller" -> mapOf(
+            "pt" to "Abrindo o instalador do Android…", "en" to "Opening the Android installer…", "es" to "Abriendo el instalador de Android…",
+            "fr" to "Ouverture de l'installateur Android…", "de" to "Android-Installationsprogramm wird geöffnet…",
+            "it" to "Apertura del programma di installazione Android…"
+        )[language]
+        "allowUnknownSources" -> mapOf(
+            "pt" to "Autorize a instalação de apps para o luxjson nas configurações do Android. Ao voltar, a instalação será aberta automaticamente.",
+            "en" to "Allow app installs for luxjson in Android settings. When you return, the installer will open automatically.",
+            "es" to "Permite instalaciones de apps para luxjson en los ajustes de Android. Al volver, el instalador se abrirá automáticamente.",
+            "fr" to "Autorisez l'installation d'applications pour luxjson dans les paramètres Android. À votre retour, l'installation s'ouvrira automatiquement.",
+            "de" to "Erlaube App-Installationen für luxjson in den Android-Einstellungen. Bei der Rückkehr öffnet sich der Installer automatisch.",
+            "it" to "Consenti le installazioni di app per luxjson nelle impostazioni Android. Al ritorno, il programma di installazione si aprirà automaticamente."
+        )[language]
         "demo" -> mapOf(
             "pt" to "Demo",
             "en" to "Demo",

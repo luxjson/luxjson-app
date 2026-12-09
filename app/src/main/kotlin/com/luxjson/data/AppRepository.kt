@@ -1,6 +1,9 @@
 package com.luxjson.data
 
 import android.content.Context
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
+import android.os.Build
 import android.net.Uri
 import com.luxjson.BuildConfig
 import kotlinx.coroutines.Dispatchers
@@ -15,12 +18,16 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
+import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
 class ApiFailure(val status: Int, message: String, val invalidatesSession: Boolean = false) : IOException(message)
 
 class AppRepository(context: Context) {
+    private val appContext = context.applicationContext
     private val sessions = SecureTokenStore(context)
     private val client = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)
@@ -211,6 +218,190 @@ class AppRepository(context: Context) {
             JSONObject(raw)
         }
     }
+    suspend fun downloadAndVerifyUpdate(
+        update: AppUpdate,
+        onProgress: (Int) -> Unit
+    ): File = withContext(Dispatchers.IO) {
+        val maxApkBytes = 200L * 1024L * 1024L
+        require(update.assetSize in 1L..maxApkBytes) { "The APK size is outside the permitted limit." }
+        require(update.assetName.endsWith(".apk", ignoreCase = true)) { "The GitHub release asset is not an APK." }
+        val expectedDigest = Regex("^sha256:([0-9a-fA-F]{64})$")
+            .matchEntire(update.sha256.trim())
+            ?.groupValues?.get(1)?.lowercase()
+            ?: throw IOException("GitHub did not provide a valid SHA-256 digest for this APK.")
+
+        val allowedHosts = setOf(
+            "github.com",
+            "release-assets.githubusercontent.com",
+            "objects.githubusercontent.com",
+            "github-releases.githubusercontent.com"
+        )
+        var url = update.assetUrl.toHttpUrlOrNull()
+            ?: throw IOException("The release download URL is invalid.")
+        require(url.scheme == "https" && url.host == "github.com" && url.username.isEmpty() && url.password.isEmpty()) {
+            "The initial release URL is not a trusted GitHub URL."
+        }
+        require(url.encodedPath.startsWith("/luxjson/luxjson-app/releases/download/")) {
+            "The release URL does not belong to this app's GitHub repository."
+        }
+
+        val downloadClient = client.newBuilder()
+            .connectTimeout(12, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .writeTimeout(30, TimeUnit.SECONDS)
+            .callTimeout(3, TimeUnit.MINUTES)
+            .followRedirects(false)
+            .followSslRedirects(false)
+            .build()
+        val updateDirectory = File(appContext.cacheDir, "updates")
+        if (!updateDirectory.exists() && !updateDirectory.mkdirs()) {
+            throw IOException("Could not create the update cache directory.")
+        }
+        val safeVersion = update.version.replace(Regex("[^A-Za-z0-9._-]"), "_")
+        val apkFile = File(updateDirectory, "luxjson-" + safeVersion + ".apk")
+        if (apkFile.exists() && !apkFile.delete()) {
+            throw IOException("Could not replace the previous cached update.")
+        }
+
+        var downloaded = false
+        try {
+            for (redirectCount in 0..3) {
+                val request = Request.Builder()
+                    .url(url)
+                    .header("Accept", "application/octet-stream")
+                    .get()
+                    .build()
+                downloadClient.newCall(request).execute().use { response ->
+                    if (response.isRedirect) {
+                        if (redirectCount == 3) throw IOException("The GitHub asset redirected too many times.")
+                        val location = response.header("Location")
+                            ?: throw IOException("GitHub returned a redirect without a destination.")
+                        val nextUrl = url.resolve(location)
+                            ?: throw IOException("GitHub returned an invalid redirect destination.")
+                        require(
+                            nextUrl.scheme == "https" &&
+                            nextUrl.username.isEmpty() &&
+                            nextUrl.password.isEmpty() &&
+                            nextUrl.host in allowedHosts
+                        ) {
+                            "The APK redirect points to an untrusted host."
+                        }
+                        url = nextUrl
+                    } else {
+                        if (response.code != 200) {
+                            throw IOException("The APK download failed with HTTP " + response.code + ".")
+                        }
+                        val body = response.body ?: throw IOException("The APK response is empty.")
+                        val contentLength = body.contentLength()
+                        if (contentLength > maxApkBytes ||
+                            (contentLength >= 0L && contentLength != update.assetSize)
+                        ) {
+                            throw IOException("The APK response size does not match the GitHub release metadata.")
+                        }
+
+                        val digest = MessageDigest.getInstance("SHA-256")
+                        var totalBytes = 0L
+                        body.byteStream().use { input ->
+                            FileOutputStream(apkFile).use { output ->
+                                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                                while (true) {
+                                    val count = input.read(buffer)
+                                    if (count < 0) break
+                                    totalBytes += count
+                                    if (totalBytes > maxApkBytes || totalBytes > update.assetSize) {
+                                        throw IOException("The APK exceeds the expected download size.")
+                                    }
+                                    digest.update(buffer, 0, count)
+                                    output.write(buffer, 0, count)
+                                    onProgress(
+                                        ((totalBytes * 100L) / update.assetSize).toInt().coerceIn(0, 99)
+                                    )
+                                }
+                                output.flush()
+                                output.fd.sync()
+                            }
+                        }
+                        if (totalBytes != update.assetSize) {
+                            throw IOException("The downloaded APK is incomplete.")
+                        }
+                        val actualDigest = digest.digest().joinToString("") { "%02x".format(it) }
+                        if (actualDigest != expectedDigest) {
+                            throw IOException("The APK SHA-256 digest does not match the GitHub release.")
+                        }
+                        verifyDownloadedApk(apkFile, update)
+                        onProgress(100)
+                        downloaded = true
+                    }
+                }
+                if (downloaded) break
+            }
+            if (!downloaded) throw IOException("The APK could not be downloaded.")
+            apkFile
+        } catch (error: Exception) {
+            apkFile.delete()
+            throw error
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun verifyDownloadedApk(file: File, update: AppUpdate) {
+        val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            PackageManager.GET_SIGNING_CERTIFICATES
+        } else {
+            PackageManager.GET_SIGNATURES
+        }
+        val packageManager = appContext.packageManager
+        val installed = packageManager.getPackageInfo(appContext.packageName, flags)
+        val archive = packageManager.getPackageArchiveInfo(file.absolutePath, flags)
+            ?: throw IOException("Android could not read the downloaded APK.")
+        if (archive.packageName != appContext.packageName) {
+            throw IOException("The downloaded APK belongs to a different Android package.")
+        }
+        val expectedVersion = update.version.removePrefix("v").removePrefix("V")
+        if (archive.versionName != expectedVersion || archive.versionCode <= installed.versionCode) {
+            throw IOException("The APK version does not match the newer GitHub release.")
+        }
+
+        fun signatureDigests(info: PackageInfo): Set<String> {
+            val signatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                info.signingInfo?.apkContentsSigners
+                    ?: throw IOException("The APK signing information is unavailable.")
+            } else {
+                info.signatures ?: throw IOException("The APK signing information is unavailable.")
+            }
+            return signatures.map { signature ->
+                MessageDigest.getInstance("SHA-256").digest(signature.toByteArray())
+                    .joinToString("") { byte -> "%02x".format(byte) }
+            }.toSet()
+        }
+
+        val archiveSigners = signatureDigests(archive)
+        val installedSigningInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            installed.signingInfo ?: throw IOException("The installed app signing information is unavailable.")
+        } else null
+        val trustedInstalledSigners = if (installedSigningInfo != null) {
+            val history = if (installedSigningInfo.hasMultipleSigners()) {
+                installedSigningInfo.apkContentsSigners
+            } else {
+                installedSigningInfo.signingCertificateHistory
+            }
+            history.map { signature ->
+                MessageDigest.getInstance("SHA-256").digest(signature.toByteArray())
+                    .joinToString("") { byte -> "%02x".format(byte) }
+            }.toSet()
+        } else {
+            signatureDigests(installed)
+        }
+        val signerMatch = if (installedSigningInfo?.hasMultipleSigners() == true) {
+            archiveSigners == trustedInstalledSigners
+        } else {
+            archiveSigners.size == 1 && trustedInstalledSigners.containsAll(archiveSigners)
+        }
+        if (!signerMatch) {
+            throw IOException("The APK signature does not match the installed luxjson app.")
+        }
+    }
+
     suspend fun checkServerRoutes(): Pair<List<ServerRouteStatus>, Long> = withContext(Dispatchers.IO) {
         val routes = listOf(
             "GET" to "/health",

@@ -94,6 +94,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -107,6 +109,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -123,10 +128,13 @@ import com.luxjson.data.AppUiState
 import com.luxjson.data.BlogPost
 import com.luxjson.data.CommunityPost
 import com.luxjson.data.NativeDebugLog
+import com.luxjson.data.UpdateInstaller
+import com.luxjson.data.UpdateInstallResult
 import com.luxjson.data.Project
 import com.luxjson.ui.theme.AccentColors
 import com.luxjson.viewmodel.AppViewModel
 import kotlinx.coroutines.launch
+import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -1137,6 +1145,7 @@ fun SettingsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
     val entries = listOf(
         listOf("appearance", "customization", "customizationDesc", "palette"),
         listOf("language", "language", "languageDesc", "language"),
+        listOf("updates", "updates", "updatesDesc", "update"),
         listOf("account", "accountTitle", "accountDesc", "account"),
         listOf("support", "supportTitle", "supportDesc", "favorite"),
         listOf("links", "linksTitle", "linksDesc", "public")
@@ -1270,6 +1279,7 @@ private fun SettingTile(title: String, description: String, iconName: String, on
     val icon = when (iconName) {
         "palette" -> Icons.Default.Palette
         "language" -> Icons.Default.Language
+        "update" -> Icons.Default.RestartAlt
         "link" -> Icons.Default.Link
         "account" -> Icons.Default.Person
         "favorite" -> Icons.Default.FavoriteBorder
@@ -1345,6 +1355,98 @@ fun SettingsDetailScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSt
                 }
             }
 
+            "updates" -> item {
+                val context = LocalContext.current
+                val lifecycleOwner = LocalLifecycleOwner.current
+                var installPermissionRequired by rememberSaveable { mutableStateOf(false) }
+                var installError by rememberSaveable { mutableStateOf<String?>(null) }
+                val downloadedPath = state.downloadedUpdatePath
+                val beginInstall: (String) -> Unit = { path ->
+                    runCatching { UpdateInstaller.install(context, File(path)) }
+                        .onSuccess { result ->
+                            when (result) {
+                                UpdateInstallResult.REQUESTED -> {
+                                    installPermissionRequired = false
+                                    installError = null
+                                    vm.clearDownloadedUpdate()
+                                }
+                                UpdateInstallResult.PERMISSION_REQUIRED -> {
+                                    installPermissionRequired = true
+                                    installError = "allowUnknownSources"
+                                }
+                            }
+                        }
+                        .onFailure { error ->
+                            installError = error.message ?: "Install request failed."
+                        }
+                }
+                val currentBeginInstall by rememberUpdatedState(beginInstall)
+                LaunchedEffect(downloadedPath) {
+                    downloadedPath?.let { currentBeginInstall(it) }
+                }
+                DisposableEffect(lifecycleOwner, downloadedPath, installPermissionRequired) {
+                    val observer = LifecycleEventObserver { _, event ->
+                        if (event == Lifecycle.Event.ON_RESUME &&
+                            installPermissionRequired &&
+                            downloadedPath != null &&
+                            UpdateInstaller.canInstallPackages(context)
+                        ) {
+                            currentBeginInstall(downloadedPath)
+                        }
+                    }
+                    lifecycleOwner.lifecycle.addObserver(observer)
+                    onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+                }
+                LCard(radius = 28.dp, padding = 19.dp) {
+                    LText(tr(settings, "updatesDesc"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 13)
+                    if (state.checkingUpdate) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                            LText(tr(settings, "checkingUpdates"), size = 13)
+                        }
+                    }
+                    state.updateCheckMessage?.let { message ->
+                        LText(tr(settings, message), size = 13, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    state.updateError?.let { error ->
+                        LText(error, size = 12, color = MaterialTheme.colorScheme.error)
+                    }
+                    installError?.let { message ->
+                        LText(
+                            if (message == "allowUnknownSources") tr(settings, message) else message,
+                            size = 12,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                    if (state.downloadingUpdate) {
+                        androidx.compose.material3.LinearProgressIndicator(
+                            progress = { state.updateDownloadProgress / 100f },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        LText(
+                            tr(settings, "updateDownloading") + " " + state.updateDownloadProgress + "%",
+                            size = 12,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    if (downloadedPath != null) {
+                        LText(tr(settings, "preparingInstaller"), size = 13, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    LPrimaryButton(
+                        if (state.checkingUpdate) tr(settings, "checkingUpdates") else tr(settings, "checkUpdates"),
+                        { vm.checkForUpdate() },
+                        enabled = !state.checkingUpdate && !state.downloadingUpdate && downloadedPath == null
+                    )
+                }
+                if (state.update != null && !state.downloadingUpdate && downloadedPath == null) {
+                    UpdateDialog(
+                        update = state.update,
+                        settings = settings,
+                        onLater = { vm.dismissUpdate() },
+                        onDownload = { vm.downloadUpdate() }
+                    )
+                }
+            }
             "account" -> item {
                 val session = state.session
                 if (session == null) {
@@ -1540,6 +1642,7 @@ fun SettingsDetailScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSt
 private fun sectionTitle(settings: AppSettings, section: String): String = tr(settings, when (section) {
     "appearance" -> "customization"
     "language" -> "language"
+    "updates" -> "updates"
     "connections" -> "connectionsTitle"
     "account" -> "accountTitle"
     "support" -> "supportTitle"

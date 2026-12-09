@@ -104,12 +104,23 @@ data class ReportedPost(
 )
 data class AppUpdate(
     val version: String,
-    val name: String
+    val name: String,
+    val assetUrl: String,
+    val assetName: String,
+    val assetSize: Long,
+    val sha256: String,
+    val releaseNotes: String
 )
 
 data class AppUiState(
     val session: AuthSession? = null,
     val update: AppUpdate? = null,
+    val checkingUpdate: Boolean = false,
+    val updateCheckMessage: String? = null,
+    val downloadingUpdate: Boolean = false,
+    val updateDownloadProgress: Int = 0,
+    val downloadedUpdatePath: String? = null,
+    val updateError: String? = null,
     val profile: GithubProfile? = null,
     val projects: List<Project> = emptyList(),
     val blogPosts: List<BlogPost> = emptyList(),
