@@ -66,6 +66,10 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.AdminPanelSettings
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.RocketLaunch
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.BusinessCenter
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -296,13 +300,13 @@ fun HomeScreen(
                     LText(tr(settings, "builtWithPurpose"), size = 27, modifier = Modifier.weight(1f))
                     Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(46.dp)) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.Code, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(23.dp))
+                            Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(23.dp))
                         }
                     }
                 }
                 LText(tr(settings, "overviewDesc"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 13)
                 Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    QuickStat(Icons.Default.Code, state.profile?.publicRepos?.toString() ?: "—", tr(settings, "projectsStat"), Modifier.weight(1f))
+                    QuickStat(Icons.Default.Code, state.profile?.publicRepos?.toString() ?: "0", tr(settings, "projectsStat"), Modifier.weight(1f))
                     QuickStat(Icons.Default.Article, "03", tr(settings, "postsStat"), Modifier.weight(1f))
                 }
             }
@@ -310,7 +314,7 @@ fun HomeScreen(
         item { SectionTitle(tr(settings, "ideasIntoReality")) }
         item {
             Column {
-                BuildItem("01", tr(settings, "software"), tr(settings, "softwareDesc"), Icons.Default.Code)
+                BuildItem("01", tr(settings, "software"), tr(settings, "softwareDesc"), Icons.Default.Terminal)
                 BuildItem("02", tr(settings, "communityBuild"), tr(settings, "communityBuildDesc"), Icons.Default.People)
                 BuildItem("03", tr(settings, "web"), tr(settings, "webDesc"), Icons.Default.Language)
             }
@@ -324,7 +328,7 @@ fun HomeScreen(
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(48.dp)) {
                             Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.Code, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
+                                Icon(Icons.Default.RocketLaunch, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
                             }
                         }
                         Icon(Icons.Default.ArrowOutward, contentDescription = null, tint = MaterialTheme.colorScheme.surface)
@@ -396,8 +400,8 @@ private fun SocialFooter(settings: AppSettings, onInfo: () -> Unit) {
         LText(tr(settings, "homeShort"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 12)
         Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
             SocialIconButton(Icons.Default.Code, "GitHub") { openExternal("https://github.com/luxjson") }
-            SocialIconButton(Icons.Default.People, "Instagram") { openExternal("https://instagram.com/luxjson") }
-            SocialIconButton(Icons.Default.Language, "LinkedIn") { openExternal("https://www.linkedin.com/company/luxjson") }
+            SocialIconButton(Icons.Default.CameraAlt, "Instagram") { openExternal("https://instagram.com/luxjson") }
+            SocialIconButton(Icons.Default.BusinessCenter, "LinkedIn") { openExternal("https://www.linkedin.com/company/luxjson") }
             SocialIconButton(Icons.Default.Info, tr(settings, "info"), onInfo)
         }
     }
