@@ -35,7 +35,13 @@ class NavigationSmokeTest {
         composeRule.onNodeWithText("Customization").performScrollTo().performClick()
         composeRule.onNodeWithText("Material You").assertIsDisplayed()
         composeRule.onNodeWithText("Navigation").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Floating").performScrollTo().performClick()
         composeRule.onNodeWithText("Back").performClick()
+
+        composeRule.onNodeWithContentDescription("home").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("projects").performClick()
+        composeRule.onNodeWithText("Selected projects from GitHub.").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("settings").performClick()
 
         composeRule.onNodeWithText("Language").performScrollTo().performClick()
         composeRule.onNodeWithText("Português").assertIsDisplayed()
