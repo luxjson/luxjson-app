@@ -72,6 +72,14 @@ data class CommunityPost(
     val reportReason: String = ""
 )
 
+data class ServerRouteStatus(
+    val method: String,
+    val endpoint: String,
+    val status: String,
+    val code: Int?,
+    val latencyMs: Long?
+)
+
 data class AdminStats(
     val posts: Int = 0,
     val published: Int = 0,
@@ -113,5 +121,6 @@ data class AppUiState(
     val loadingCommunity: Boolean = false,
     val serverOnline: Boolean? = null,
     val serverLatencyMs: Long? = null,
+    val serverRoutes: List<ServerRouteStatus> = emptyList(),
     val lastError: String? = null
 )
