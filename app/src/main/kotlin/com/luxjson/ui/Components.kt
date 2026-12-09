@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -239,7 +240,7 @@ fun QuickLink(
     modifier: Modifier = Modifier
 ) {
     LCard(
-        modifier = modifier.clickable(onClick = onClick),
+        modifier = modifier.heightIn(min = 165.dp).clickable(onClick = onClick),
         radius = 26.dp,
         padding = 16.dp
     ) {
@@ -250,7 +251,7 @@ fun QuickLink(
         }
         LText(title, size = 17)
         LText(description, color = MaterialTheme.colorScheme.onSurfaceVariant, size = 12, maxLines = 2)
-        Spacer(Modifier.height(0.dp))
+        Spacer(Modifier.weight(1f))
         Icon(Icons.Default.ArrowOutward, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.align(Alignment.End).size(18.dp))
     }
 }
