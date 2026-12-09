@@ -127,7 +127,12 @@ class AppViewModel(
             } catch (error: Exception) {
                 clearExpiredSession(error)
                 NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
-                _state.value = _state.value.copy(loadingCommunity = false, lastError = error.me    fun checkForUpdate() {
+                _state.value = _state.value.copy(loadingCommunity = false, lastError = error.message)
+            }
+        }
+    }
+
+    fun checkForUpdate() {
         viewModelScope.launch {
             _state.value = _state.value.copy(
                 checkingUpdate = true,
@@ -178,9 +183,7 @@ class AppViewModel(
             } catch (error: Exception) {
                 clearExpiredSession(error)
                 NativeDebugLog.record("WARNING", "update-check", error.message ?: error.javaClass.simpleName)
-                _state.value = _state.value.copy(
-                    updateError = error.message ?: "Release check failed."
-                )
+                _state.value = _state.value.copy(updateError = error.message ?: "Release check failed.")
             } finally {
                 _state.value = _state.value.copy(checkingUpdate = false)
             }
@@ -223,10 +226,6 @@ class AppViewModel(
         _state.value = _state.value.copy(update = null)
     }
 
-
-        }
-        return false
-    }
     fun refreshStatus() {
         _state.value = _state.value.copy(
             serverOnline = null,

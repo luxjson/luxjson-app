@@ -259,3 +259,10 @@ CONTINUATION UPDATE — 2026-12-09 (BLOCK 3 — ADB RECONNECT AND DIAGNOSTIC PRE
 - Keeps the test exit code so failed UI tests cannot be hidden by a successful standalone launch.
 - Fixes the post-run workflow collector so it does not overwrite android-startup.log produced inside the live emulator with an inaccurate "no emulator" message after the runner has torn down the virtual device.
 - The next CI run will validate the Settings Updates UI, PackageInstaller integration, localized navigation semantics, native back, horizontal tab swipe, and independent APK startup.
+
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 3 — VIEWMODEL SPLICE CORRECTED)
+- CI run 48425180847 failed during compilation because the updater insertion used a source index calculated before adding an import, shifting the splice offset and corrupting the last line of refreshCommunity(). The compiler then treated many subsequent ViewModel methods as malformed/missing.
+- Restored AppViewModel.kt from the intact pre-updater source in commit e14ea23, added the ReleasePolicy import first, recalculated the splice boundaries, and replaced only the original checkForUpdate/isNewerVersion section with the new release/download methods.
+- Static validation confirms the original methods remain present: refreshCommunity, refreshStatus, login/register, community moderation, admin methods, contact email, updateProfile and ViewModel.Factory.
+- The corrected ViewModel is not yet compiled; next CI must confirm Debug/Release and UI test execution.
