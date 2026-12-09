@@ -1770,6 +1770,7 @@ fun NotFoundScreen(vm: AppViewModel, settings: AppSettings, nav: NavController) 
     }
 }
 
+@Composable
 fun AdminScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav: NavController) {
     LaunchedEffect(Unit) { vm.loadAdminDashboard() }
     LazyColumn(
