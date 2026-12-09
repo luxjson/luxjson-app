@@ -53,7 +53,7 @@ class NavigationSmokeTest {
         composeRule.onNodeWithText("Back").performClick()
 
         composeRule.onNodeWithText("Connections").performScrollTo().performClick()
-        composeRule.onNodeWithText("GitHub username").assertIsDisplayed()
+        composeRule.onNodeWithText("GitHub username").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Back").performClick()
 
         composeRule.onNodeWithText("Account").performScrollTo().performClick()
