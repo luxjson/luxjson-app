@@ -1748,6 +1748,11 @@ object Texts {
             ?: supplemental["pt"]?.get(key)
             ?: key
 
+    fun hasTranslation(language: String, key: String): Boolean =
+        supplemental[language]?.containsKey(key) == true ||
+            dictionaries[language]?.containsKey(key) == true ||
+            extraLabel(language, key) != null
+
     fun languageLabel(language: String): String = when (language) {
         "pt" -> "Português"
         "en" -> "English"
