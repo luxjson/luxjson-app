@@ -298,6 +298,37 @@ fun ProjectSkeleton(animate: Boolean = true) {
 }
 
 @Composable
+fun BlogSkeleton(animate: Boolean = true) {
+    val transition = rememberInfiniteTransition(label = "blog-skeleton")
+    val shift = transition.animateFloat(
+        initialValue = -240f,
+        targetValue = 520f,
+        animationSpec = if (animate) infiniteRepeatable(tween(1100), RepeatMode.Restart) else tween(0),
+        label = "blog-skeleton-shift"
+    ).value
+    val base = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.62f)
+    val highlight = MaterialTheme.colorScheme.surface
+    val brush = Brush.linearGradient(
+        colors = listOf(base, highlight, base),
+        start = Offset(shift - 180f, 0f),
+        end = Offset(shift, 0f)
+    )
+    LCard(modifier = Modifier.fillMaxWidth(), radius = 28.dp, padding = 0.dp, contentSpacing = 12.dp) {
+        Surface(
+            modifier = Modifier.fillMaxWidth().height(190.dp),
+            color = base
+        ) {
+            Box(modifier = Modifier.fillMaxSize().background(brush))
+        }
+        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Surface(modifier = Modifier.fillMaxWidth(0.82f).height(18.dp), shape = CircleShape, color = base) {}
+            Surface(modifier = Modifier.fillMaxWidth().height(12.dp), shape = CircleShape, color = base) {}
+            Surface(modifier = Modifier.fillMaxWidth(0.58f).height(12.dp), shape = CircleShape, color = base) {}
+        }
+    }
+}
+
+@Composable
 fun EmptyState(icon: androidx.compose.ui.graphics.vector.ImageVector, message: String) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(vertical = 50.dp),

@@ -1681,6 +1681,14 @@ object Texts {
             "de" to "Verwendet reines Schwarz im Dunkelmodus auf OLED-Displays.",
             "it" to "Usa superfici completamente nere in modalità scura sugli schermi OLED."
         )[language]
+        "demo" -> mapOf(
+            "pt" to "Demo",
+            "en" to "Demo",
+            "es" to "Demo",
+            "fr" to "Démo",
+            "de" to "Demo",
+            "it" to "Demo"
+        )[language]
         "recentProjects" -> mapOf(
             "pt" to "Projetos recentes",
             "en" to "Recent projects",

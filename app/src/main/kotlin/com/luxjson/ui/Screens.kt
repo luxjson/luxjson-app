@@ -27,6 +27,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -437,7 +438,7 @@ private fun SocialFooter(settings: AppSettings, onInfo: () -> Unit) {
 fun ProjectsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav: NavController) {
     var selected by remember { mutableStateOf<Project?>(null) }
     var info by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(Unit) { if (state.projects.isEmpty()) vm.refreshProjects() }
+    LaunchedEffect(Unit) { if (state.projects.isEmpty() && !state.loadingProjects) vm.refreshProjects() }
 
     PullToRefreshBox(
         isRefreshing = state.loadingProjects,
@@ -476,7 +477,7 @@ fun ProjectsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
                     }
                 }
             }
-            if (state.loadingProjects) item { LoadingState(tr(settings, "loadingProjects")) }
+            if (state.loadingProjects && state.projects.isEmpty()) item { repeat(3) { ProjectSkeleton(settings.animations) } }
             if (!state.loadingProjects && state.projects.isEmpty()) {
                 item { EmptyState(Icons.Default.Code, state.lastError ?: tr(settings, "noProjects")) }
                 item { LPrimaryButton(tr(settings, "retry"), { vm.refreshProjects() }) }
@@ -527,8 +528,8 @@ fun ProjectTile(project: Project, onClick: () -> Unit) {
                 Icon(Icons.Default.OpenInNew, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             }
         }
-        Column(modifier = Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            LText(project.description.ifBlank { "—" }, color = MaterialTheme.colorScheme.onSurfaceVariant, size = 14, maxLines = 3)
+        Column(modifier = Modifier.height(128.dp).padding(17.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            LText(project.description.ifBlank { "—" }, color = MaterialTheme.colorScheme.onSurfaceVariant, size = 14, maxLines = 2)
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 LText("★ ${project.stars}", size = 11, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 LText("⑂ ${project.forks}", size = 11, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -542,6 +543,10 @@ fun ProjectTile(project: Project, onClick: () -> Unit) {
 @Composable
 private fun ProjectDialog(project: Project, settings: AppSettings, onClose: () -> Unit) {
     val openExternal = rememberOpenExternal()
+    val demoUri = remember(project.homepage) {
+        runCatching { Uri.parse(project.homepage.trim()) }.getOrNull()
+            ?.takeIf { it.scheme == "https" && !it.host.isNullOrBlank() && it.userInfo == null }
+    }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onClose,
@@ -606,6 +611,27 @@ private fun ProjectDialog(project: Project, settings: AppSettings, onClose: () -
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     size = 15
                 )
+                if (project.topics.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        project.topics.take(12).forEach { topic ->
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = MaterialTheme.colorScheme.secondaryContainer
+                            ) {
+                                Text(
+                                    topic,
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    fontSize = 11.sp,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(
                         Triple(Icons.Default.Star, project.stars.toString(), tr(settings, "stars")),
@@ -633,6 +659,12 @@ private fun ProjectDialog(project: Project, settings: AppSettings, onClose: () -
                         LText(localizedDate(project.updatedAt, settings.language), weight = FontWeight.Bold, size = 12)
                     }
                 }
+                demoUri?.let { uri ->
+                    LSecondaryButton(tr(settings, "demo")) {
+                        openExternal(uri.toString())
+                        onClose()
+                    }
+                }
                 LPrimaryButton(tr(settings, "openProject"), {
                     openExternal(project.htmlUrl)
                     onClose()
@@ -658,7 +690,7 @@ fun BlogScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav: 
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item { ScreenHeader(tr(settings, "blog"), settings, vm) }
-            if (state.loadingBlog) item { LoadingState(tr(settings, "loadingPosts")) }
+            if (state.loadingBlog) item { repeat(2) { BlogSkeleton(settings.animations) } }
             if (!state.loadingBlog && state.blogPosts.isEmpty()) {
                 item { EmptyState(if (state.lastError != null) Icons.Default.CloudOff else Icons.Default.Article, state.lastError ?: tr(settings, "noPublished")) }
                 item { LPrimaryButton(tr(settings, "retry"), { vm.refreshBlog() }) }
@@ -686,9 +718,9 @@ fun BlogTile(post: BlogPost, settings: AppSettings, onClick: () -> Unit) {
                 Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Article, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(44.dp)) }
             }
         }
-        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(modifier = Modifier.height(158.dp).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             LText(post.title, size = 23, maxLines = 2)
-            if (post.excerpt.isNotBlank()) LText(post.excerpt, size = 14, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3)
+            if (post.excerpt.isNotBlank()) LText(post.excerpt, size = 14, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 LText(localizedDate(post.publishedAt, settings.language), size = 12, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (post.views > 0) LText("◉ ${post.views}", size = 12, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -710,7 +742,7 @@ fun BlogDetailScreen(vm: AppViewModel, settings: AppSettings, slug: String, nav:
     }
     if (loading) {
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            LoadingState(tr(settings, "loadingPost"))
+            BlogSkeleton(settings.animations)
         }
     } else if (post == null) {
         Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
@@ -1193,6 +1225,7 @@ fun SettingsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     LText("${route.method} ${route.endpoint}", size = 11, maxLines = 1)
                                     route.code?.let { LText("HTTP $it", size = 9, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                                    if (route.detail.isNotBlank()) LText(route.detail, size = 9, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
                                 }
                                 SmallTag(
                                     if (route.status == "live") tr(settings, "live") else tr(settings, "down"),

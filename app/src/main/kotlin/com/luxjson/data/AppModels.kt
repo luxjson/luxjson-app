@@ -80,7 +80,8 @@ data class ServerRouteStatus(
     val endpoint: String,
     val status: String,
     val code: Int?,
-    val latencyMs: Long?
+    val latencyMs: Long?,
+    val detail: String = ""
 )
 
 data class AdminStats(

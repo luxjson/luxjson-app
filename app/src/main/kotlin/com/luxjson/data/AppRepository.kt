@@ -213,17 +213,17 @@ class AppRepository(context: Context) {
     }
     suspend fun checkServerRoutes(): Pair<List<ServerRouteStatus>, Long> = withContext(Dispatchers.IO) {
         val routes = listOf(
-            "GET" to "/blog/posts",
-            "GET" to "/blog/posts/welcome-to-the-blog",
-            "GET" to "/health"
+            "GET" to "/health",
+            "GET" to "/blog/posts?limit=1&publishedOnly=true"
         )
         val base = BuildConfig.API_BASE_URL.trimEnd('/')
-        val trusted = base.toHttpUrlOrNull()
-            ?: throw IOException("Invalid API base URL.")
+        val trusted = base.toHttpUrlOrNull() ?: throw IOException("Invalid API base URL.")
         val statusClient = client.newBuilder()
             .connectTimeout(5, TimeUnit.SECONDS)
             .readTimeout(6, TimeUnit.SECONDS)
             .callTimeout(8, TimeUnit.SECONDS)
+            .followRedirects(false)
+            .followSslRedirects(false)
             .build()
         val started = System.nanoTime()
         val results = coroutineScope {
@@ -231,13 +231,13 @@ class AppRepository(context: Context) {
                 async {
                     val routeStarted = System.nanoTime()
                     if (!ApiPathPolicy.isSafeRelativePath(endpoint)) {
-                        return@async ServerRouteStatus(method, endpoint, "down", null, null)
+                        return@async ServerRouteStatus(method, endpoint, "down", null, null, "Unsafe API path")
                     }
                     val url = "$base$endpoint".toHttpUrlOrNull()
                     if (url == null || url.scheme != "https" || url.host != trusted.host ||
                         url.port != trusted.port || !url.encodedPath.startsWith(trusted.encodedPath)
                     ) {
-                        return@async ServerRouteStatus(method, endpoint, "down", null, null)
+                        return@async ServerRouteStatus(method, endpoint, "down", null, null, "API host validation failed")
                     }
                     try {
                         val request = Request.Builder()
@@ -247,18 +247,42 @@ class AppRepository(context: Context) {
                             .build()
                         statusClient.newCall(request).execute().use { response ->
                             val elapsed = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - routeStarted)
+                            val body = response.body?.string().orEmpty()
+                            val contentType = response.header("Content-Type").orEmpty()
+                                .substringBefore(";")
+                                .trim()
+                            val json = if (contentType.equals("application/json", ignoreCase = true)) {
+                                runCatching { JSONObject(body) }.getOrNull()
+                            } else null
+                            val validPayload = when (endpoint.substringBefore("?")) {
+                                "/health" -> json?.optString("status") == "ok" &&
+                                    json.optString("service") == "LUXJSON API"
+                                "/blog/posts" -> json?.optBoolean("success") == true &&
+                                    json.optJSONArray("posts") != null
+                                else -> false
+                            }
+                            val live = response.isSuccessful && validPayload
+                            val detail = when {
+                                !response.isSuccessful -> "HTTP " + response.code
+                                contentType != "application/json" -> "Unexpected content type"
+                                !validPayload && endpoint == "/health" -> "Health response did not confirm database availability"
+                                !validPayload -> "Blog response did not include a valid posts array"
+                                endpoint == "/health" -> "API and database available"
+                                else -> "Valid JSON · posts array received"
+                            }
                             ServerRouteStatus(
                                 method = method,
                                 endpoint = endpoint,
-                                status = if (response.code in 200..499) "live" else "down",
+                                status = if (live) "live" else "down",
                                 code = response.code,
-                                latencyMs = elapsed
+                                latencyMs = elapsed,
+                                detail = detail
                             )
                         }
                     } catch (error: Exception) {
-                        NativeDebugLog.record("WARNING", "server-route", "$endpoint: ${error.message ?: error.javaClass.simpleName}")
+                        NativeDebugLog.record("WARNING", "server-route", endpoint + ": " + (error.message ?: error.javaClass.simpleName))
                         val elapsed = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - routeStarted)
-                        ServerRouteStatus(method, endpoint, "down", null, elapsed)
+                        ServerRouteStatus(method, endpoint, "down", null, elapsed, error.javaClass.simpleName)
                     }
                 }
             }.awaitAll()

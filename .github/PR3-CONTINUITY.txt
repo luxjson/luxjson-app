@@ -214,3 +214,16 @@ CONTINUATION UPDATE — 2026-12-09 (BLOCK 3 — SETTINGS, HOME DATA AND VISUAL C
   https://developer.android.com/reference/android/content/pm/PackageInstaller
   https://developer.android.com/reference/android/content/pm/PackageManager#canRequestPackageInstalls()
 - PR #3 stays OPEN/DRAFT, not merged; main remains untouched.
+
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 3 — DATA, SKELETONS, DEMO AND SERVER VALIDATION)
+- Added homepage/topic metadata to the project dialog without replacing its bottom-sheet design. A Demo button is shown only when the GitHub homepage URL is HTTPS, has a host and contains no userinfo; repository topics appear as horizontally scrollable chips.
+- Fixed project and blog card content sections to stable heights with clamped text. Added BlogSkeleton shimmer; project skeletons are already available. Blog detail also uses skeleton rather than a generic spinner while loading.
+- Reworked Settings server checks to validate real responses from the actual API contracts, not just HTTP status:
+  - GET /api/health must return JSON { status: "ok", service: "LUXJSON API" } which the backend emits only after SELECT 1 against the database succeeds.
+  - GET /api/blog/posts?limit=1&publishedOnly=true must return JSON { success: true, posts: [...] }.
+  - Redirects are not followed in this trusted-host probe; only the configured HTTPS API origin is contacted.
+  - Per-route result now reports status code, latency and semantic validation detail; details are shown in Settings.
+- Added Demo localization in all six supported languages and added server-route detail default so unrelated constructors remain compatible.
+- User experience remains on existing Compose popup style; project details remain the same ModalBottomSheet structure.
+- Next: validate this commit with unit tests, Debug+Release, emulator instrumented navigation + swipe, APK startup. Then finish manual APK update flow and official Material Symbols/brand icons. Keep PR open/draft.
