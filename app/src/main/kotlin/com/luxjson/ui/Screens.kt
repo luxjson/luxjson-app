@@ -1527,7 +1527,7 @@ fun LoginScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav:
                         error = null
                         vm.login(username, password) { session, message ->
                             busy = false
-                            if (session != null) nav.navigate(if (session.role == "admin") "admin" else "settings/account") { popUpTo("home") }
+                            if (session != null) nav.navigate(if (session.role == "admin") "admin" else "settings") { popUpTo("home") }
                             else error = message
                         }
                     }, enabled = !busy && username.isNotBlank() && password.isNotEmpty())
@@ -1574,7 +1574,7 @@ fun RegisterScreen(vm: AppViewModel, settings: AppSettings, nav: NavController) 
                                 vm.login(username, password) { session, loginError ->
                                     busy = false
                                     if (session != null) nav.navigate(if (session.role == "admin") "admin" else "community") { popUpTo("home") }
-                                    else error = loginError ?: tr(settings, "apiUnavailable")
+                                    else nav.navigate("login") { popUpTo("home") }
                                 }
                             } else {
                                 busy = false
