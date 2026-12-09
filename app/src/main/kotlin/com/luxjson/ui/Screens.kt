@@ -994,12 +994,56 @@ fun SettingsDetailScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSt
             }
             "connections" -> item {
                 var github by rememberSaveable(settings.githubUsername) { mutableStateOf(settings.githubUsername) }
+                var itch by rememberSaveable(settings.itchUsername) { mutableStateOf(settings.itchUsername) }
+                var itchApiKey by rememberSaveable { mutableStateOf("") }
+                var saving by rememberSaveable { mutableStateOf(false) }
+                var connectionError by rememberSaveable { mutableStateOf<String?>(null) }
+                var connectionStatus by rememberSaveable { mutableStateOf<String?>(null) }
                 LCard(radius = 28.dp, padding = 19.dp) {
                     SectionTitle(tr(settings, "connectionsTitle"), tr(settings, "connectionsDesc"), size = 23)
                     LText(tr(settings, "github"), weight = FontWeight.Bold)
-                    NativeTextField(github, { github = it }, tr(settings, "githubUsername"))
-                    TextButton(onClick = { openExternal("https://github.com/${github.trim().removePrefix("@").ifBlank { "luxjson" }}") }) { LText("github.com/${github.trim().removePrefix("@").ifBlank { "luxjson" }}", color = MaterialTheme.colorScheme.primary) }
-                    LPrimaryButton(tr(settings, "save"), { vm.setGithubUsername(github) })
+                    LText(tr(settings, "githubDesc"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 12)
+                    NativeTextField(github, { github = it }, tr(settings, "githubUsername"), username = true)
+                    TextButton(onClick = {
+                        openExternal("https://github.com/${github.trim().removePrefix("@").ifBlank { "luxjson" }}")
+                    }) {
+                        LText("github.com/${github.trim().removePrefix("@").ifBlank { "luxjson" }}", color = MaterialTheme.colorScheme.primary)
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+                    LText(tr(settings, "itch"), weight = FontWeight.Bold)
+                    LText(tr(settings, "itchDesc"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 12)
+                    NativeTextField(itch, { itch = it }, tr(settings, "itchUsername"), username = true)
+                    TextButton(onClick = {
+                        val profile = itch.trim().removePrefix("@").ifBlank { "deadsml" }
+                        openExternal("https://$profile.itch.io/")
+                    }) {
+                        LText("itch.io/${itch.trim().removePrefix("@").ifBlank { "deadsml" }}", color = MaterialTheme.colorScheme.primary)
+                    }
+                    NativeTextField(itchApiKey, { itchApiKey = it }, tr(settings, "itchApiKey"), secure = true)
+                    LText(tr(settings, "itchApiHint"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 12)
+                    connectionError?.let { LText(it, color = MaterialTheme.colorScheme.error, size = 12) }
+                    connectionStatus?.let { LText(it, color = MaterialTheme.colorScheme.primary, size = 12) }
+                    LPrimaryButton(if (saving) tr(settings, "saving") else tr(settings, "save"), {
+                        saving = true
+                        connectionError = null
+                        connectionStatus = null
+                        vm.setGithubUsername(github)
+                        vm.setItchConnection(itch, itchApiKey) { message ->
+                            saving = false
+                            if (message == null) {
+                                itchApiKey = ""
+                                connectionStatus = tr(settings, "saved")
+                            } else connectionError = message
+                        }
+                    }, enabled = !saving && github.isNotBlank() && itch.isNotBlank())
+                    LSecondaryButton(tr(settings, "disconnect")) {
+                        connectionError = null
+                        connectionStatus = null
+                        vm.clearItchApiKey { message ->
+                            connectionError = message
+                            if (message == null) connectionStatus = tr(settings, "saved")
+                        }
+                    }
                 }
             }
             "account" -> item {
