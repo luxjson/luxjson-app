@@ -993,8 +993,6 @@ fun SettingsDetailScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSt
             }
             "connections" -> item {
                 var github by rememberSaveable(settings.githubUsername) { mutableStateOf(settings.githubUsername) }
-                var itch by rememberSaveable(settings.itchUsername) { mutableStateOf(settings.itchUsername) }
-                var itchApiKey by rememberSaveable { mutableStateOf("") }
                 var saving by rememberSaveable { mutableStateOf(false) }
                 var connectionError by rememberSaveable { mutableStateOf<String?>(null) }
                 var connectionStatus by rememberSaveable { mutableStateOf<String?>(null) }
@@ -1008,18 +1006,6 @@ fun SettingsDetailScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSt
                     }) {
                         LText("github.com/${github.trim().removePrefix("@").ifBlank { "luxjson" }}", color = MaterialTheme.colorScheme.primary)
                     }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-                    LText(tr(settings, "itch"), weight = FontWeight.Bold)
-                    LText(tr(settings, "itchDesc"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 12)
-                    NativeTextField(itch, { itch = it }, tr(settings, "itchUsername"), username = true)
-                    TextButton(onClick = {
-                        val profile = itch.trim().removePrefix("@").ifBlank { "deadsml" }
-                        openExternal("https://$profile.itch.io/")
-                    }) {
-                        LText("itch.io/${itch.trim().removePrefix("@").ifBlank { "deadsml" }}", color = MaterialTheme.colorScheme.primary)
-                    }
-                    NativeTextField(itchApiKey, { itchApiKey = it }, tr(settings, "itchApiKey"), secure = true)
-                    LText(tr(settings, "itchApiHint"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 12)
                     connectionError?.let { LText(it, color = MaterialTheme.colorScheme.error, size = 12) }
                     connectionStatus?.let { LText(it, color = MaterialTheme.colorScheme.primary, size = 12) }
                     LPrimaryButton(if (saving) tr(settings, "saving") else tr(settings, "save"), {
@@ -1027,22 +1013,12 @@ fun SettingsDetailScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSt
                         connectionError = null
                         connectionStatus = null
                         vm.setGithubUsername(github)
-                        vm.setItchConnection(itch, itchApiKey) { message ->
+                        vm.setItchConnection(settings.itchUsername, "") { message ->
                             saving = false
-                            if (message == null) {
-                                itchApiKey = ""
-                                connectionStatus = tr(settings, "saved")
-                            } else connectionError = message
-                        }
-                    }, enabled = !saving && github.isNotBlank() && itch.isNotBlank())
-                    LSecondaryButton(tr(settings, "disconnect")) {
-                        connectionError = null
-                        connectionStatus = null
-                        vm.clearItchApiKey { message ->
                             connectionError = message
-                            if (message == null) connectionStatus = tr(settings, "saved")
+                            connectionStatus = if (message == null) tr(settings, "saved") else null
                         }
-                    }
+                    }, enabled = !saving && github.isNotBlank())
                 }
             }
             "account" -> item {
@@ -1323,7 +1299,7 @@ fun LoginScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav:
                         error = null
                         vm.login(username, password) { session, message ->
                             busy = false
-                            if (session != null) nav.navigate(if (session.role == "admin") "admin" else "community") { popUpTo("home") }
+                            if (session != null) nav.navigate(if (session.role == "admin") "admin" else "settings/account") { popUpTo("home") }
                             else error = message
                         }
                     }, enabled = !busy && username.isNotBlank() && password.isNotEmpty())
