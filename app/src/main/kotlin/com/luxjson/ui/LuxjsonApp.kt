@@ -71,7 +71,7 @@ fun LuxjsonApp(viewModel: AppViewModel, settings: AppSettings, uiState: com.luxj
     val mainRoutes = setOf("home", "projects", "community", "blog", "settings")
     val showNavigation = currentRoute in mainRoutes
     LaunchedEffect(uiState.session, currentRoute) {
-        if (uiState.session == null && currentRoute.startsWith("admin")) {
+        if (uiState.session?.role != "admin" && currentRoute.startsWith("admin")) {
             navController.navigate("login") {
                 popUpTo("home") { inclusive = false }
                 launchSingleTop = true
