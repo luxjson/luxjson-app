@@ -17,6 +17,10 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -65,6 +69,14 @@ fun LuxjsonApp(viewModel: AppViewModel, settings: AppSettings, uiState: com.luxj
     val currentRoute = backStack?.destination?.route.orEmpty()
     val mainRoutes = setOf("home", "projects", "community", "blog", "settings")
     val showNavigation = currentRoute in mainRoutes
+    LaunchedEffect(uiState.session, currentRoute) {
+        if (uiState.session == null && currentRoute.startsWith("admin")) {
+            navController.navigate("login") {
+                popUpTo("home") { inclusive = false }
+                launchSingleTop = true
+            }
+        }
+    }
     val tabs = listOf(
         AppTab("home", Icons.Default.Home, "home"),
         AppTab("projects", Icons.Default.Code, "projects"),
@@ -80,38 +92,51 @@ fun LuxjsonApp(viewModel: AppViewModel, settings: AppSettings, uiState: com.luxj
             if (showNavigation) {
                 if (settings.navigationStyle == "floating") {
                     Box(
-                        modifier = Modifier.padding(bottom = 12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Surface(
-                            modifier = Modifier.width(320.dp),
+                            modifier = Modifier.widthIn(max = 320.dp).fillMaxWidth().height(68.dp),
                             shape = CircleShape,
                             color = MaterialTheme.colorScheme.surface,
-                            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.surfaceVariant)
+                            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.surfaceVariant),
+                            shadowElevation = 8.dp
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 5.dp),
+                                modifier = Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 5.dp),
                                 horizontalArrangement = Arrangement.spacedBy(2.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 tabs.forEach { tab ->
                                     val selected = currentRoute == tab.route
                                     Surface(
-                                        modifier = Modifier.weight(1f).clip(CircleShape).clickable {
-                                            navController.navigate(tab.route) {
-                                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                                launchSingleTop = true
-                                                restoreState = true
-                                            }
-                                        },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxSize()
+                                            .clip(CircleShape)
+                                            .clickable {
+                                                navController.navigate(tab.route) {
+                                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                                    launchSingleTop = true
+                                                    restoreState = true
+                                                }
+                                            },
                                         shape = CircleShape,
-                                        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
+                                        color = MaterialTheme.colorScheme.surface
                                     ) {
                                         Box(
-                                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 13.dp),
+                                            modifier = Modifier.fillMaxSize(),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            Icon(tab.icon, contentDescription = tab.labelKey, tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                                            Icon(
+                                                tab.icon,
+                                                contentDescription = tab.labelKey,
+                                                tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(28.dp)
+                                            )
                                         }
                                     }
                                 }
