@@ -1784,7 +1784,7 @@ fun AdminScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav:
         if (state.loadingAdmin) item { LoadingState(tr(settings, "loading")) }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                QuickStat(Icons.Default.Article, state.adminStats.published.toString(), tr(settings, "published"), Modifier.weight(1f))
+                QuickStat(Icons.Default.Article, state.adminStats.published.toString(), tr(settings, "posts"), Modifier.weight(1f))
                 QuickStat(Icons.Default.Visibility, state.adminStats.views.toString(), tr(settings, "postViews"), Modifier.weight(1f))
                 QuickStat(Icons.Default.Article, state.adminStats.posts.toString(), tr(settings, "allPostsTitle"), Modifier.weight(1f))
             }
@@ -1816,7 +1816,7 @@ fun AdminScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav:
                     ) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             LText(post.title, weight = FontWeight.Bold, maxLines = 1)
-                            LText(post.publishedAt.take(10).ifBlank { post.slug }, color = MaterialTheme.colorScheme.onSurfaceVariant, size = 10)
+                            LText(localizedDate(post.publishedAt, settings.language).ifBlank { post.slug }, color = MaterialTheme.colorScheme.onSurfaceVariant, size = 10)
                         }
                         SmallTag(if (post.published) tr(settings, "published") else tr(settings, "draft"))
                     }
@@ -1943,7 +1943,7 @@ fun AdminPostFormScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSta
                     error = null
                     vm.saveAdminPost(editingId, title, excerpt, content, cover, published) { message ->
                         saving = false
-                        if (message == null) nav.popBackStack() else error = message
+                        if (message == null) nav.navigate("admin/posts") { popUpTo("admin") { inclusive = false }; launchSingleTop = true } else error = message
                     }
                 }, enabled = !saving && title.isNotBlank() && content.isNotBlank())
                 LSecondaryButton(tr(settings, "cancel")) { nav.popBackStack() }
@@ -1977,24 +1977,23 @@ fun AdminReportsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiStat
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         LText(report.authorName, weight = FontWeight.Bold, maxLines = 1)
-                        LText(if (report.isAdminPost) "ADMIN" else "#${report.registrationNumber}", color = MaterialTheme.colorScheme.onSurfaceVariant, size = 10)
+                        LText((if (report.isAdminPost) "ADMIN" else "#${report.registrationNumber}") + " · " + localizedDate(report.createdAt, settings.language), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 10)
                     }
-                    SmallTag(report.reportedAt.take(10))
                 }
                 LText(report.content, size = 15)
                 LCard(radius = 16.dp, padding = 12.dp, background = MaterialTheme.colorScheme.background) {
                     LText(report.reportReason.ifBlank { tr(settings, "reported") }, size = 12)
-                    LText("${tr(settings, "reporter")}: ${report.reporterName}", size = 10, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    LText("${tr(settings, "reporter")}: ${report.reporterName.ifBlank { "—" }} · " + localizedDate(report.reportedAt, settings.language), size = 10, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     LPrimaryButton(tr(settings, "approvePost"), {
                         busyId = report.id
                         vm.moderatePost(report.id, "approve") { message -> busyId = null; error = message }
                     }, Modifier.weight(1f), enabled = busyId != report.id)
-                    LSecondaryButton(tr(settings, "removePost"), onClick = {
+                    LSecondaryButton(tr(settings, "removePost"), modifier = Modifier.weight(1f), enabled = busyId != report.id) {
                         busyId = report.id
                         vm.moderatePost(report.id, "remove") { message -> busyId = null; error = message }
-                    }, modifier = Modifier.weight(1f))
+                    }
                 }
             }
         }
