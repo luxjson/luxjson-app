@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.map
 private val Context.settingsDataStore by preferencesDataStore(name = "luxjson_settings")
 
 class SettingsRepository(private val context: Context) {
+    private val secureValues = SecureTokenStore(context)
     private object Keys {
         val theme = stringPreferencesKey("theme_mode")
         val language = stringPreferencesKey("language")
@@ -20,6 +21,7 @@ class SettingsRepository(private val context: Context) {
         val density = stringPreferencesKey("density")
         val animations = booleanPreferencesKey("animations")
         val github = stringPreferencesKey("github_username")
+        val itch = stringPreferencesKey("itch_username")
     }
 
     val settings: Flow<AppSettings> = context.settingsDataStore.data.map { preferences ->
@@ -31,7 +33,8 @@ class SettingsRepository(private val context: Context) {
             navigationStyle = preferences[Keys.navigation] ?: "classic",
             density = preferences[Keys.density] ?: "comfortable",
             animations = preferences[Keys.animations] ?: true,
-            githubUsername = preferences[Keys.github] ?: "luxjson"
+            githubUsername = preferences[Keys.github] ?: "luxjson",
+            itchUsername = preferences[Keys.itch] ?: "deadsml"
         )
     }
 
@@ -71,6 +74,19 @@ class SettingsRepository(private val context: Context) {
     suspend fun setGithubUsername(value: String) {
         val clean = value.trim().removePrefix("@").take(39)
         context.settingsDataStore.edit { it[Keys.github] = clean.ifBlank { "luxjson" } }
+    }
+
+    suspend fun setItchUsername(value: String) {
+        val clean = value.trim().removePrefix("@").take(100)
+        context.settingsDataStore.edit { it[Keys.itch] = clean.ifBlank { "deadsml" } }
+    }
+
+    suspend fun saveItchApiKey(value: String) {
+        secureValues.saveItchApiKey(value)
+    }
+
+    suspend fun clearItchApiKey() {
+        secureValues.clearItchApiKey()
     }
 
     suspend fun resetAppearance() {
