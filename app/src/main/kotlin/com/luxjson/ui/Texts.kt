@@ -1701,6 +1701,32 @@ object Texts {
             "french" to "Francés",
             "german" to "Alemán",
             "italian" to "Italiano"
+            "forks" to "Bifurcaciones",
+            "issues" to "Problemas",
+            "stars" to "Estrellas",
+            "appName" to "luxjson",
+            "blog" to "Blog",
+            "insomnia" to "INSOMNIA"
+
+        )
+        ),
+        "fr" to mapOf(
+            "close" to "Fermer",
+            "like" to "J’aime",
+            "reportReason" to "Motif du signalement (facultatif)",
+            "reporter" to "Signalé par"
+        ),
+        "de" to mapOf(
+            "close" to "Schließen",
+            "like" to "Gefällt mir",
+            "reportReason" to "Meldegrund (optional)",
+            "reporter" to "Gemeldet von"
+        ),
+        "it" to mapOf(
+            "close" to "Chiudi",
+            "like" to "Mi piace",
+            "reportReason" to "Motivo della segnalazione (facoltativo)",
+            "reporter" to "Segnalato da"
         )
     )
 
