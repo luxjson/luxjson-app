@@ -1700,9 +1700,22 @@ object Texts {
         )
     )
 
+    private fun extraLabel(language: String, key: String): String? = when (key) {
+        "debug" -> mapOf(
+            "pt" to "Depuração",
+            "en" to "Debug",
+            "es" to "Depuración",
+            "fr" to "Diagnostic",
+            "de" to "Diagnose",
+            "it" to "Diagnostica"
+        )[language]
+        else -> null
+    }
+
     fun get(language: String, key: String): String =
         dictionaries[language]?.get(key)
             ?: supplemental[language]?.get(key)
+            ?: extraLabel(language, key)
             ?: dictionaries["pt"]?.get(key)
             ?: supplemental["pt"]?.get(key)
             ?: key
