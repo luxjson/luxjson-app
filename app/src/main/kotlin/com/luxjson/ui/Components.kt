@@ -89,6 +89,7 @@ fun LCard(
     padding: Dp = 18.dp,
     background: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     border: Boolean = true,
+    contentSpacing: Dp = 12.dp,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
 ) {
     Surface(
@@ -101,7 +102,7 @@ fun LCard(
     ) {
         Column(
             modifier = Modifier.padding(padding),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(contentSpacing),
             content = content
         )
     }
@@ -244,7 +245,8 @@ fun QuickLink(
     LCard(
         modifier = modifier.heightIn(min = 165.dp).clickable(onClick = onClick),
         radius = 26.dp,
-        padding = 16.dp
+        padding = 16.dp,
+        contentSpacing = 8.dp
     ) {
         Surface(shape = RoundedCornerShape(15.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(42.dp)) {
             Box(contentAlignment = Alignment.Center) {
