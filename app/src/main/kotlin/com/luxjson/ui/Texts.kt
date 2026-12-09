@@ -1441,6 +1441,10 @@ object Texts {
             "italian" to "Italiano"
         ),
         "en" to mapOf(
+            "followers" to "Followers",
+            "following" to "Following",
+            "repositories" to "Repositories",
+            "views" to "Views",
             "community" to "Community",
             "communityDesc" to "See and join community discussions.",
             "communityBuild" to "Community",
