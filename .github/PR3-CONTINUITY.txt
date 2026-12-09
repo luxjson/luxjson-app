@@ -1,0 +1,87 @@
+LUXJSON ANDROID KOTLIN REWRITE — PR #3 CONTINUITY LOG
+Repository: luxjson/luxjson-app
+PR: https://github.com/luxjson/luxjson-app/pull/3
+Branch: rewrite/native-kotlin-20261207
+Base: main
+HEAD recorded at creation: 370577dfe704db44b66f8faffc69082c04c50552
+PR state: OPEN / DRAFT / NOT MERGED
+IMPORTANT: Do not merge this PR or modify main unless the user explicitly asks.
+
+GOAL
+Replace the Expo/React Native implementation with a native Kotlin + Jetpack Compose app while retaining the exact visual language, layout, content, flows, labels and behavior of the existing React implementation on main. Use official Android/Jetpack Compose/Material documentation and trustworthy framework guidance. Preserve API contracts and avoid unnecessary API changes.
+
+USER INSTRUCTION
+For each new correction made in this continuation, update this file with the path, reason and commit SHA. Keep this as the persistent handoff so another chat can resume without asking the user to repeat context.
+
+WORK COMPLETED / CURRENT CODELINE
+- Fixed floating bottom navigation alignment: full-width wrapper, centered pill, max width 320dp, 68dp height.
+- Replaced classic Material NavigationBar with custom 72dp bar and 10sp labels to match the React tab bar.
+- Added sp import required by custom classic navigation (verify current HEAD).
+- Completed translations for six languages (pt/en/es/fr/de/it); added direct translation coverage API Texts.hasTranslation and tests requiring each key to exist in its own language dictionary/supplement. Static audit recorded 197 test keys with none missing/raw/PT-fallback.
+- Fixed login route behavior: authenticated sessions should redirect to Settings (user) or Admin (admin); login success routes user to Settings; registration remains Community after successful auto-login and falls back to Login if auto-login fails. A LaunchedEffect was added for existing sessions; verify current HEAD.
+- Added createdAt to BlogPost model and parse created_at separately from published_at; admin recent/list dates use localized creation date.
+- Admin form uses imePadding() to keep controls above keyboard.
+- Admin dashboard labels/metrics, report dates, moderation pending states and save-to-post-list behavior aligned with React.
+- Blog detail typography distinguishes H1/H2/H3, blockquotes and body paragraphs; adds reading time; hides views when zero.
+- Community composer changed from stock AlertDialog to centered custom modal card with multiline field, character count and Cancel/Publish side-by-side.
+- Home visual refinements: AutoAwesome overview icon, RocketLaunch featured CTA, Terminal software row, camera/business social icons, zero initial repo count and refined card spacing/details.
+- Blog/Project cards have no artificial gap between cover/banner and content. Project avatar crops to fill; project title capitalization adjusted.
+- Connections screen presentation matches React (GitHub username only); itch username/API key storage remains wired. Sensitive API key and auth token use AES-GCM Android Keystore.
+- Session restore only clears a saved token for definitive 401; network/5xx failures preserve token for retry. 401 invalidation clears ViewModel session state.
+- CI builds Debug + Release, runs connectedDebugAndroidTest on API 36 Pixel 7 emulator, installs app, checks resumed activity and fatal startup errors, uploads Debug APK and diagnostics.
+
+RECENT RELEVANT COMMITS (chronological selection)
+853396212d2cf3fc95c6607d9ba253e5b2d4b471 — corrected login smoke test assertions to use actual rendered uppercase username/password labels.
+24a7fe3f2a832153acea874cb3688c581dd71a4f — extended translation test keys.
+6eb278cad7706390077cdbcfffa6a4e3b1df68dd — corrected French project labels.
+616312063af8f0cfb8d72823ae69b07353a271f7 — corrected supplemental translation map syntax.
+5c056c3da32e1eecc92c80c96a0b7c41f6068de6 — added Texts.hasTranslation.
+ac743abdac41c0f7dbe9cc015bbb2bb35f9ea27a — translation test requires direct language entry, no PT fallback.
+f425cee42570837023d4885de5158aa29fc545e0 — added BlogPost.createdAt.
+50c98192a5a1b6560299846a5bed76d1d745781a — parse blog created_at separately.
+858fea2eeac6033801ea039564cff29afc820872 — localized admin creation dates; editor imePadding.
+0aa243a094103d800360ab3794bb2dc94b88c8be — Home icon/stat refinements.
+5795ae3b03864b079d7c41685ea6d45ae5684218 — custom classic navigation bar first pass.
+b4339a3a630200a4e3d196b75d680abc97d1f54d — classic nav sp import and UI refinements (later commits supersede).
+370577dfe704db44b66f8faffc69082c04c50552 — head recorded when this file was created; inspect current PR head for newer commits.
+
+LATEST CI RESULT KNOWN AT HANDOFF
+Run: https://github.com/luxjson/luxjson-app/actions/runs/48372434206
+SHA: 370577dfe704db44b66f8faffc69082c04c50552
+- testDebugUnitTest, assembleDebug and assembleRelease passed; BUILD SUCCESSFUL (98 tasks, including R8/minify/Release lint).
+- connectedDebugAndroidTest FAILED. The high-level log only said failing tests, report location app/build/reports/androidTests/connected/debug/index.html; it did not include the failing test name/assertion.
+- The workflow skipped the explicit standalone install/launch script because emulator-runner script failed during connectedDebugAndroidTest.
+- Artifact luxjson-native-debug-apk id 16321225260, size 22,100,203 bytes, exists for run 48372434206. It is not a verified passing build/test artifact.
+- Diagnostics artifact id 16320376021 contained only 207 bytes because runner stopped early.
+- Do not claim app is ready until current HEAD passes unit tests, Debug/Release build, connected Android UI tests and standalone emulator startup checks.
+
+NEXT STEPS — REQUIRED
+1. Inspect current PR HEAD and latest workflow run before editing.
+2. Download existing artifacts or inspect test results if available. If absent, update .github/workflows/ci.yml to upload app/build/reports/androidTests/connected/debug/, app/build/outputs/androidTest-results/connected/debug/ and app/build/test-results/ with if: always().
+3. Re-run CI and inspect exact instrumentation failure. Fix the test or app only based on evidence. Do not weaken tests just to make CI green.
+4. Ensure instrumented test visits Home, Projects, Community, Blog, Settings; all settings sections (Appearance, Language, Connections, Account, Support, Links, Debug when DEBUG); login/register; admin screens where safe. Do not call live admin write endpoints without explicit test credentials.
+5. Ensure standalone APK installs, launches and remains resumed with no fatal exception. Inspect screenshot/diagnostics if uploaded.
+6. Run static checks after edits: translation coverage for every tr(settings,key)/Texts.get used by screens, balanced Kotlin braces, every Compose screen annotated once, no compiler errors.
+7. Keep PR #3 OPEN and DRAFT; do not merge. Keep main untouched.
+8. After each substantive edit, update this file with commit SHA and current test state.
+
+FILES MOST RELEVANT
+app/src/main/kotlin/com/luxjson/ui/Screens.kt
+app/src/main/kotlin/com/luxjson/ui/LuxjsonApp.kt
+app/src/main/kotlin/com/luxjson/ui/Components.kt
+app/src/main/kotlin/com/luxjson/ui/Texts.kt
+app/src/main/kotlin/com/luxjson/data/AppModels.kt
+app/src/main/kotlin/com/luxjson/data/AppRepository.kt
+app/src/main/kotlin/com/luxjson/viewmodel/AppViewModel.kt
+app/src/main/kotlin/com/luxjson/data/SettingsRepository.kt
+app/src/main/kotlin/com/luxjson/data/SecureTokenStore.kt
+app/src/test/kotlin/com/luxjson/ui/TextsTest.kt
+app/src/androidTest/kotlin/com/luxjson/NavigationSmokeTest.kt
+.github/workflows/ci.yml
+
+PROCESS CONSTRAINTS
+- Preserve React main as visual/behavior reference.
+- No merge and no edits to main.
+- Make minimal targeted corrections on the PR branch.
+- Use official Android docs first.
+- Never say finished while a required check is red, pending, skipped or not run.
