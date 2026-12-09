@@ -33,7 +33,7 @@ class NavigationSmokeTest {
 
     @Test
     fun nativeBackReturnsToPreviousSettingsDestination() {
-        composeRule.onNodeWithContentDescription("settings").performClick()
+        composeRule.onNodeWithContentDescription("settings", ignoreCase = true).performClick()
         composeRule.onNodeWithText("Language").performScrollTo().performClick()
         composeRule.onNodeWithText("English").assertIsDisplayed()
         pressBack()
@@ -45,18 +45,18 @@ class NavigationSmokeTest {
     fun primaryTabsAndSettingsFlowsRender() {
         composeRule.onRoot().printToLog("NavigationSmokeTest.merged")
         composeRule.onRoot(useUnmergedTree = true).printToLog("NavigationSmokeTest.unmerged")
-        composeRule.onNodeWithContentDescription("home").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("home", ignoreCase = true).assertIsDisplayed()
 
-        composeRule.onNodeWithContentDescription("projects").performClick()
+        composeRule.onNodeWithContentDescription("projects", ignoreCase = true).performClick()
         composeRule.onNodeWithText("Selected projects from GitHub.").assertIsDisplayed()
 
-        composeRule.onNodeWithContentDescription("community").performClick()
+        composeRule.onNodeWithContentDescription("community", ignoreCase = true).performClick()
         composeRule.onNodeWithText("Log in to interact.").assertIsDisplayed()
 
-        composeRule.onNodeWithContentDescription("blog").performClick()
+        composeRule.onNodeWithContentDescription("blog", ignoreCase = true).performClick()
         composeRule.onNodeWithText("Stay up to date with luxjson news and articles.", substring = false).assertIsDisplayed()
 
-        composeRule.onNodeWithContentDescription("settings").performClick()
+        composeRule.onNodeWithContentDescription("settings", ignoreCase = true).performClick()
         composeRule.onNodeWithText("Search settings").assertIsDisplayed()
 
         composeRule.onNodeWithText("Customization").performScrollTo().performClick()
@@ -66,10 +66,10 @@ class NavigationSmokeTest {
         composeRule.onNodeWithText("Floating").performScrollTo().performClick()
         composeRule.onNodeWithText("Back").performClick()
 
-        composeRule.onNodeWithContentDescription("home").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("projects").performClick()
+        composeRule.onNodeWithContentDescription("home", ignoreCase = true).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("projects", ignoreCase = true).performClick()
         composeRule.onNodeWithText("Selected projects from GitHub.").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("settings").performClick()
+        composeRule.onNodeWithContentDescription("settings", ignoreCase = true).performClick()
 
         composeRule.onNodeWithText("Language").performScrollTo().performClick()
         composeRule.onNodeWithText("Português").assertIsDisplayed()

@@ -43,6 +43,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,8 +83,12 @@ fun LuxjsonApp(viewModel: AppViewModel, settings: AppSettings, uiState: com.luxj
         AppTab("blog", Icons.Default.Article, "blog"),
         AppTab("settings", Icons.Default.Settings, "settings")
     )
+    val tabNavigationDirection = remember { mutableIntStateOf(1) }
     val navigateToTab: (String) -> Unit = { route ->
         if (route != currentRoute) {
+            val currentTabIndex = tabs.indexOfFirst { it.route == currentRoute }
+            val targetTabIndex = tabs.indexOfFirst { it.route == route }
+            tabNavigationDirection.intValue = if (targetTabIndex > currentTabIndex) 1 else -1
             navController.navigate(route) {
                 popUpTo(navController.graph.findStartDestination().id) { saveState = true }
                 launchSingleTop = true
@@ -268,23 +274,37 @@ fun LuxjsonApp(viewModel: AppViewModel, settings: AppSettings, uiState: com.luxj
                                 }
                             },
                         enterTransition = {
+                            val isPrimaryTabTransition =
+                                initialState.destination.route in mainRoutes &&
+                                    targetState.destination.route in mainRoutes
                             if (settings.animations) {
                                 fadeIn(animationSpec = tween(220)) +
-                                    slideInHorizontally(animationSpec = tween(260)) { it / 3 }
+                                    slideInHorizontally(animationSpec = tween(260)) { fullWidth ->
+                                        val direction = if (isPrimaryTabTransition) tabNavigationDirection.intValue else 1
+                                        if (direction > 0) fullWidth / 3 else -fullWidth / 3
+                                    }
                             } else EnterTransition.None
                         },
                         exitTransition = {
+                            val isPrimaryTabTransition =
+                                initialState.destination.route in mainRoutes &&
+                                    targetState.destination.route in mainRoutes
                             if (settings.animations) {
                                 fadeOut(animationSpec = tween(150)) +
-                                    slideOutHorizontally(animationSpec = tween(210)) { -it / 10 }
+                                    slideOutHorizontally(animationSpec = tween(210)) { fullWidth ->
+                                        val direction = if (isPrimaryTabTransition) tabNavigationDirection.intValue else 1
+                                        if (direction > 0) -fullWidth / 10 else fullWidth / 10
+                                    }
                             } else ExitTransition.None
                         },
                         popEnterTransition = {
                             if (settings.animations) {
-                                scaleIn(
-                                    initialScale = 0.94f,
-                                    animationSpec = tween(220)
-                                )
+                                fadeIn(animationSpec = tween(220)) +
+                                    slideInHorizontally(animationSpec = tween(220)) { -it / 3 } +
+                                    scaleIn(
+                                        initialScale = 0.98f,
+                                        animationSpec = tween(220)
+                                    )
                             } else EnterTransition.None
                         },
                         popExitTransition = {
