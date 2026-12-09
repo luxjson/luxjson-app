@@ -55,7 +55,8 @@ data class BlogPost(
     val coverUrl: String,
     val publishedAt: String,
     val views: Int,
-    val published: Boolean
+    val published: Boolean,
+    val createdAt: String = ""
 )
 
 data class CommunityPost(
