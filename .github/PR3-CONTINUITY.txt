@@ -96,3 +96,10 @@ CONTINUATION UPDATE — 2026-12-09 (CURRENT CHAT)
 - IMPORTANT: after this change, check latest workflow run associated with commit ca2b400c7477301e27626fc8377a9627487ac5de. Download luxjson-native-android-test-reports artifact even if the workflow is red, then inspect XML / HTML to find exact failing test and assertion.
 - Continue with minimal evidence-based fixes. Do not weaken assertions without cause. After each further edit, append path + reason + commit SHA here.
 - Branch still must remain open/draft and must not be merged. Keep main untouched.
+
+
+CONTINUATION UPDATE — INSOMNIA HERO
+- File changed: app/src/main/kotlin/com/luxjson/ui/Screens.kt.
+- Correction: changed the fixed 20dp spacer below the Insomnia terminal icon to a weighted spacer, keeping the icon at the top of the hero and the eyebrow/title/slogan anchored to the bottom like the React screen.
+- Commit: 2410ad5096f4497fc66d513d227ce3baa6b3e730.
+- New CI run triggered by this commit: 48384656218 (pending when this log update was prepared). Previous report-capture CI run 48384148308 was still building; latest commit should supersede/cancel it through concurrency.
