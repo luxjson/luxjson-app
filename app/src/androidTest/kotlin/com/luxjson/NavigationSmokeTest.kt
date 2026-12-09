@@ -31,7 +31,7 @@ class NavigationSmokeTest {
         composeRule.onNodeWithText("Log in to interact.").assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription("blog").performClick()
-        composeRule.onNodeWithText("Blog").assertIsDisplayed()
+        composeRule.onNodeWithText("Stay up to date with luxjson news and articles.", substring = false).assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription("settings").performClick()
         composeRule.onNodeWithText("Search settings").assertIsDisplayed()
