@@ -256,7 +256,6 @@ fun LuxjsonApp(viewModel: AppViewModel, settings: AppSettings, uiState: com.luxj
                 AdminPostFormScreen(viewModel, settings, uiState, entry.arguments?.getString("postId") ?: "new", navController)
             }
             composable("not-found") { NotFoundScreen(viewModel, settings, navController) }
-            composable("{unknown}") { NotFoundScreen(viewModel, settings, navController) }
         }
     }
     uiState.update?.let { update ->
