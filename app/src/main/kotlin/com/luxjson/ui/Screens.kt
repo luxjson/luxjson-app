@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -92,6 +93,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -99,6 +101,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
+import androidx.compose.ui.layout.ContentScale
 import com.luxjson.data.AppSettings
 import com.luxjson.data.AppUiState
 import com.luxjson.data.BlogPost
@@ -109,10 +112,54 @@ import com.luxjson.ui.theme.AccentColors
 import com.luxjson.viewmodel.AppViewModel
 import kotlinx.coroutines.launch
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
 
 private fun tr(settings: AppSettings, key: String) = Texts.get(settings.language, key)
+
+private fun appLocale(language: String): Locale = when (language) {
+    "pt" -> Locale.forLanguageTag("pt-BR")
+    "es" -> Locale.forLanguageTag("es-ES")
+    "fr" -> Locale.FRENCH
+    "de" -> Locale.GERMAN
+    "it" -> Locale.ITALIAN
+    else -> Locale.US
+}
+
+private fun parsedInstant(value: String): Instant? =
+    runCatching { Instant.parse(value) }.getOrNull()
+        ?: runCatching { java.time.OffsetDateTime.parse(value).toInstant() }.getOrNull()
+
+private fun localizedDate(value: String, language: String): String {
+    val instant = parsedInstant(value) ?: return value.take(10).ifBlank { "—" }
+    return instant.atZone(ZoneId.systemDefault())
+        .format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(appLocale(language)))
+}
+
+private fun relativeCommunityDate(value: String, language: String): String {
+    val instant = parsedInstant(value) ?: return value.take(10).ifBlank { "—" }
+    val zone = ZoneId.systemDefault()
+    val dateTime = instant.atZone(zone)
+    val today = LocalDate.now(zone)
+    return when (dateTime.toLocalDate()) {
+        today -> Texts.get(language, "todayAt") + " " + dateTime.format(DateTimeFormatter.ofPattern("HH:mm", appLocale(language)))
+        today.minusDays(1) -> Texts.get(language, "yesterday")
+        else -> dateTime.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(appLocale(language)))
+    }
+}
+
+private fun resolvedApiImage(value: String): String? {
+    val clean = value.trim()
+    if (clean.isBlank()) return null
+    if (clean.startsWith("https://")) return clean
+    if (clean.startsWith("/") && !clean.startsWith("//")) {
+        return com.luxjson.BuildConfig.API_BASE_URL.removeSuffix("/api") + clean
+    }
+    return null
+}
 
 @Composable
 private fun ScreenHeader(
@@ -179,7 +226,7 @@ fun HomeScreen(
     var contact by rememberSaveable { mutableStateOf(false) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 115.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 125.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         item {
@@ -194,7 +241,7 @@ fun HomeScreen(
         }
         item {
             Surface(
-                modifier = Modifier.fillMaxWidth().height(350.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 350.dp),
                 shape = RoundedCornerShape(32.dp),
                 color = MaterialTheme.colorScheme.primaryContainer
             ) {
@@ -262,14 +309,17 @@ fun HomeScreen(
         }
         item {
             Surface(
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp)).clickable { nav.navigate("projects") },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 230.dp).clip(RoundedCornerShape(30.dp)).clickable { nav.navigate("projects") },
                 color = MaterialTheme.colorScheme.onSurface
             ) {
                 Column(modifier = Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
-                    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(48.dp)) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.Code, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(48.dp)) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.Code, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
+                            }
                         }
+                        Icon(Icons.Default.ArrowOutward, contentDescription = null, tint = MaterialTheme.colorScheme.surface)
                     }
                     LText(tr(settings, "seeWhatBuilding"), size = 31, color = MaterialTheme.colorScheme.surface)
                     LText(tr(settings, "featuredDesc"), size = 13, color = MaterialTheme.colorScheme.surfaceVariant)
@@ -277,26 +327,7 @@ fun HomeScreen(
                 }
             }
         }
-        item {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                LText(tr(settings, "appName"), size = 31)
-                LText(tr(settings, "homeShort"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 12)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SmallTag("GitHub", MaterialTheme.colorScheme.primary)
-                    SmallTag("Instagram", MaterialTheme.colorScheme.primary)
-                    SmallTag("LinkedIn", MaterialTheme.colorScheme.primary)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = { openExternal("https://github.com/luxjson") }) { LText("GitHub", color = MaterialTheme.colorScheme.primary) }
-                    TextButton(onClick = { openExternal("https://instagram.com/luxjson") }) { LText("Instagram", color = MaterialTheme.colorScheme.primary) }
-                    TextButton(onClick = { openExternal("https://www.linkedin.com/company/luxjson") }) { LText("LinkedIn", color = MaterialTheme.colorScheme.primary) }
-                }
-            }
-        }
+        item { SocialFooter(settings) { info = true } }
     }
     if (info) {
         InfoDialog(
@@ -337,12 +368,41 @@ private fun BuildItem(
 }
 
 @Composable
+private fun SocialIconButton(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, onClick: () -> Unit) {
+    Surface(
+        modifier = Modifier.size(42.dp).clip(CircleShape).clickable(onClick = onClick),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceVariant
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = description, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
+        }
+    }
+}
+
+@Composable
+private fun SocialFooter(settings: AppSettings, onInfo: () -> Unit) {
+    val openExternal = rememberOpenExternal()
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LText(tr(settings, "appName"), size = 31)
+        LText(tr(settings, "homeShort"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 12)
+        Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
+            SocialIconButton(Icons.Default.Code, "GitHub") { openExternal("https://github.com/luxjson") }
+            SocialIconButton(Icons.Default.People, "Instagram") { openExternal("https://instagram.com/luxjson") }
+            SocialIconButton(Icons.Default.Language, "LinkedIn") { openExternal("https://www.linkedin.com/company/luxjson") }
+            SocialIconButton(Icons.Default.Info, tr(settings, "info"), onInfo)
+        }
+    }
+}
+
+@Composable
 fun ProjectsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav: NavController) {
     var selected by remember { mutableStateOf<Project?>(null) }
+    var info by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) { if (state.projects.isEmpty()) vm.refreshProjects() }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 115.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 130.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item { ScreenHeader(tr(settings, "projects"), settings, vm) }
@@ -351,6 +411,24 @@ fun ProjectsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
                 tr(settings, "projects"),
                 tr(settings, "projectsDesc")
             )
+        }
+        state.profile?.let { profile ->
+            item {
+                LCard(radius = 1600.dp, padding = 14.dp) {
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceAround) {
+                        listOf(
+                            tr(settings, "repositories") to profile.publicRepos,
+                            tr(settings, "followers") to profile.followers,
+                            tr(settings, "following") to profile.following
+                        ).forEach { (label, value) ->
+                            Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                LText(label.uppercase(appLocale(settings.language)), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 11, textAlign = TextAlign.Center)
+                                LText(value.toString(), size = 24)
+                            }
+                        }
+                    }
+                }
+            }
         }
         if (state.loadingProjects) item { LoadingState(tr(settings, "loadingProjects")) }
         if (!state.loadingProjects && state.projects.isEmpty()) {
@@ -361,7 +439,18 @@ fun ProjectsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
             ProjectTile(project = project, onClick = { selected = project })
         }
     }
+        item { SocialFooter(settings) { info = true } }
+    }
     selected?.let { project -> ProjectDialog(project, settings, onClose = { selected = null }) }
+    if (info) {
+        InfoDialog(
+            title = tr(settings, "appName"),
+            description = tr(settings, "infoText"),
+            closeLabel = tr(settings, "close"),
+            repositoryLabel = tr(settings, "repository"),
+            onClose = { info = false }
+        )
+    }
 }
 
 @Composable
