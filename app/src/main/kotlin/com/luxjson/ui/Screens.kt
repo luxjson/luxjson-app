@@ -64,6 +64,8 @@ import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
@@ -932,6 +934,7 @@ private fun CommunityTile(
 fun SettingsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav: NavController) {
     val openExternal = rememberOpenExternal()
     var query by rememberSaveable { mutableStateOf("") }
+    var routesExpanded by rememberSaveable { mutableStateOf(false) }
     val entries = listOf(
         listOf("appearance", "customization", "customizationDesc", "palette"),
         listOf("language", "language", "languageDesc", "language"),
@@ -957,17 +960,82 @@ fun SettingsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
             LCard(radius = 26.dp, padding = 17.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
                     Surface(shape = RoundedCornerShape(15.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(44.dp)) {
-                        Box(contentAlignment = Alignment.Center) { Icon(if (state.serverOnline == true) Icons.Default.CloudDone else Icons.Default.CloudOff, contentDescription = null, tint = if (state.serverOnline == true) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error) }
+                        Box(contentAlignment = Alignment.Center) {
+                            if (state.serverOnline == null) {
+                                CircularProgressIndicator(modifier = Modifier.size(21.dp), strokeWidth = 2.dp)
+                            } else {
+                                Icon(
+                                    if (state.serverOnline == true) Icons.Default.CloudDone else Icons.Default.CloudOff,
+                                    contentDescription = null,
+                                    tint = if (state.serverOnline == true) Color(0xFF2E9A61) else MaterialTheme.colorScheme.error
+                                )
+                            }
+                        }
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         LText(tr(settings, "serverStatus"), size = 15, weight = FontWeight.Bold)
                         LText(tr(settings, "serverEndpoint"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 11)
                     }
-                    SmallTag(if (state.serverOnline == true) tr(settings, "live") else if (state.serverOnline == false) tr(settings, "down") else tr(settings, "checking"), if (state.serverOnline == true) Color(0xFF2E9A61) else MaterialTheme.colorScheme.error)
+                    SmallTag(
+                        if (state.serverOnline == true) tr(settings, "live")
+                        else if (state.serverOnline == false) tr(settings, "down")
+                        else tr(settings, "checking"),
+                        if (state.serverOnline == true) Color(0xFF2E9A61) else MaterialTheme.colorScheme.error
+                    )
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    LText(state.serverLatencyMs?.let { "$it ms · ${tr(settings, "routesChecked")}" } ?: tr(settings, "checking"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 11, modifier = Modifier.weight(1f))
-                    Icon(Icons.Default.Refresh, contentDescription = tr(settings, "refresh"), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp).clickable { vm.refreshStatus() })
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    val workingRoutes = state.serverRoutes.count { it.status == "live" }
+                    val summary = if (state.serverRoutes.isNotEmpty()) {
+                        "$workingRoutes/${state.serverRoutes.size} ${tr(settings, "routesChecked")}"
+                    } else {
+                        tr(settings, "checking")
+                    }
+                    LText(summary, color = MaterialTheme.colorScheme.onSurfaceVariant, size = 11, modifier = Modifier.weight(1f))
+                    state.serverLatencyMs?.let { LText("$it ms", color = MaterialTheme.colorScheme.onSurfaceVariant, size = 10) }
+                    Icon(
+                        Icons.Default.Refresh,
+                        contentDescription = tr(settings, "refresh"),
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(22.dp).clip(CircleShape).clickable { vm.refreshStatus() }
+                    )
+                    Icon(
+                        if (routesExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                        contentDescription = if (routesExpanded) tr(settings, "hideRoutes") else tr(settings, "showRoutes"),
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(24.dp).clip(CircleShape).clickable { routesExpanded = !routesExpanded }
+                    )
+                }
+                if (routesExpanded) {
+                    if (state.serverRoutes.isEmpty()) {
+                        LText(
+                            if (state.serverOnline == null) tr(settings, "checking") else tr(settings, "noRoutes"),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            size = 11
+                        )
+                    } else {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+                        state.serverRoutes.forEach { route ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Surface(
+                                    modifier = Modifier.size(7.dp),
+                                    shape = CircleShape,
+                                    color = if (route.status == "live") Color(0xFF2E9A61) else MaterialTheme.colorScheme.error
+                                ) {}
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    LText("${route.method} ${route.endpoint}", size = 11, maxLines = 1)
+                                    route.code?.let { LText("HTTP $it", size = 9, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                                }
+                                SmallTag(
+                                    if (route.status == "live") tr(settings, "live") else tr(settings, "down"),
+                                    if (route.status == "live") Color(0xFF2E9A61) else MaterialTheme.colorScheme.error
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
