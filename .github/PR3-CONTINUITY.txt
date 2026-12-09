@@ -278,3 +278,17 @@ CONTINUATION UPDATE — 2026-12-09 (BLOCK 3 — DIRECTIONAL BACK TRANSITIONS + N
   - Popup/dialog implementation and styling were not touched. Existing custom Community Dialog, AlertDialogs and project ModalBottomSheet remain unchanged.
 - New CI run 48430635795 / run #368 was automatically triggered for the new PR head 39c0b8297234f7ed2a984d5c5d597609b72d4644. At the time of this note it was IN PROGRESS. Do not mark these navigation changes validated until unit tests, Debug/Release, instrumentation (including native back + horizontal swipes) and standalone APK installation/startup are green.
 - PR #3 remains OPEN/DRAFT, not merged; main remains untouched.
+
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 3 — INTERACTIVE PREDICTIVE-BACK EDGE TRANSITIONS)
+- Additional official API review found that Navigation Compose 2.10.0+ exposes separate predictivePopEnterTransition and predictivePopExitTransition callbacks. They are distinct from popEnterTransition/popExitTransition and receive the originating swipe edge.
+- Updated app/src/main/kotlin/com/luxjson/ui/LuxjsonApp.kt in commit (see the next commit SHA):
+  - Explicitly configures predictivePopEnterTransition and predictivePopExitTransition using NavigationEvent.EDGE_LEFT / EDGE_RIGHT.
+  - A left-edge back gesture brings the previous screen in from the left and moves the current screen out to the right; a right-edge gesture mirrors the direction.
+  - Non-edge Back sources default to the standard left-to-right return direction.
+  - Fade + subtle scale are preserved, and settings.animations still disables all these transitions when reduced motion is selected.
+  - Existing popEnterTransition/popExitTransition remain configured for non-predictive back presses.
+- No Dialog, AlertDialog, DialogProperties or ModalBottomSheet implementation was changed.
+- Official Android references: https://developer.android.com/jetpack/androidx/releases/navigation (Navigation 2.10.0 added the predictivePop callbacks); https://developer.android.com/reference/kotlin/androidx/navigation/compose/NavHost.composable (callback signatures); https://developer.android.com/reference/androidx/navigationevent/NavigationEvent (EDGE_LEFT=0, EDGE_RIGHT=1, EDGE_NONE=2).
+- The earlier CI run 48430635795 was superseded by the continuity-log update before its build step completed; the next CI run must validate both the normal back transitions and these interactive edge callbacks.
+- PR #3 remains OPEN/DRAFT. No merge; main untouched.

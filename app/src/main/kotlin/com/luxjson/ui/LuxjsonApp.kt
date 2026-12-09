@@ -58,6 +58,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigationevent.NavigationEvent
 import com.luxjson.data.AppSettings
 import com.luxjson.ui.theme.LuxFont
 import com.luxjson.viewmodel.AppViewModel
@@ -310,6 +311,32 @@ fun LuxjsonApp(viewModel: AppViewModel, settings: AppSettings, uiState: com.luxj
                         popExitTransition = {
                             if (settings.animations) {
                                 slideOutHorizontally(animationSpec = tween(220)) { it / 3 } +
+                                    scaleOut(
+                                        targetScale = 0.98f,
+                                        animationSpec = tween(220)
+                                    )
+                            } else ExitTransition.None
+                        },
+                        predictivePopEnterTransition = { swipeEdge ->
+                            if (settings.animations) {
+                                val startsAtRight = swipeEdge == NavigationEvent.EDGE_RIGHT
+                                fadeIn(animationSpec = tween(220)) +
+                                    slideInHorizontally(animationSpec = tween(220)) { fullWidth ->
+                                        if (startsAtRight) fullWidth / 3 else -fullWidth / 3
+                                    } +
+                                    scaleIn(
+                                        initialScale = 0.98f,
+                                        animationSpec = tween(220)
+                                    )
+                            } else EnterTransition.None
+                        },
+                        predictivePopExitTransition = { swipeEdge ->
+                            if (settings.animations) {
+                                val exitsToRight = swipeEdge != NavigationEvent.EDGE_RIGHT
+                                fadeOut(animationSpec = tween(220)) +
+                                    slideOutHorizontally(animationSpec = tween(220)) { fullWidth ->
+                                        if (exitsToRight) fullWidth / 3 else -fullWidth / 3
+                                    } +
                                     scaleOut(
                                         targetScale = 0.98f,
                                         animationSpec = tween(220)
