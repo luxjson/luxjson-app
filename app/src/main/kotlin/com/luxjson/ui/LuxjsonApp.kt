@@ -161,7 +161,7 @@ fun LuxjsonApp(viewModel: AppViewModel, settings: AppSettings, uiState: com.luxj
                                         restoreState = true
                                     }
                                 },
-                                icon = { Icon(tab.icon, contentDescription = null) },
+                                icon = { Icon(tab.icon, contentDescription = tab.labelKey) },
                                 label = { Text(Texts.get(settings.language, tab.labelKey), fontFamily = LuxFont) },
                                 colors = NavigationBarItemDefaults.colors(
                                     selectedIconColor = MaterialTheme.colorScheme.primary,
