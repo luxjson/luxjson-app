@@ -422,7 +422,7 @@ fun ProjectsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
                             tr(settings, "following") to profile.following
                         ).forEach { (label, value) ->
                             Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                LText(label.uppercase(appLocale(settings.language)), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 11, textAlign = TextAlign.Center)
+                                LText(label.uppercase(appLocale(settings.language)), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 11, maxLines = 2)
                                 LText(value.toString(), size = 24)
                             }
                         }
@@ -438,7 +438,6 @@ fun ProjectsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
         items(state.projects, key = { it.id }) { project ->
             ProjectTile(project = project, onClick = { selected = project })
         }
-    }
         item { SocialFooter(settings) { info = true } }
     }
     selected?.let { project -> ProjectDialog(project, settings, onClose = { selected = null }) }
@@ -1336,6 +1335,7 @@ fun LoginScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav:
     }
 }
 
+@Composable
 fun RegisterScreen(vm: AppViewModel, settings: AppSettings, nav: NavController) {
     var name by rememberSaveable { mutableStateOf("") }
     var username by rememberSaveable { mutableStateOf("") }
@@ -1386,6 +1386,7 @@ fun RegisterScreen(vm: AppViewModel, settings: AppSettings, nav: NavController) 
     }
 }
 
+@Composable
 private fun NativeTextField(
     value: String,
     onValueChange: (String) -> Unit,
