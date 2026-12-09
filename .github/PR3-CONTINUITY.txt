@@ -144,3 +144,14 @@ CONTINUATION UPDATE — 2026-12-09 (BLOCK 1 — ROUTE + INSTRUMENTATION TEST DIA
 - Latest test-only correction: app/src/androidTest/kotlin/com/luxjson/NavigationSmokeTest.kt now calls `performScrollTo().assertIsDisplayed()` for GitHub username. Commit 6ac170f479d39d21a329819f0c2d1cbfbdff7375.
 - Next: inspect the CI run for HEAD 6ac170f479d39d21a329819f0c2d1cbfbdff7375. If a new visibility failure appears, inspect the XML and adjust only the test scroll/assertions if the actual UI element is present but off-screen. Continue through account/login/register. If instrumentation passes, do a standalone app launch review and then move to next correction block (blog HTML normalization) only after informing user that Block 1 is complete.
 - Do not weaken tests or change app UI solely to satisfy an off-screen selector. Keep the PR draft, don't merge, and leave main untouched.
+
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 1 — CONNECTIONS FIELD TEST ASSERTION)
+- Rechecked CI #352: run 48406140347, PR merge test checkout of HEAD 27d6cd02175847a75e781909c6fb99133dd1b8b3.
+- Unit tests, Debug build and Release build passed. Instrumentation reached Connections and failed at NavigationSmokeTest.kt:56 because the test looked for the placeholder "GitHub username". The actual field is prefilled with the current username "luxjson", so the placeholder is not rendered. This is normal OutlinedTextField behavior, not a missing field or an app-screen defect.
+- Verified the Connections UI source: `NativeTextField(github, ..., tr(settings, "githubUsername"))` binds the username state; default settings value is "luxjson". The input is therefore present and prefilled.
+- Updated only the instrumentation assertion to scroll to and assert the actual displayed field value "luxjson". No UI or application behavior was changed.
+- CI #352 standalone APK checks: APK installed successfully; `pidof com.luxjson` returned a process, `dumpsys activity` reported `topResumedActivity` and `ResumedActivity` as `com.luxjson/.MainActivity`. The screenshot shows the Home screen. The job remained red because the instrumentation assertion failed, not because the standalone app crashed. No startup fatal-exception signal was identified by the smoke script.
+- Current block 1 remains OPEN until the corrected run passes Connections, Account, Login and Register, and the smoke script completes with a successful result.
+- Next: inspect CI for the correction commit, diagnose any next assertion from the XML rather than weakening checks, and only close block 1 once the full instrumented route and standalone startup are green. Then notify the user and continue to Blog HTML normalization.
+- PR #3 remains OPEN/DRAFT and not merged. Main untouched.

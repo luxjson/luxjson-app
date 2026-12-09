@@ -53,7 +53,9 @@ class NavigationSmokeTest {
         composeRule.onNodeWithText("Back").performClick()
 
         composeRule.onNodeWithText("Connections").performScrollTo().performClick()
-        composeRule.onNodeWithText("GitHub username").performScrollTo().assertIsDisplayed()
+        // The username is prefilled, so OutlinedTextField hides its placeholder.
+        // Assert the actual value rather than the placeholder text.
+        composeRule.onNodeWithText("luxjson", substring = false).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Back").performClick()
 
         composeRule.onNodeWithText("Account").performScrollTo().performClick()
