@@ -703,7 +703,8 @@ fun BlogDetailScreen(vm: AppViewModel, settings: AppSettings, slug: String, nav:
         }
     } else {
         val article = post!!
-        val wordCount = article.content.trim().split(Regex("\\s+")).count { it.isNotBlank() }
+        val articleContent = BlogContentNormalizer.normalize(article.content)
+        val wordCount = articleContent.trim().split(Regex("\\s+")).count { it.isNotBlank() }
         val readMinutes = maxOf(1, (wordCount + 199) / 200)
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -730,7 +731,7 @@ fun BlogDetailScreen(vm: AppViewModel, settings: AppSettings, slug: String, nav:
                             contentScale = ContentScale.Crop
                         )
                     }
-                    MarkdownText(article.content)
+                    MarkdownText(articleContent)
                     LPrimaryButton(tr(settings, "backToBlog"), { nav.popBackStack() })
                 }
             }
@@ -745,6 +746,7 @@ private fun MarkdownText(content: String) {
             val text = block.trim()
             if (text.isNotEmpty()) {
                 val headingLevel = when {
+                    text.startsWith("#### ") -> 4
                     text.startsWith("### ") -> 3
                     text.startsWith("## ") -> 2
                     text.startsWith("# ") -> 1
@@ -758,15 +760,21 @@ private fun MarkdownText(content: String) {
                             size = when (headingLevel) {
                                 1 -> 30
                                 2 -> 25
-                                else -> 21
+                                3 -> 21
+                                else -> 18
                             },
                             weight = FontWeight.Bold,
                             modifier = Modifier.padding(
-                                top = if (headingLevel == 3) 16.dp else 18.dp,
+                                top = when (headingLevel) {
+                                    4 -> 14.dp
+                                    3 -> 16.dp
+                                    else -> 18.dp
+                                },
                                 bottom = when (headingLevel) {
                                     1 -> 12.dp
                                     2 -> 10.dp
-                                    else -> 8.dp
+                                    3 -> 8.dp
+                                    else -> 7.dp
                                 }
                             )
                         )
