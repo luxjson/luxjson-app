@@ -135,7 +135,11 @@ fun LuxTheme(settings: AppSettings, content: @Composable () -> Unit) {
         )
     }
     val accent = AccentColors[settings.accent] ?: LightPrimary
-    val cardSurface = if (dark) DarkCard else LightCard
+    val cardSurface = when {
+        dark && settings.amoledMode -> Color(0xFF050505)
+        dark -> DarkCard
+        else -> LightCard
+    }
     val themedBase = base.copy(surfaceContainerLow = cardSurface)
     val scheme = if (!settings.materialYou && settings.accent != "blue") {
         themedBase.copy(

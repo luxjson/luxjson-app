@@ -1274,7 +1274,6 @@ fun SettingsDetailScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSt
                         LText(tr(settings, "materialDesc"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 12)
                         SwitchRow(settings, "materialYou", settings.materialYou) { vm.setMaterialYou(it) }
                         HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-                        LText(tr(settings, "amoled"), weight = FontWeight.Bold)
                         LText(tr(settings, "amoledDesc"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 12)
                         SwitchRow(settings, "amoled", settings.amoledMode) { vm.setAmoledMode(it) }
                         HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)

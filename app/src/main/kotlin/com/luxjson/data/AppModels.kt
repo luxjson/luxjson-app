@@ -42,7 +42,10 @@ data class Project(
     val openIssues: Int,
     val avatarUrl: String,
     val htmlUrl: String,
-    val updatedAt: String
+    val updatedAt: String,
+    val homepage: String = "",
+    val topics: List<String> = emptyList(),
+    val pushedAt: String = ""
 )
 
 data class BlogPost(

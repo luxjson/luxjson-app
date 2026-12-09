@@ -192,3 +192,25 @@ CONTINUATION UPDATE — 2026-12-09 (BLOCK 3 — ADAPTIVE NAVIGATION BASE)
   https://developer.android.com/develop/ui/compose/system/predictive-back-setup
   https://developer.android.com/develop/adaptive-apps/guides/build-adaptive-navigation
 - Next: add instrumentation coverage for tab swipes; compile + emulator-test predictive back/adaptive navigation. Then continue the UI polish, real project/demo data and removal of the obsolete Connections and Insomnia features.
+
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 3 — SETTINGS, HOME DATA AND VISUAL CLEANUP)
+- Added the first part of the requested UI/data cleanup in commit 9e56909989ea6d2b6dc35d7f97b4b1a3c941b155:
+  - Removed the obsolete Insomnia screen implementation and the Connections section. Public portfolio data now uses the fixed owner luxjson rather than an editable account connection.
+  - Removed the editable GitHub/itch settings and the now-unused encrypted itch API-key storage methods; kept Android Keystore encryption for the authenticated community session token.
+  - Replaced the static Home blog count with real GitHub profile values (public repositories and followers), and added a Recent Projects section that uses repository data.
+  - Added loadingHome and a pull-to-refresh wrapper on Home.
+  - Added an AMOLED-mode preference and pure-black dark background/surface colors, while preserving Material You and the current palette.
+  - Removed duplicate inner headings on Projects, Blog and Settings detail pages; moved the Community + action closer to the content bottom; centered and muted the version label.
+  - Added a reusable animated ProjectSkeleton and populated GitHub repository homepage/topics/updated/pushed metadata for parity with the website project details.
+- Post-commit static review corrected the project data class with homepage/topics/pushedAt defaults, fixed the Compose animation imports in ProjectSkeleton, and ensured AMOLED cards remain near-black. These follow-up blob revisions are included in the next commit.
+- This block is NOT yet validated. The next CI must pass unit tests, Debug/Release builds, instrumented navigation and standalone APK startup. Do not mark it complete until that is true.
+- Official references rechecked for adaptive window sizing, Android 17 target API guidance, Material Symbols migration, PullToRefreshBox, and PackageInstaller user approval:
+  https://developer.android.com/develop/adaptive-apps/guides/adaptive-dos-and-donts
+  https://developer.android.com/develop/adaptive-apps/guides/use-window-size-classes
+  https://developer.android.com/about/versions/17/setup-sdk
+  https://developer.android.com/develop/ui/compose/graphics/images/material
+  https://developer.android.com/develop/ui/compose/components/pull-to-refresh
+  https://developer.android.com/reference/android/content/pm/PackageInstaller
+  https://developer.android.com/reference/android/content/pm/PackageManager#canRequestPackageInstalls()
+- PR #3 stays OPEN/DRAFT, not merged; main remains untouched.
