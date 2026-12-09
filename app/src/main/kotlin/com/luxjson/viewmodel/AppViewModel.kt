@@ -6,6 +6,7 @@ import java.net.URI
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.luxjson.data.AppRepository
+import com.luxjson.data.ApiFailure
 import com.luxjson.data.AppSettings
 import com.luxjson.data.AdminStats
 import com.luxjson.data.ReportedPost
@@ -30,6 +31,21 @@ class AppViewModel(
 
     private val _settings = MutableStateFlow(AppSettings())
     val settings: StateFlow<AppSettings> = _settings.asStateFlow()
+
+    private fun clearExpiredSession(error: Exception) {
+        val failure = error as? ApiFailure ?: return
+        if (!failure.invalidatesSession) return
+        _state.value = _state.value.copy(
+            session = null,
+            communityPosts = emptyList(),
+            userPosts = emptyList(),
+            adminStats = AdminStats(),
+            adminPosts = emptyList(),
+            reportedPosts = emptyList(),
+            loadingAdmin = false,
+            loadingReports = false
+        )
+    }
 
     init {
         viewModelScope.launch {
@@ -56,6 +72,7 @@ class AppViewModel(
                 val profile = repository.fetchProfile(username)
                 _state.value = _state.value.copy(profile = profile)
             } catch (error: Exception) {
+                clearExpiredSession(error)
                 NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
                 _state.value = _state.value.copy(lastError = error.message)
             }
@@ -191,7 +208,7 @@ class AppViewModel(
     fun logout(onComplete: () -> Unit = {}) {
         viewModelScope.launch {
             repository.logout()
-            _state.value = _state.value.copy(session = null, communityPosts = emptyList())
+            _state.value = _state.value.copy(session = null, communityPosts = emptyList(), userPosts = emptyList(), adminStats = AdminStats(), adminPosts = emptyList(), reportedPosts = emptyList(), loadingAdmin = false, loadingReports = false)
             onComplete()
         }
     }
