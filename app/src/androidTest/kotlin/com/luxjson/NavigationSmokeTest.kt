@@ -48,9 +48,9 @@ class NavigationSmokeTest {
 
         composeRule.onNodeWithText("Account").performScrollTo().performClick()
         composeRule.onNodeWithText("Manage your account and profile.").assertIsDisplayed()
-        composeRule.onNodeWithText("Log in").performClick()
-        composeRule.onNodeWithText("Username").assertIsDisplayed()
-        composeRule.onNodeWithText("Password").assertIsDisplayed()
+        composeRule.onNodeWithText("Login").performClick()
+        composeRule.onNodeWithText("USERNAME").assertIsDisplayed()
+        composeRule.onNodeWithText("PASSWORD").assertIsDisplayed()
 
         composeRule.onNodeWithText("Sign up →").performClick()
         composeRule.onNodeWithText("Confirm password").assertIsDisplayed()
