@@ -291,6 +291,36 @@ class AppViewModel(
         loadHome()
         if (_state.value.projects.isNotEmpty()) refreshProjects()
     }
+
+    fun setItchConnection(
+        username: String,
+        apiKey: String,
+        onResult: (String?) -> Unit
+    ) {
+        viewModelScope.launch {
+            try {
+                settingsRepository.setItchUsername(username)
+                if (apiKey.isNotBlank()) settingsRepository.saveItchApiKey(apiKey)
+                onResult(null)
+            } catch (error: Exception) {
+                NativeDebugLog.record("ERROR", "itch-connection", error.message ?: error.javaClass.simpleName)
+                onResult(error.message ?: "Could not save itch.io connection.")
+            }
+        }
+    }
+
+    fun clearItchApiKey(onResult: (String?) -> Unit = {}) {
+        viewModelScope.launch {
+            try {
+                settingsRepository.clearItchApiKey()
+                onResult(null)
+            } catch (error: Exception) {
+                NativeDebugLog.record("ERROR", "itch-connection", error.message ?: error.javaClass.simpleName)
+                onResult(error.message ?: "Could not remove the itch.io API key.")
+            }
+        }
+    }
+
     fun resetAppearance() = viewModelScope.launch { settingsRepository.resetAppearance() }
 
 
