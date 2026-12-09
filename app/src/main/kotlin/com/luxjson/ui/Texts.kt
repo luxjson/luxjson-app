@@ -1700,15 +1700,13 @@ object Texts {
             "reporter" to "Denunciante",
             "french" to "Francés",
             "german" to "Alemán",
-            "italian" to "Italiano"
+            "italian" to "Italiano",
             "forks" to "Bifurcaciones",
             "issues" to "Problemas",
             "stars" to "Estrellas",
             "appName" to "luxjson",
             "blog" to "Blog",
             "insomnia" to "INSOMNIA"
-
-        )
         ),
         "fr" to mapOf(
             "close" to "Fermer",
