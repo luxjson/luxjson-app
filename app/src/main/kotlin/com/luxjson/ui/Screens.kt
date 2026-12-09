@@ -403,53 +403,63 @@ fun ProjectsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
     var selected by remember { mutableStateOf<Project?>(null) }
     var info by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) { if (state.projects.isEmpty()) vm.refreshProjects() }
+
     PullToRefreshBox(
         isRefreshing = state.loadingProjects,
         onRefresh = { vm.refreshProjects() },
         modifier = Modifier.fillMaxSize()
     ) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 130.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        item { ScreenHeader(tr(settings, "projects"), settings, vm) }
-        item {
-            SectionTitle(
-                tr(settings, "projects"),
-                tr(settings, "projectsDesc")
-            )
-        }
-        state.profile?.let { profile ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 130.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            item { ScreenHeader(tr(settings, "projects"), settings, vm) }
             item {
-                LCard(radius = 26.dp, padding = 14.dp) {
-                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceAround) {
-                        listOf(
-                            tr(settings, "repositories") to profile.publicRepos,
-                            tr(settings, "followers") to profile.followers,
-                            tr(settings, "following") to profile.following
-                        ).forEach { (label, value) ->
-                            Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                LText(label.uppercase(appLocale(settings.language)), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 11, maxLines = 2)
-                                LText(value.toString(), size = 24)
+                SectionTitle(
+                    tr(settings, "projects"),
+                    tr(settings, "projectsDesc")
+                )
+            }
+            state.profile?.let { profile ->
+                item {
+                    LCard(radius = 26.dp, padding = 14.dp) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceAround
+                        ) {
+                            listOf(
+                                tr(settings, "repositories") to profile.publicRepos,
+                                tr(settings, "followers") to profile.followers,
+                                tr(settings, "following") to profile.following
+                            ).forEach { (label, value) ->
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                                ) {
+                                    LText(label.uppercase(appLocale(settings.language)), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 11, maxLines = 2)
+                                    LText(value.toString(), size = 24)
+                                }
                             }
                         }
                     }
                 }
             }
+            if (state.loadingProjects) item { LoadingState(tr(settings, "loadingProjects")) }
+            if (!state.loadingProjects && state.projects.isEmpty()) {
+                item { EmptyState(Icons.Default.Code, state.lastError ?: tr(settings, "noProjects")) }
+                item { LPrimaryButton(tr(settings, "retry"), { vm.refreshProjects() }) }
+            }
+            items(state.projects, key = { it.id }) { project ->
+                ProjectTile(project = project, onClick = { selected = project })
+            }
+            item { SocialFooter(settings) { info = true } }
         }
-        if (state.loadingProjects) item { LoadingState(tr(settings, "loadingProjects")) }
-        if (!state.loadingProjects && state.projects.isEmpty()) {
-            item { EmptyState(Icons.Default.Code, state.lastError ?: tr(settings, "noProjects")) }
-            item { LPrimaryButton(tr(settings, "retry"), { vm.refreshProjects() }) }
-        }
-        items(state.projects, key = { it.id }) { project ->
-            ProjectTile(project = project, onClick = { selected = project })
-        }
-        item { SocialFooter(settings) { info = true } }
     }
-    selected?.let { project -> ProjectDialog    }
-(project, settings, onClose = { selected = null }) }
+
+    selected?.let { project -> ProjectDialog(project, settings, onClose = { selected = null }) }
     if (info) {
         InfoDialog(
             title = tr(settings, "appName"),
@@ -462,7 +472,7 @@ fun ProjectsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
 }
 
 @Composable
-private fun ProjectTile(project: Project, onClick: () -> Unit) {
+fun ProjectTile(project: Project, onClick: () -> Unit) {
     LCard(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick), radius = 28.dp, padding = 0.dp) {
         Surface(
             modifier = Modifier.fillMaxWidth().height(132.dp),
@@ -608,32 +618,33 @@ private fun ProjectDialog(project: Project, settings: AppSettings, onClose: () -
 @Composable
 fun BlogScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav: NavController) {
     LaunchedEffect(Unit) { if (state.blogPosts.isEmpty()) vm.refreshBlog() }
+
     PullToRefreshBox(
         isRefreshing = state.loadingBlog,
         onRefresh = { vm.refreshBlog() },
         modifier = Modifier.fillMaxSize()
     ) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 100.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        item { ScreenHeader(tr(settings, "blog"), settings, vm) }
-        item { SectionTitle(tr(settings, "blogNews"), tr(settings, "blogDesc")) }
-        if (state.loadingBlog) item { LoadingState(tr(settings, "loadingPosts")) }
-        if (!state.loadingBlog && state.blogPosts.isEmpty()) {
-            item { EmptyState(if (state.lastError != null) Icons.Default.CloudOff else Icons.Default.Article, state.lastError ?: tr(settings, "noPublished")) }
-            item { LPrimaryButton(tr(settings, "retry"), { vm.refreshBlog() }) }
-        }
-        items(state.blogPosts, key = { it.id }) { post ->
-            BlogTile(post = post, settings = settings, onClick = { nav.navigate("blog/${Uri.encode(post.slug)}") })
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 100.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            item { ScreenHeader(tr(settings, "blog"), settings, vm) }
+            item { SectionTitle(tr(settings, "blogNews"), tr(settings, "blogDesc")) }
+            if (state.loadingBlog) item { LoadingState(tr(settings, "loadingPosts")) }
+            if (!state.loadingBlog && state.blogPosts.isEmpty()) {
+                item { EmptyState(if (state.lastError != null) Icons.Default.CloudOff else Icons.Default.Article, state.lastError ?: tr(settings, "noPublished")) }
+                item { LPrimaryButton(tr(settings, "retry"), { vm.refreshBlog() }) }
+            }
+            items(state.blogPosts, key = { it.id }) { post ->
+                BlogTile(post = post, settings = settings, onClick = { nav.navigate("blog/${Uri.encode(post.slug)}") })
+            }
         }
     }
 }
 
 @Composable
-    }
-private fun BlogTile(post: BlogPost, settings: AppSettings, onClick: () -> Unit) {
+fun BlogTile(post: BlogPost, settings: AppSettings, onClick: () -> Unit) {
     LCard(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick), radius = 28.dp, padding = 0.dp) {
         val coverImage = resolvedApiImage(post.coverUrl)
         if (coverImage != null) {
