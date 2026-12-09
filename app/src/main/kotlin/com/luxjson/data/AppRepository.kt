@@ -15,7 +15,7 @@ import org.json.JSONObject
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
-class ApiFailure(val status: Int, message: String) : IOException(message)
+class ApiFailure(val status: Int, message: String, val invalidatesSession: Boolean = false) : IOException(message)
 
 class AppRepository(context: Context) {
     private val sessions = SecureTokenStore(context)
@@ -160,8 +160,14 @@ class AppRepository(context: Context) {
                 avatarUrl = profile.optString("avatar_url"),
                 registrationNumber = profile.optString("registration_number")
             )
-        } catch (_: Exception) {
-            sessions.clear()
+        } catch (error: ApiFailure) {
+            if (error.invalidatesSession) sessions.clear()
+            NativeDebugLog.record("WARNING", "session-restore", error.message ?: "Session restore failed.")
+            null
+        } catch (error: Exception) {
+            // A timeout or server outage is not proof that the saved token is invalid.
+            // Keep it so the next app launch can retry session restoration.
+            NativeDebugLog.record("WARNING", "session-restore", error.message ?: error.javaClass.simpleName)
             null
         }
     }
@@ -356,7 +362,9 @@ class AppRepository(context: Context) {
                 val json = try { JSONObject(raw) } catch (_: Exception) { JSONObject() }
                 if (!response.isSuccessful || (json.has("success") && !json.optBoolean("success"))) {
                     val message = json.optString("message").ifBlank { "Request failed with HTTP ${response.code}." }
-                    throw ApiFailure(response.code, message)
+                    val invalidatesSession = auth && response.code == 401
+                    if (invalidatesSession) sessions.clear()
+                    throw ApiFailure(response.code, message, invalidatesSession)
                 }
                 return json
             }
