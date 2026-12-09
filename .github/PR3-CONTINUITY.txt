@@ -292,3 +292,9 @@ CONTINUATION UPDATE — 2026-12-09 (BLOCK 3 — INTERACTIVE PREDICTIVE-BACK EDGE
 - Official Android references: https://developer.android.com/jetpack/androidx/releases/navigation (Navigation 2.10.0 added the predictivePop callbacks); https://developer.android.com/reference/kotlin/androidx/navigation/compose/NavHost.composable (callback signatures); https://developer.android.com/reference/androidx/navigationevent/NavigationEvent (EDGE_LEFT=0, EDGE_RIGHT=1, EDGE_NONE=2).
 - The earlier CI run 48430635795 was superseded by the continuity-log update before its build step completed; the next CI run must validate both the normal back transitions and these interactive edge callbacks.
 - PR #3 remains OPEN/DRAFT. No merge; main untouched.
+
+
+CONTINUATION UPDATE — 2026-12-09 (CI TRIGGER FOR PREDICTIVE-BACK CHANGE)
+- The predictive-edge implementation is in ancestor commit b358005f7142b695e240533afe57d8211064d295.
+- Triggering a fresh PR validation on this final code head; previous workflow #369 was associated with the documentation-only predecessor SHA 65dd33e722f36dbbebd6ff71c866a278081197ab and is not sufficient evidence for the predictive transition change.
+- Keep the app/UI popup implementation unchanged. Validation remains pending.
