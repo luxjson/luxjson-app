@@ -524,7 +524,7 @@ fun BlogScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav: 
     LaunchedEffect(Unit) { if (state.blogPosts.isEmpty()) vm.refreshBlog() }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 115.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 100.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item { ScreenHeader(tr(settings, "blog"), settings, vm) }
@@ -543,8 +543,14 @@ fun BlogScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav: 
 @Composable
 private fun BlogTile(post: BlogPost, settings: AppSettings, onClick: () -> Unit) {
     LCard(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick), radius = 28.dp, padding = 0.dp) {
-        if (post.coverUrl.startsWith("https://")) {
-            AsyncImage(model = post.coverUrl, contentDescription = null, modifier = Modifier.fillMaxWidth().height(190.dp))
+        val coverImage = resolvedApiImage(post.coverUrl)
+        if (coverImage != null) {
+            AsyncImage(
+                model = coverImage,
+                contentDescription = null,
+                modifier = Modifier.fillMaxWidth().height(190.dp),
+                contentScale = ContentScale.Crop
+            )
         } else {
             Surface(modifier = Modifier.fillMaxWidth().height(190.dp), color = MaterialTheme.colorScheme.primaryContainer) {
                 Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Article, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(44.dp)) }
@@ -554,7 +560,7 @@ private fun BlogTile(post: BlogPost, settings: AppSettings, onClick: () -> Unit)
             LText(post.title, size = 23, maxLines = 2)
             if (post.excerpt.isNotBlank()) LText(post.excerpt, size = 14, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                LText(post.publishedAt.take(10).ifBlank { "—" }, size = 12, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                LText(localizedDate(post.publishedAt, settings.language), size = 12, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (post.views > 0) LText("◉ ${post.views}", size = 12, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.weight(1f))
                 Icon(Icons.Default.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
@@ -594,11 +600,16 @@ fun BlogDetailScreen(vm: AppViewModel, settings: AppSettings, slug: String, nav:
                 LCard(radius = 30.dp, padding = 22.dp) {
                     LText(article.title, size = 34)
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        LText(article.publishedAt.take(10), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 11)
+                        LText(localizedDate(article.publishedAt, settings.language), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 11)
                         LText("${article.views} ${tr(settings, "views")}", color = MaterialTheme.colorScheme.onSurfaceVariant, size = 11)
                     }
-                    if (article.coverUrl.startsWith("https://")) {
-                        AsyncImage(model = article.coverUrl, contentDescription = null, modifier = Modifier.fillMaxWidth().height(210.dp).clip(RoundedCornerShape(20.dp)))
+                    resolvedApiImage(article.coverUrl)?.let { cover ->
+                        AsyncImage(
+                            model = cover,
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxWidth().height(210.dp).clip(RoundedCornerShape(20.dp)),
+                            contentScale = ContentScale.Crop
+                        )
                     }
                     MarkdownText(article.content)
                     LPrimaryButton(tr(settings, "backToBlog"), { nav.popBackStack() })
@@ -644,7 +655,7 @@ fun CommunityScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, 
     Box(modifier = Modifier.fillMaxSize()) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 120.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 130.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item { ScreenHeader(tr(settings, "community"), settings, vm) }
@@ -814,10 +825,15 @@ private fun CommunityTile(
                 }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                LText(post.authorName.ifBlank { tr(settings, "unknownUser") }, size = 14, weight = FontWeight.Bold, maxLines = 1)
-                LText("#${post.registrationNumber} · ${post.createdAt.take(10)}", color = MaterialTheme.colorScheme.onSurfaceVariant, size = 10)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    LText(post.authorName.ifBlank { tr(settings, "unknownUser") }, size = 14, weight = FontWeight.Bold, maxLines = 1)
+                    if (post.isAdmin) SmallTag("ADMIN")
+                    else if (post.registrationNumber.isNotBlank()) {
+                        LText("#${post.registrationNumber}", color = MaterialTheme.colorScheme.onSurfaceVariant, size = 10)
+                    }
+                }
+                LText(relativeCommunityDate(post.createdAt, settings.language), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 10)
             }
-            if (post.isAdmin) SmallTag("ADMIN")
         }
         LText(post.content, size = 15)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -853,7 +869,7 @@ fun SettingsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
     }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 115.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 135.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item { ScreenHeader(tr(settings, "settings"), settings, vm) }
@@ -934,33 +950,38 @@ fun SettingsDetailScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSt
         item { ScreenHeader(sectionTitle(settings, section), settings, vm) }
         item { BackPill(tr(settings, "back"), { nav.popBackStack() }) }
         when (section) {
-            "appearance" -> item {
-                LCard(radius = 28.dp, padding = 19.dp) {
-                    SectionTitle(tr(settings, "customization"), tr(settings, "customizationDesc"), size = 23)
-                    LText(tr(settings, "materialYou"), weight = FontWeight.Bold)
-                    LText(tr(settings, "materialDesc"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 12)
-                    SwitchRow(settings, "materialYou", settings.materialYou) { vm.setMaterialYou(it) }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-                    LText(tr(settings, "theme"), weight = FontWeight.Bold)
-                    ChoiceRow(settings, listOf("system", "light", "dark"), settings.themeMode) { vm.setTheme(it) }
-                    LText(tr(settings, "accent"), weight = FontWeight.Bold)
-                    Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                        AccentColors.forEach { (name, color) ->
-                            Surface(
-                                modifier = Modifier.size(38.dp).clip(CircleShape).clickable { vm.setAccent(name) },
-                                shape = CircleShape,
-                                color = color,
-                                border = if (settings.accent == name) BorderStroke(3.dp, MaterialTheme.colorScheme.onSurface) else null
-                            ) {}
+            "appearance" -> {
+                item {
+                    LCard(radius = 28.dp, padding = 19.dp) {
+                        SectionTitle(tr(settings, "customization"), tr(settings, "customizationDesc"), size = 23)
+                        LText(tr(settings, "materialYou"), weight = FontWeight.Bold)
+                        LText(tr(settings, "materialDesc"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 12)
+                        SwitchRow(settings, "materialYou", settings.materialYou) { vm.setMaterialYou(it) }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+                        LText(tr(settings, "theme"), weight = FontWeight.Bold)
+                        ChoiceRow(settings, listOf("system", "light", "dark"), settings.themeMode) { vm.setTheme(it) }
+                        LText(tr(settings, "accent"), weight = FontWeight.Bold)
+                        Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                            AccentColors.forEach { (name, color) ->
+                                Surface(
+                                    modifier = Modifier.size(38.dp).clip(CircleShape).clickable { vm.setAccent(name) },
+                                    shape = CircleShape,
+                                    color = color,
+                                    border = if (settings.accent == name) BorderStroke(3.dp, MaterialTheme.colorScheme.onSurface) else null
+                                ) {}
+                            }
                         }
                     }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-                    LText(tr(settings, "navigation"), weight = FontWeight.Bold)
-                    ChoiceRow(settings, listOf("floating", "classic"), settings.navigationStyle) { vm.setNavigation(it) }
-                    LText(tr(settings, "density"), weight = FontWeight.Bold)
-                    ChoiceRow(settings, listOf("compact", "comfortable"), settings.density) { vm.setDensity(it) }
-                    SwitchRow(settings, "animations", settings.animations) { vm.setAnimations(it) }
-                    LSecondaryButton(tr(settings, "reset")) { vm.resetAppearance() }
+                }
+                item {
+                    LCard(radius = 28.dp, padding = 19.dp) {
+                        LText(tr(settings, "navigation"), weight = FontWeight.Bold)
+                        ChoiceRow(settings, listOf("floating", "classic"), settings.navigationStyle) { vm.setNavigation(it) }
+                        LText(tr(settings, "density"), weight = FontWeight.Bold)
+                        ChoiceRow(settings, listOf("compact", "comfortable"), settings.density) { vm.setDensity(it) }
+                        SwitchRow(settings, "animations", settings.animations) { vm.setAnimations(it) }
+                        LSecondaryButton(tr(settings, "reset")) { vm.resetAppearance() }
+                    }
                 }
             }
             "language" -> item {
@@ -1237,36 +1258,40 @@ fun LoginScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav:
     var password by rememberSaveable { mutableStateOf("") }
     var busy by rememberSaveable { mutableStateOf(false) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
-    Column(
-        modifier = Modifier.fillMaxSize().padding(18.dp),
-        verticalArrangement = Arrangement.Center
-    ) {
+    Column(Modifier.fillMaxSize().imePadding()) {
+        Spacer(Modifier.height(20.dp))
         ScreenHeader(tr(settings, "login"), settings, vm)
-        LCard(radius = 32.dp, padding = 24.dp) {
-            Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(62.dp)) {
-                Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(30.dp)) }
-            }
-            LText("luxjson", size = 38)
-            LText(tr(settings, "loginTitle"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 13)
-            NativeTextField(username, { username = it }, tr(settings, "username"))
-            NativeTextField(password, { password = it }, tr(settings, "password"), secure = true)
-            error?.let { LText(it, color = MaterialTheme.colorScheme.error, size = 12) }
-            LPrimaryButton(if (busy) tr(settings, "entering") else tr(settings, "login"), {
-                busy = true
-                error = null
-                vm.login(username, password) { session, message ->
-                    busy = false
-                    if (session != null) nav.navigate(if (session.role == "admin") "admin" else "community") { popUpTo("home") }
-                    else error = message
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                LCard(radius = 32.dp, padding = 24.dp) {
+                    Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(62.dp)) {
+                        Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(30.dp)) }
+                    }
+                    LText("luxjson", size = 38)
+                    LText(tr(settings, "loginTitle"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 13)
+                    NativeTextField(username, { username = it }, tr(settings, "username"), username = true)
+                    NativeTextField(password, { password = it }, tr(settings, "password"), secure = true)
+                    error?.let { LText(it, color = MaterialTheme.colorScheme.error, size = 12) }
+                    LPrimaryButton(if (busy) tr(settings, "entering") else tr(settings, "login"), {
+                        busy = true
+                        error = null
+                        vm.login(username, password) { session, message ->
+                            busy = false
+                            if (session != null) nav.navigate(if (session.role == "admin") "admin" else "community") { popUpTo("home") }
+                            else error = message
+                        }
+                    }, enabled = !busy && username.isNotBlank() && password.isNotEmpty())
+                    TextButton(onClick = { nav.navigate("register") }) { LText("${tr(settings, "register")} →", color = MaterialTheme.colorScheme.primary, weight = FontWeight.Bold) }
+                    BackPill(tr(settings, "back")) { nav.popBackStack() }
                 }
-            }, enabled = !busy && username.isNotBlank() && password.isNotEmpty())
-            TextButton(onClick = { nav.navigate("register") }) { LText("${tr(settings, "register")} →", color = MaterialTheme.colorScheme.primary, weight = FontWeight.Bold) }
-            BackPill(tr(settings, "back"), { nav.popBackStack() })
+            }
         }
     }
 }
 
-@Composable
 fun RegisterScreen(vm: AppViewModel, settings: AppSettings, nav: NavController) {
     var name by rememberSaveable { mutableStateOf("") }
     var username by rememberSaveable { mutableStateOf("") }
@@ -1274,43 +1299,49 @@ fun RegisterScreen(vm: AppViewModel, settings: AppSettings, nav: NavController) 
     var confirm by rememberSaveable { mutableStateOf("") }
     var busy by rememberSaveable { mutableStateOf(false) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
-    Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.Center) {
+    Column(Modifier.fillMaxSize().imePadding()) {
+        Spacer(Modifier.height(20.dp))
         ScreenHeader(tr(settings, "registerTitle"), settings, vm)
-        LCard(radius = 32.dp, padding = 24.dp) {
-            Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(60.dp)) {
-                Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.PersonAdd, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(30.dp)) }
-            }
-            LText(tr(settings, "registerTitle"), size = 34)
-            NativeTextField(name, { name = it }, tr(settings, "fullName"))
-            NativeTextField(username, { username = it }, tr(settings, "username"))
-            NativeTextField(password, { password = it }, tr(settings, "password"), secure = true)
-            NativeTextField(confirm, { confirm = it }, tr(settings, "confirmPassword"), secure = true)
-            error?.let { LText(it, color = MaterialTheme.colorScheme.error, size = 12) }
-            LPrimaryButton(if (busy) tr(settings, "saving") else tr(settings, "register"), {
-                if (password != confirm) { error = tr(settings, "passwordMismatch"); return@LPrimaryButton }
-                busy = true
-                error = null
-                vm.register(name, username, password, confirm) { message ->
-                    busy = false
-                    if (message == null) {
-                        vm.login(username, password) { session, loginError ->
-                            busy = false
-                            if (session != null) nav.navigate(if (session.role == "admin") "admin" else "community") { popUpTo("home") }
-                            else nav.navigate("login") { popUpTo("home") }
-                        }
-                    } else {
-                        busy = false
-                        error = message
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                LCard(radius = 32.dp, padding = 24.dp) {
+                    Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(60.dp)) {
+                        Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.PersonAdd, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(30.dp)) }
                     }
+                    LText(tr(settings, "registerTitle"), size = 34)
+                    NativeTextField(name, { name = it }, tr(settings, "fullName"))
+                    NativeTextField(username, { username = it }, tr(settings, "username"), username = true)
+                    NativeTextField(password, { password = it }, tr(settings, "password"), secure = true)
+                    NativeTextField(confirm, { confirm = it }, tr(settings, "confirmPassword"), secure = true)
+                    error?.let { LText(it, color = MaterialTheme.colorScheme.error, size = 12) }
+                    LPrimaryButton(if (busy) tr(settings, "saving") else tr(settings, "register"), {
+                        if (password != confirm) { error = tr(settings, "passwordMismatch"); return@LPrimaryButton }
+                        busy = true
+                        error = null
+                        vm.register(name, username, password, confirm) { message ->
+                            if (message == null) {
+                                vm.login(username, password) { session, loginError ->
+                                    busy = false
+                                    if (session != null) nav.navigate(if (session.role == "admin") "admin" else "community") { popUpTo("home") }
+                                    else error = loginError ?: tr(settings, "apiUnavailable")
+                                }
+                            } else {
+                                busy = false
+                                error = message
+                            }
+                        }
+                    }, enabled = !busy && name.isNotBlank() && username.isNotBlank() && password.isNotEmpty())
+                    TextButton(onClick = { nav.navigate("login") }) { LText("${tr(settings, "login")} →", color = MaterialTheme.colorScheme.primary) }
+                    BackPill(tr(settings, "back")) { nav.popBackStack() }
                 }
-            }, enabled = !busy && name.isNotBlank() && username.isNotBlank() && password.isNotEmpty())
-            TextButton(onClick = { nav.navigate("login") }) { LText("${tr(settings, "login")} →", color = MaterialTheme.colorScheme.primary) }
-            BackPill(tr(settings, "back"), { nav.popBackStack() })
+            }
         }
     }
 }
 
-@Composable
 private fun NativeTextField(
     value: String,
     onValueChange: (String) -> Unit,
@@ -1318,7 +1349,8 @@ private fun NativeTextField(
     secure: Boolean = false,
     multiline: Boolean = false,
     minLines: Int = 1,
-    leading: androidx.compose.ui.graphics.vector.ImageVector? = null
+    leading: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    username: Boolean = false
 ) {
     OutlinedTextField(
         value = value,
@@ -1328,7 +1360,11 @@ private fun NativeTextField(
         singleLine = !multiline,
         minLines = minLines,
         visualTransformation = if (secure) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
-        keyboardOptions = if (secure) KeyboardOptions(keyboardType = KeyboardType.Password) else KeyboardOptions.Default,
+        keyboardOptions = when {
+            secure -> KeyboardOptions(keyboardType = KeyboardType.Password)
+            username -> KeyboardOptions(keyboardType = KeyboardType.Ascii, capitalization = KeyboardCapitalization.None)
+            else -> KeyboardOptions.Default
+        },
         leadingIcon = if (leading != null) ({ Icon(leading, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }) else null,
         textStyle = androidx.compose.ui.text.TextStyle(fontFamily = com.luxjson.ui.theme.LuxFont, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp),
         shape = RoundedCornerShape(18.dp),
