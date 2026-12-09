@@ -173,17 +173,31 @@ class AppViewModel(
         return false
     }
     fun refreshStatus() {
+        _state.value = _state.value.copy(
+            serverOnline = null,
+            serverLatencyMs = null,
+            serverRoutes = emptyList()
+        )
         viewModelScope.launch {
             try {
-                val latency = repository.health()
-                _state.value = _state.value.copy(serverOnline = true, serverLatencyMs = latency)
+                val (routes, latency) = repository.checkServerRoutes()
+                val online = routes.isNotEmpty() && routes.all { it.status == "live" }
+                _state.value = _state.value.copy(
+                    serverOnline = online,
+                    serverLatencyMs = latency,
+                    serverRoutes = routes
+                )
             } catch (error: Exception) {
-                clearExpiredSession(error)
                 NativeDebugLog.record("WARNING", "server-health", error.message ?: "Health check failed.")
-                _state.value = _state.value.copy(serverOnline = false, serverLatencyMs = null)
+                _state.value = _state.value.copy(
+                    serverOnline = false,
+                    serverLatencyMs = null,
+                    serverRoutes = emptyList()
+                )
             }
         }
     }
+
 
     fun login(username: String, password: String, onResult: (AuthSession?, String?) -> Unit) {
         viewModelScope.launch {
