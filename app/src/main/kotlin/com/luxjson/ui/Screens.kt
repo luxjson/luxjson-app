@@ -698,6 +698,8 @@ fun BlogDetailScreen(vm: AppViewModel, settings: AppSettings, slug: String, nav:
         }
     } else {
         val article = post!!
+        val wordCount = article.content.trim().split(Regex("\\s+")).count { it.isNotBlank() }
+        val readMinutes = maxOf(1, (wordCount + 199) / 200)
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 36.dp),
@@ -710,7 +712,10 @@ fun BlogDetailScreen(vm: AppViewModel, settings: AppSettings, slug: String, nav:
                     LText(article.title, size = 34)
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         LText(localizedDate(article.publishedAt, settings.language), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 11)
-                        LText("${article.views} ${tr(settings, "views")}", color = MaterialTheme.colorScheme.onSurfaceVariant, size = 11)
+                        LText("$readMinutes ${tr(settings, "readMinutes")}", color = MaterialTheme.colorScheme.onSurfaceVariant, size = 11)
+                        if (article.views > 0) {
+                            LText("${article.views} ${tr(settings, "views")}", color = MaterialTheme.colorScheme.onSurfaceVariant, size = 11)
+                        }
                     }
                     resolvedApiImage(article.coverUrl)?.let { cover ->
                         AsyncImage(
