@@ -1717,8 +1717,8 @@ object Texts {
     }
 
     fun get(language: String, key: String): String =
-        dictionaries[language]?.get(key)
-            ?: supplemental[language]?.get(key)
+        supplemental[language]?.get(key)
+            ?: dictionaries[language]?.get(key)
             ?: extraLabel(language, key)
             ?: dictionaries["pt"]?.get(key)
             ?: supplemental["pt"]?.get(key)
