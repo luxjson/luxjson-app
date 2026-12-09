@@ -76,6 +76,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
+import androidx.compose.material3.PullToRefreshBox
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Surface
@@ -402,6 +403,11 @@ fun ProjectsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
     var selected by remember { mutableStateOf<Project?>(null) }
     var info by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) { if (state.projects.isEmpty()) vm.refreshProjects() }
+    PullToRefreshBox(
+        isRefreshing = state.loadingProjects,
+        onRefresh = { vm.refreshProjects() },
+        modifier = Modifier.fillMaxSize()
+    ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 130.dp),
@@ -442,7 +448,8 @@ fun ProjectsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
         }
         item { SocialFooter(settings) { info = true } }
     }
-    selected?.let { project -> ProjectDialog(project, settings, onClose = { selected = null }) }
+    selected?.let { project -> ProjectDialog    }
+(project, settings, onClose = { selected = null }) }
     if (info) {
         InfoDialog(
             title = tr(settings, "appName"),
@@ -601,6 +608,11 @@ private fun ProjectDialog(project: Project, settings: AppSettings, onClose: () -
 @Composable
 fun BlogScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav: NavController) {
     LaunchedEffect(Unit) { if (state.blogPosts.isEmpty()) vm.refreshBlog() }
+    PullToRefreshBox(
+        isRefreshing = state.loadingBlog,
+        onRefresh = { vm.refreshBlog() },
+        modifier = Modifier.fillMaxSize()
+    ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 100.dp),
@@ -620,6 +632,7 @@ fun BlogScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav: 
 }
 
 @Composable
+    }
 private fun BlogTile(post: BlogPost, settings: AppSettings, onClick: () -> Unit) {
     LCard(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick), radius = 28.dp, padding = 0.dp) {
         val coverImage = resolvedApiImage(post.coverUrl)
@@ -732,6 +745,11 @@ fun CommunityScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, 
     var statusTitle by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(Unit) { vm.refreshCommunity() }
     Box(modifier = Modifier.fillMaxSize()) {
+    PullToRefreshBox(
+        isRefreshing = state.loadingCommunity,
+        onRefresh = { vm.refreshCommunity() },
+        modifier = Modifier.fillMaxSize()
+    ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 130.dp),
@@ -786,6 +804,7 @@ fun CommunityScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, 
                 }
             )
         }
+    }
     }
     if (state.session != null) {
         Surface(
