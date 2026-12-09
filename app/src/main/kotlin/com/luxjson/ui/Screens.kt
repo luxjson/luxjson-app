@@ -361,7 +361,7 @@ private fun BuildItem(
     icon: androidx.compose.ui.graphics.vector.ImageVector
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 88.dp).padding(vertical = 12.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 88.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(13.dp)
     ) {
@@ -495,7 +495,7 @@ fun ProjectTile(project: Project, onClick: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 if (project.avatarUrl.isNotBlank()) {
-                    AsyncImage(model = project.avatarUrl, contentDescription = null, modifier = Modifier.size(58.dp).clip(RoundedCornerShape(18.dp)))
+                    AsyncImage(model = project.avatarUrl, contentDescription = null, modifier = Modifier.size(58.dp).clip(RoundedCornerShape(18.dp)), contentScale = ContentScale.Crop)
                 } else {
                     Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f), modifier = Modifier.size(58.dp)) {
                         Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Code, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
@@ -503,7 +503,7 @@ fun ProjectTile(project: Project, onClick: () -> Unit) {
                 }
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     LText(project.language.ifBlank { "CODE" }.uppercase(), color = MaterialTheme.colorScheme.primary, size = 10, weight = FontWeight.Bold)
-                    LText(project.name, size = 22, maxLines = 1)
+                    LText(project.name.split("-").joinToString("-") { it.replaceFirstChar { first -> first.uppercase() } }, size = 22, maxLines = 1)
                 }
                 Icon(Icons.Default.OpenInNew, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             }
