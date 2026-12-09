@@ -8,7 +8,8 @@ data class AppSettings(
     val navigationStyle: String = "classic",
     val density: String = "comfortable",
     val animations: Boolean = true,
-    val githubUsername: String = "luxjson"
+    val githubUsername: String = "luxjson",
+    val itchUsername: String = "deadsml"
 )
 
 data class AuthSession(
