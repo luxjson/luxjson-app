@@ -4,6 +4,9 @@ import android.content.Context
 import android.net.Uri
 import com.luxjson.BuildConfig
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -198,6 +201,61 @@ class AppRepository(context: Context) {
             JSONObject(raw)
         }
     }
+    suspend fun checkServerRoutes(): Pair<List<ServerRouteStatus>, Long> = withContext(Dispatchers.IO) {
+        val routes = listOf(
+            "GET" to "/blog/posts",
+            "GET" to "/blog/posts/welcome-to-the-blog",
+            "GET" to "/health"
+        )
+        val base = BuildConfig.API_BASE_URL.trimEnd('/')
+        val trusted = base.toHttpUrlOrNull()
+            ?: throw IOException("Invalid API base URL.")
+        val statusClient = client.newBuilder()
+            .connectTimeout(5, TimeUnit.SECONDS)
+            .readTimeout(6, TimeUnit.SECONDS)
+            .callTimeout(8, TimeUnit.SECONDS)
+            .build()
+        val started = System.nanoTime()
+        val results = coroutineScope {
+            routes.map { (method, endpoint) ->
+                async {
+                    val routeStarted = System.nanoTime()
+                    if (!ApiPathPolicy.isSafeRelativePath(endpoint)) {
+                        return@async ServerRouteStatus(method, endpoint, "down", null, null)
+                    }
+                    val url = "$base$endpoint".toHttpUrlOrNull()
+                    if (url == null || url.scheme != "https" || url.host != trusted.host ||
+                        url.port != trusted.port || !url.encodedPath.startsWith(trusted.encodedPath)
+                    ) {
+                        return@async ServerRouteStatus(method, endpoint, "down", null, null)
+                    }
+                    try {
+                        val request = Request.Builder()
+                            .url(url)
+                            .header("Accept", "application/json")
+                            .get()
+                            .build()
+                        statusClient.newCall(request).execute().use { response ->
+                            val elapsed = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - routeStarted)
+                            ServerRouteStatus(
+                                method = method,
+                                endpoint = endpoint,
+                                status = if (response.code in 200..499) "live" else "down",
+                                code = response.code,
+                                latencyMs = elapsed
+                            )
+                        }
+                    } catch (error: Exception) {
+                        NativeDebugLog.record("WARNING", "server-route", "$endpoint: ${error.message ?: error.javaClass.simpleName}")
+                        val elapsed = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - routeStarted)
+                        ServerRouteStatus(method, endpoint, "down", null, elapsed)
+                    }
+                }
+            }.awaitAll()
+        }
+        results to TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started)
+    }
+
     suspend fun health(): Long = withContext(Dispatchers.IO) {
         val started = System.nanoTime()
         apiRequest("/health", auth = false)
