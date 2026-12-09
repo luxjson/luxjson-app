@@ -414,7 +414,7 @@ fun ProjectsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
         }
         state.profile?.let { profile ->
             item {
-                LCard(radius = 1600.dp, padding = 14.dp) {
+                LCard(radius = 26.dp, padding = 14.dp) {
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceAround) {
                         listOf(
                             tr(settings, "repositories") to profile.publicRepos,
@@ -491,31 +491,109 @@ private fun ProjectTile(project: Project, onClick: () -> Unit) {
 }
 
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
 private fun ProjectDialog(project: Project, settings: AppSettings, onClose: () -> Unit) {
     val openExternal = rememberOpenExternal()
-    AlertDialog(
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
         onDismissRequest = onClose,
-        title = { LText(project.name.replace("-", " "), size = 27) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
-                if (project.avatarUrl.isNotBlank()) AsyncImage(model = project.avatarUrl, contentDescription = null, modifier = Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(20.dp)))
-                LText(project.description.ifBlank { tr(settings, "descriptionUnavailable") }, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SmallTag("★ ${project.stars}")
-                    SmallTag("⑂ ${project.forks}")
-                    SmallTag("● ${project.openIssues}")
-                }
-                LText("${tr(settings, "languageField")}: ${project.language.ifBlank { "Code" }}", size = 12)
-                LText("${tr(settings, "updated")}: ${project.updatedAt.take(10).ifBlank { "—" }}", size = 12)
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { openExternal(project.htmlUrl); onClose() }) { LText(tr(settings, "openProject"), color = MaterialTheme.colorScheme.primary) }
-        },
-        dismissButton = { TextButton(onClick = onClose) { LText(tr(settings, "close")) } },
+        sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(30.dp)
-    )
+        scrimColor = Color.Black.copy(alpha = 0.62f),
+        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+        dragHandle = null
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().fillMaxHeight(0.92f).padding(22.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    LText(tr(settings, "project").uppercase(appLocale(settings.language)), color = MaterialTheme.colorScheme.primary, size = 11, weight = FontWeight.Bold)
+                    LText(project.name.replace("-", " "), size = 30, maxLines = 2)
+                }
+                androidx.compose.material3.IconButton(onClick = onClose) {
+                    Icon(Icons.Default.Close, contentDescription = tr(settings, "close"), tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(25.dp))
+                }
+            }
+            Column(
+                modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                LCard(radius = 22.dp, padding = 20.dp, background = MaterialTheme.colorScheme.primaryContainer) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        if (project.avatarUrl.isNotBlank()) {
+                            AsyncImage(
+                                model = project.avatarUrl,
+                                contentDescription = null,
+                                modifier = Modifier.size(76.dp).clip(RoundedCornerShape(22.dp)),
+                                contentScale = ContentScale.Crop
+                            )
+                        } else {
+                            Surface(
+                                shape = RoundedCornerShape(22.dp),
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                                modifier = Modifier.size(76.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Default.Code, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(42.dp))
+                                }
+                            }
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            LText(project.language.ifBlank { "CODE" }.uppercase(), color = MaterialTheme.colorScheme.primary, size = 11, weight = FontWeight.Bold)
+                            LText(project.name, size = 25, maxLines = 2)
+                        }
+                    }
+                }
+                LText(
+                    project.description.ifBlank { tr(settings, "descriptionUnavailable") },
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    size = 15
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(
+                        Triple("★", project.stars.toString(), tr(settings, "stars")),
+                        Triple("⑂", project.forks.toString(), tr(settings, "forks")),
+                        Triple("●", project.openIssues.toString(), tr(settings, "issues"))
+                    ).forEach { (icon, value, label) ->
+                        LCard(
+                            modifier = Modifier.weight(1f),
+                            radius = 20.dp,
+                            padding = 12.dp
+                        ) {
+                            LText(icon, color = MaterialTheme.colorScheme.primary, size = 20)
+                            LText(value, size = 22)
+                            LText(label, color = MaterialTheme.colorScheme.onSurfaceVariant, size = 11, maxLines = 1)
+                        }
+                    }
+                }
+                LCard(radius = 20.dp, padding = 15.dp) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        LText(tr(settings, "languageField"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 12)
+                        LText(project.language.ifBlank { "Code" }, weight = FontWeight.Bold, size = 12)
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        LText(tr(settings, "updated"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 12)
+                        LText(localizedDate(project.updatedAt, settings.language), weight = FontWeight.Bold, size = 12)
+                    }
+                }
+                LPrimaryButton(tr(settings, "openProject"), {
+                    openExternal(project.htmlUrl)
+                    onClose()
+                }, trailing = true)
+            }
+        }
+    }
 }
 
 @Composable
