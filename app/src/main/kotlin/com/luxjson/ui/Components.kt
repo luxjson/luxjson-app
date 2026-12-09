@@ -201,10 +201,12 @@ fun LPrimaryButton(
 fun LSecondaryButton(
     text: String,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     onClick: () -> Unit
 ) {
     OutlinedButton(
         onClick = onClick,
+        enabled = enabled,
         modifier = modifier.fillMaxWidth().height(50.dp),
         shape = RoundedCornerShape(25.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
