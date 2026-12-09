@@ -103,3 +103,10 @@ CONTINUATION UPDATE — INSOMNIA HERO
 - Correction: changed the fixed 20dp spacer below the Insomnia terminal icon to a weighted spacer, keeping the icon at the top of the hero and the eyebrow/title/slogan anchored to the bottom like the React screen.
 - Commit: 2410ad5096f4497fc66d513d227ce3baa6b3e730.
 - New CI run triggered by this commit: 48384656218 (pending when this log update was prepared). Previous report-capture CI run 48384148308 was still building; latest commit should supersede/cancel it through concurrency.
+
+
+CONTINUATION UPDATE — INSOMNIA + PROJECT DETAILS PARITY
+- File changed: app/src/main/kotlin/com/luxjson/ui/Screens.kt.
+- Insomnia hero: weighted spacer puts terminal icon at the top and heading/slogan at the bottom, matching React. Commit 2410ad5096f4497fc66d513d227ce3baa6b3e730.
+- Project details sheet: detail image card now enforces min height 190dp; project name is capitalized after hyphen normalization; statistics use Material Star/ForkRight/BugReport icons rather than text glyphs; removed extra divider between metadata rows. Commit 079931e4ffa347959fe89e2080fc9c85042568fe.
+- Latest test workflow before these changes: run 48384757933 was in progress/pending at SDK setup. New commits supersede that run via branch concurrency; inspect the latest run after this continuity-log update.
