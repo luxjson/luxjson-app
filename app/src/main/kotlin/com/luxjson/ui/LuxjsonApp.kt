@@ -4,28 +4,30 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Article
 import androidx.compose.material.icons.filled.Code
@@ -34,6 +36,8 @@ import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -41,8 +45,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -53,6 +59,7 @@ import androidx.navigation.compose.rememberNavController
 import com.luxjson.data.AppSettings
 import com.luxjson.ui.theme.LuxFont
 import com.luxjson.viewmodel.AppViewModel
+import kotlin.math.abs
 
 private data class AppTab(
     val route: String,
@@ -63,12 +70,30 @@ private data class AppTab(
 @Composable
 fun LuxjsonApp(viewModel: AppViewModel, settings: AppSettings, uiState: com.luxjson.data.AppUiState) {
     val navController = rememberNavController()
-    val openExternal = rememberOpenExternal()
-    LaunchedEffect(viewModel) { viewModel.checkForUpdate() }
     val backStack by navController.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route.orEmpty()
     val mainRoutes = setOf("home", "projects", "community", "blog", "settings")
     val showNavigation = currentRoute in mainRoutes
+    val tabs = listOf(
+        AppTab("home", Icons.Default.Home, "home"),
+        AppTab("projects", Icons.Default.Code, "projects"),
+        AppTab("community", Icons.Default.People, "community"),
+        AppTab("blog", Icons.Default.Article, "blog"),
+        AppTab("settings", Icons.Default.Settings, "settings")
+    )
+    val navigateToTab: (String) -> Unit = { route ->
+        if (route != currentRoute) {
+            navController.navigate(route) {
+                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
+        }
+    }
+    val density = LocalDensity.current
+    val edgeExclusionPx = with(density) { 32.dp.toPx() }
+    val swipeThresholdPx = with(density) { 72.dp.toPx() }
+
     LaunchedEffect(uiState.session, currentRoute) {
         if (uiState.session?.role != "admin" && currentRoute.startsWith("admin")) {
             navController.navigate("login") {
@@ -77,64 +102,56 @@ fun LuxjsonApp(viewModel: AppViewModel, settings: AppSettings, uiState: com.luxj
             }
         }
     }
-    val tabs = listOf(
-        AppTab("home", Icons.Default.Home, "home"),
-        AppTab("projects", Icons.Default.Code, "projects"),
-        AppTab("community", Icons.Default.People, "community"),
-        AppTab("blog", Icons.Default.Article, "blog"),
-        AppTab("settings", Icons.Default.Settings, "settings")
-    )
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
-        contentWindowInsets = WindowInsets.safeDrawing,
-        bottomBar = {
-            if (showNavigation) {
-                if (settings.navigationStyle == "floating") {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .navigationBarsPadding()
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Surface(
-                            modifier = Modifier.widthIn(max = 320.dp).fillMaxWidth().height(68.dp),
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surface,
-                            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.surfaceVariant),
-                            shadowElevation = 8.dp
+
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val expandedWindow = maxWidth >= 840.dp
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = MaterialTheme.colorScheme.background,
+            contentWindowInsets = WindowInsets.safeDrawing,
+            bottomBar = {
+                if (showNavigation && !expandedWindow) {
+                    if (settings.navigationStyle == "floating") {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .navigationBarsPadding()
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Row(
-                                modifier = Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 5.dp),
-                                horizontalArrangement = Arrangement.spacedBy(2.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                            Surface(
+                                modifier = Modifier
+                                    .widthIn(max = 360.dp)
+                                    .fillMaxWidth()
+                                    .height(68.dp),
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.surface,
+                                border = androidx.compose.foundation.BorderStroke(
+                                    1.dp,
+                                    MaterialTheme.colorScheme.surfaceVariant
+                                ),
+                                shadowElevation = 8.dp
                             ) {
-                                tabs.forEach { tab ->
-                                    val selected = currentRoute == tab.route
-                                    Surface(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .fillMaxSize()
-                                            .clip(CircleShape)
-                                            .clickable {
-                                                navController.navigate(tab.route) {
-                                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                                    launchSingleTop = true
-                                                    restoreState = true
-                                                }
-                                            },
-                                        shape = CircleShape,
-                                        color = MaterialTheme.colorScheme.surface
-                                    ) {
+                                Row(
+                                    modifier = Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 5.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    tabs.forEach { tab ->
+                                        val selected = currentRoute == tab.route
                                         Box(
-                                            modifier = Modifier.fillMaxSize(),
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .fillMaxHeight()
+                                                .clip(CircleShape)
+                                                .clickable { navigateToTab(tab.route) },
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Icon(
                                                 tab.icon,
-                                                contentDescription = tab.labelKey,
-                                                tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                contentDescription = Texts.get(settings.language, tab.labelKey),
+                                                tint = if (selected) MaterialTheme.colorScheme.primary
+                                                else MaterialTheme.colorScheme.onSurfaceVariant,
                                                 modifier = Modifier.size(28.dp)
                                             )
                                         }
@@ -142,131 +159,179 @@ fun LuxjsonApp(viewModel: AppViewModel, settings: AppSettings, uiState: com.luxj
                                 }
                             }
                         }
-                    }
-                } else {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth().navigationBarsPadding(),
-                        shape = RoundedCornerShape(0.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        tonalElevation = 0.dp,
-                        shadowElevation = 0.dp
-                    ) {
-                        Column {
-                            Box(
-                                modifier = Modifier.fillMaxWidth().height(1.dp)
-                                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                            )
-                            Row(
-                                modifier = Modifier.fillMaxWidth().height(72.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                tabs.forEach { tab ->
-                                    val selected = currentRoute == tab.route
-                                    Column(
-                                        modifier = Modifier.weight(1f).fillMaxSize()
-                                            .clip(CircleShape)
-                                            .clickable {
-                                                navController.navigate(tab.route) {
-                                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                                    launchSingleTop = true
-                                                    restoreState = true
-                                                }
-                                            },
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
-                                    ) {
-                                        Icon(
-                                            tab.icon,
-                                            contentDescription = tab.labelKey,
-                                            tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(24.dp)
-                                        )
-                                        Text(
-                                            Texts.get(settings.language, tab.labelKey),
-                                            fontFamily = LuxFont,
-                                            fontSize = 10.sp,
-                                            lineHeight = 12.sp,
-                                            maxLines = 1,
-                                            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
+                    } else {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth().navigationBarsPadding(),
+                            color = MaterialTheme.colorScheme.surface,
+                            tonalElevation = 0.dp,
+                            shadowElevation = 0.dp
+                        ) {
+                            Column {
+                                Box(
+                                    modifier = Modifier.fillMaxWidth().height(1.dp)
+                                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().height(72.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    tabs.forEach { tab ->
+                                        val selected = currentRoute == tab.route
+                                        Column(
+                                            modifier = Modifier.weight(1f).fillMaxHeight()
+                                                .clip(CircleShape)
+                                                .clickable { navigateToTab(tab.route) },
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
+                                        ) {
+                                            Icon(
+                                                tab.icon,
+                                                contentDescription = null,
+                                                tint = if (selected) MaterialTheme.colorScheme.primary
+                                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(24.dp)
+                                            )
+                                            Text(
+                                                Texts.get(settings.language, tab.labelKey),
+                                                fontFamily = LuxFont,
+                                                fontSize = 10.sp,
+                                                lineHeight = 12.sp,
+                                                maxLines = 1,
+                                                color = if (selected) MaterialTheme.colorScheme.primary
+                                                else MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
                                     }
                                 }
                             }
                         }
                     }
-
+                }
+            }
+        ) { insets ->
+            Row(modifier = Modifier.fillMaxSize().padding(insets)) {
+                if (showNavigation && expandedWindow) {
+                    NavigationRail(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    ) {
+                        tabs.forEach { tab ->
+                            NavigationRailItem(
+                                selected = currentRoute == tab.route,
+                                onClick = { navigateToTab(tab.route) },
+                                icon = { Icon(tab.icon, contentDescription = null) },
+                                label = { Text(Texts.get(settings.language, tab.labelKey), fontFamily = LuxFont) },
+                                alwaysShowLabel = true
+                            )
+                        }
+                    }
+                }
+                Box(
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    contentAlignment = Alignment.TopCenter
+                ) {
+                    NavHost(
+                        navController = navController,
+                        startDestination = "home",
+                        modifier = Modifier
+                            .widthIn(max = if (expandedWindow) 1280.dp else 840.dp)
+                            .fillMaxSize()
+                            .pointerInput(currentRoute, showNavigation, expandedWindow) {
+                                if (showNavigation) {
+                                    var dragDistance = 0f
+                                    var gestureAllowed = false
+                                    detectHorizontalDragGestures(
+                                        onDragStart = { offset ->
+                                            dragDistance = 0f
+                                            gestureAllowed = offset.x > edgeExclusionPx &&
+                                                offset.x < size.width - edgeExclusionPx
+                                        },
+                                        onHorizontalDrag = { change, dragAmount ->
+                                            if (gestureAllowed) {
+                                                dragDistance += dragAmount
+                                                change.consume()
+                                            }
+                                        },
+                                        onDragEnd = {
+                                            if (gestureAllowed && abs(dragDistance) >= swipeThresholdPx) {
+                                                val selectedIndex = tabs.indexOfFirst { it.route == currentRoute }
+                                                val nextIndex = selectedIndex + if (dragDistance < 0f) 1 else -1
+                                                tabs.getOrNull(nextIndex)?.let { navigateToTab(it.route) }
+                                            }
+                                            gestureAllowed = false
+                                        },
+                                        onDragCancel = {
+                                            gestureAllowed = false
+                                            dragDistance = 0f
+                                        }
+                                    )
+                                }
+                            },
+                        enterTransition = {
+                            if (settings.animations) {
+                                fadeIn(animationSpec = tween(220)) +
+                                    slideInHorizontally(animationSpec = tween(260)) { it / 3 }
+                            } else EnterTransition.None
+                        },
+                        exitTransition = {
+                            if (settings.animations) {
+                                fadeOut(animationSpec = tween(150)) +
+                                    slideOutHorizontally(animationSpec = tween(210)) { -it / 10 }
+                            } else ExitTransition.None
+                        },
+                        popEnterTransition = {
+                            if (settings.animations) {
+                                scaleIn(
+                                    initialScale = 0.94f,
+                                    animationSpec = tween(220)
+                                )
+                            } else EnterTransition.None
+                        },
+                        popExitTransition = {
+                            if (settings.animations) {
+                                slideOutHorizontally(animationSpec = tween(220)) { it / 3 } +
+                                    scaleOut(
+                                        targetScale = 0.98f,
+                                        animationSpec = tween(220)
+                                    )
+                            } else ExitTransition.None
+                        }
+                    ) {
+                        composable("home") { HomeScreen(viewModel, settings, uiState, navController) }
+                        composable("projects") { ProjectsScreen(viewModel, settings, uiState, navController) }
+                        composable("community") { CommunityScreen(viewModel, settings, uiState, navController) }
+                        composable("blog") { BlogScreen(viewModel, settings, uiState, navController) }
+                        composable("settings") { SettingsScreen(viewModel, settings, uiState, navController) }
+                        composable("settings/{section}") { entry ->
+                            SettingsDetailScreen(
+                                viewModel,
+                                settings,
+                                uiState,
+                                entry.arguments?.getString("section") ?: "appearance",
+                                navController
+                            )
+                        }
+                        composable("blog/{slug}") { entry ->
+                            BlogDetailScreen(viewModel, settings, entry.arguments?.getString("slug").orEmpty(), navController)
+                        }
+                        composable("login") { LoginScreen(viewModel, settings, uiState, navController) }
+                        composable("register") { RegisterScreen(viewModel, settings, navController) }
+                        composable("admin") { AdminScreen(viewModel, settings, uiState, navController) }
+                        composable("admin/posts") { AdminPostsScreen(viewModel, settings, uiState, navController) }
+                        composable("admin/reports") { AdminReportsScreen(viewModel, settings, uiState, navController) }
+                        composable("admin/post/{postId}") { entry ->
+                            AdminPostFormScreen(viewModel, settings, uiState, entry.arguments?.getString("postId") ?: "new", navController)
+                        }
+                        composable("admin/posts/new") {
+                            AdminPostFormScreen(viewModel, settings, uiState, "new", navController)
+                        }
+                        composable("admin/posts/edit/{postId}") { entry ->
+                            AdminPostFormScreen(viewModel, settings, uiState, entry.arguments?.getString("postId") ?: "new", navController)
+                        }
+                        composable("not-found") { NotFoundScreen(viewModel, settings, navController) }
+                    }
                 }
             }
         }
-    ) { insets ->
-        NavHost(
-            navController = navController,
-            startDestination = "home",
-            modifier = Modifier.fillMaxSize().padding(insets),
-            enterTransition = {
-                if (settings.animations) {
-                    fadeIn(animationSpec = tween(260)) +
-                        slideInHorizontally(animationSpec = tween(220)) { it } +
-                        slideInVertically(animationSpec = tween(320)) { it / 60 }
-                } else EnterTransition.None
-            },
-            exitTransition = {
-                if (settings.animations) {
-                    fadeOut(animationSpec = tween(150)) +
-                        slideOutHorizontally(animationSpec = tween(220)) { -it / 12 }
-                } else ExitTransition.None
-            },
-            popEnterTransition = {
-                if (settings.animations) {
-                    fadeIn(animationSpec = tween(260)) +
-                        slideInHorizontally(animationSpec = tween(220)) { -it / 12 }
-                } else EnterTransition.None
-            },
-            popExitTransition = {
-                if (settings.animations) {
-                    fadeOut(animationSpec = tween(150)) +
-                        slideOutHorizontally(animationSpec = tween(220)) { it }
-                } else ExitTransition.None
-            }
-        ) {
-            composable("home") { HomeScreen(viewModel, settings, uiState, navController) }
-            composable("projects") { ProjectsScreen(viewModel, settings, uiState, navController) }
-            composable("community") { CommunityScreen(viewModel, settings, uiState, navController) }
-            composable("blog") { BlogScreen(viewModel, settings, uiState, navController) }
-            composable("settings") { SettingsScreen(viewModel, settings, uiState, navController) }
-            composable("settings/{section}") { entry ->
-                SettingsDetailScreen(viewModel, settings, uiState, entry.arguments?.getString("section") ?: "appearance", navController)
-            }
-            composable("blog/{slug}") { entry ->
-                BlogDetailScreen(viewModel, settings, entry.arguments?.getString("slug").orEmpty(), navController)
-            }
-            composable("login") { LoginScreen(viewModel, settings, uiState, navController) }
-            composable("register") { RegisterScreen(viewModel, settings, navController) }
-            composable("insomnia") { InsomniaScreen(viewModel, settings, uiState, navController) }
-            composable("admin") { AdminScreen(viewModel, settings, uiState, navController) }
-            composable("admin/posts") { AdminPostsScreen(viewModel, settings, uiState, navController) }
-            composable("admin/reports") { AdminReportsScreen(viewModel, settings, uiState, navController) }
-            composable("admin/post/{postId}") { entry ->
-                AdminPostFormScreen(viewModel, settings, uiState, entry.arguments?.getString("postId") ?: "new", navController)
-            }
-            composable("admin/posts/new") {
-                AdminPostFormScreen(viewModel, settings, uiState, "new", navController)
-            }
-            composable("admin/posts/edit/{postId}") { entry ->
-                AdminPostFormScreen(viewModel, settings, uiState, entry.arguments?.getString("postId") ?: "new", navController)
-            }
-            composable("not-found") { NotFoundScreen(viewModel, settings, navController) }
-        }
-    }
-    uiState.update?.let { update ->
-        UpdateDialog(
-            update = update,
-            settings = settings,
-            onLater = { viewModel.dismissUpdate() },
-            onDownload = {
-                viewModel.dismissUpdate()
-                openExternal("https://github.com/luxjson/luxjson-app/releases/latest")
-            }
-        )
     }
 }
