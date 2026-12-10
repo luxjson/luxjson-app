@@ -21,8 +21,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.test.swipeLeft
-import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.swipe
 
 @RunWith(AndroidJUnit4::class)
 class NavigationSmokeTest {
@@ -33,7 +32,7 @@ class NavigationSmokeTest {
     fun horizontalSwipesChangePrimaryTabs() {
         composeRule.onNodeWithContentDescription("home", ignoreCase = true).assertIsSelected()
         composeRule.onRoot().performTouchInput {
-            swipeLeft(
+            swipe(
                 start = Offset(size.width * 0.82f, size.height * 0.12f),
                 end = Offset(size.width * 0.18f, size.height * 0.12f),
                 durationMillis = 650
@@ -44,7 +43,7 @@ class NavigationSmokeTest {
         }
         composeRule.onNodeWithContentDescription("projects", ignoreCase = true).assertIsSelected()
         composeRule.onRoot().performTouchInput {
-            swipeRight(
+            swipe(
                 start = Offset(size.width * 0.18f, size.height * 0.12f),
                 end = Offset(size.width * 0.82f, size.height * 0.12f),
                 durationMillis = 650
