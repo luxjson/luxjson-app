@@ -331,3 +331,12 @@ CONTINUATION UPDATE — 2026-12-09 (BLOCK 3 — GITHUB REST USER-AGENT CONSISTEN
 - Source: GitHub REST API documentation requires a valid User-Agent on every API request and recommends a recognizable application name: https://docs.github.com/en/rest/using-the-rest-api/getting-started-with-the-rest-api.
 - Full validation must use the latest branch HEAD after this continuity update. Previous runs #372 and #373/#374 were superseded by newer branch updates and do not count as final validation.
 - PR #3 remains OPEN/DRAFT; no merge and main untouched.
+
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 3 — LOGIN ROUTE PARITY CORRECTION)
+- Compared app/src/main/kotlin/com/luxjson/ui/Screens.kt LoginScreen with the React reference app/login.jsx on audit/mobile-functional-fixes-20261207.
+- React routes a successfully authenticated regular user (and a previously authenticated regular user who opens Login) back to the Community tab; only administrators go to the Admin dashboard.
+- Corrected the native LoginScreen LaunchedEffect from the Settings destination to Community for role=user. Admin routing is unchanged. Registration already routed successful users to Community and remains unchanged.
+- Code commit: dfa97c8d14d5ba329d906474f4d62622aad310c4.
+- This is a route parity fix; no screen layout, copy, API contract or popup/dialog changed.
+- The current CI must run against the latest branch HEAD after this log update. PR #3 stays OPEN/DRAFT; no merge and main untouched.
