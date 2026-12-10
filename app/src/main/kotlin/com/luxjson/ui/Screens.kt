@@ -948,7 +948,7 @@ fun BlogDetailScreen(vm: AppViewModel, settings: AppSettings, slug: String, nav:
 }
 
 private val blogHtmlTagPattern = Regex(
-    """</?\\s*(?:p|br|strong|em|u|s|h[1-4]|ul|ol|li|blockquote|code|pre|a)(?:\\s|/?>)""",
+    """</?\s*(?:p|br|strong|em|u|s|h[1-4]|ul|ol|li|blockquote|code|pre|a)(?:\s|/?>)""",
     RegexOption.IGNORE_CASE
 )
 
