@@ -549,3 +549,12 @@ PROCESS REMAINS
 - PR #3 stays OPEN/DRAFT and must not be merged. Main remains untouched.
 - Use official Android/Google documentation for further changes.
 - After each substantive code change, record path, reason and commit SHA here.
+
+
+CONTINUATION UPDATE — 2026-12-10 (FINAL CROSS-REPO REVIEW — CI TEST IMPORT FIX)
+- Investigated Native Android CI run #396 (48459633424), tested source commit 40081b488366359a772da9bd2bf7f927729b0407. JVM unit tests, Debug build, Release build/R8/lint and APK package all passed. The emulator script installed and launched the APK, then correctly preserved the failure status from instrumentation.
+- Exact instrumentation compile failure: NavigationSmokeTest.kt imported androidx.compose.ui.test.assertDoesNotExist, but current AndroidX Compose API defines assertDoesNotExist() as a member of SemanticsNodeInteraction, not a package-level extension. Official reference: https://developer.android.com/reference/kotlin/androidx/compose/ui/test/SemanticsNodeInteraction.
+- Removed only the invalid import; retained all absence assertions. No application behavior or assertions were weakened.
+- Commit: 218a79ce948a12a9152d8fb071d27e57a2422f95.
+- Current validation is pending a fresh CI run on this corrected PR head. The app PR stays open; no merge and no changes to main.
+- Further audit items in progress: dedicated error state for My Posts, Admin Dashboard failure handling, Blog Detail refresh failure visibility, live API schema compatibility, site/API PR checks, and official accessibility/security guidance.
