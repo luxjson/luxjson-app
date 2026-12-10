@@ -90,11 +90,16 @@ import com.luxjson.R
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -942,8 +947,35 @@ fun BlogDetailScreen(vm: AppViewModel, settings: AppSettings, slug: String, nav:
     }
 }
 
+private val blogHtmlTagPattern = Regex(
+    """</?\\s*(?:p|br|strong|em|u|s|h[1-4]|ul|ol|li|blockquote|code|pre|a)(?:\\s|/?>)""",
+    RegexOption.IGNORE_CASE
+)
+
 @Composable
 private fun MarkdownText(content: String) {
+    val linkColor = MaterialTheme.colorScheme.primary
+    if (blogHtmlTagPattern.containsMatchIn(content)) {
+        val richContent = remember(content, linkColor) {
+            AnnotatedString.fromHtml(
+                htmlString = content,
+                linkStyles = TextLinkStyles(
+                    style = SpanStyle(
+                        color = linkColor,
+                        textDecoration = TextDecoration.Underline
+                    )
+                )
+            )
+        }
+        Text(
+            text = richContent,
+            modifier = Modifier.fillMaxWidth(),
+            color = MaterialTheme.colorScheme.onSurface,
+            fontFamily = com.luxjson.ui.theme.LuxFont,
+            fontSize = 16.sp,
+            lineHeight = 28.sp
+        )
+    } else {
     Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
         content.split(Regex("\\n{2,}")).forEach { block ->
             val text = block.trim()
@@ -1014,6 +1046,7 @@ private fun MarkdownText(content: String) {
                 }
             }
         }
+    }
     }
 }
 
@@ -1487,7 +1520,7 @@ fun SettingsDetailScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSt
         modifier = Modifier.fillMaxSize()
     ) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize().imeNestedScroll(),
+        modifier = Modifier.fillMaxSize().imePadding(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 36.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
