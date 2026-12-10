@@ -19,7 +19,8 @@ class BlogPostInputPolicyTest {
         assertTrue(validPost(title = "t".repeat(180)))
         assertTrue(validPost(excerpt = "e".repeat(500)))
         assertTrue(validPost(content = "c".repeat(80_000)))
-        assertTrue(validPost(cover = "https://images.example.com/" + "a".repeat(2_012)))
+        val coverPrefix = "https://images.example.com/"
+        assertTrue(validPost(cover = coverPrefix + "a".repeat(2_048 - coverPrefix.length)))
     }
 
     @Test
@@ -27,7 +28,8 @@ class BlogPostInputPolicyTest {
         assertFalse(validPost(title = "t".repeat(181)))
         assertFalse(validPost(excerpt = "e".repeat(501)))
         assertFalse(validPost(content = "c".repeat(80_001)))
-        assertFalse(validPost(cover = "https://images.example.com/" + "a".repeat(2_013)))
+        val coverPrefix = "https://images.example.com/"
+        assertFalse(validPost(cover = coverPrefix + "a".repeat(2_049 - coverPrefix.length)))
     }
 
     @Test
@@ -41,6 +43,7 @@ class BlogPostInputPolicyTest {
         assertTrue(validPost(cover = ""))
         assertTrue(validPost(cover = "/assets/cover.webp"))
         assertFalse(validPost(cover = "//attacker.example/cover.webp"))
+        assertFalse(validPost(cover = "/\\\\attacker.example/cover.webp"))
         assertFalse(validPost(cover = "http://images.example.com/cover.webp"))
         assertFalse(validPost(cover = "javascript:alert(1)"))
         assertFalse(validPost(cover = "https://user:password@images.example.com/cover.webp"))
