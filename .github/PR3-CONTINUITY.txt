@@ -404,3 +404,16 @@ CONTINUATION UPDATE — 2026-12-10 (CI #380 COMPLETE — COMMUNITY ACTION PARITY
 - This validates compilation and the Community code paths at unit-test level. There is not yet a dedicated instrumented end-to-end test hitting the live Community API and simulating report/like on a real authenticated account; physical-device testing also remains outstanding.
 - PR #3 remains OPEN/DRAFT and unmerged. The branch is mergeable; main remains untouched.
 - Next audit block: finish side-by-side React/Kotlin parity check of Admin dashboard, posts list/form, reports, settings/account and modal actions. Prioritize functional mismatches; do not redesign or alter backend/API contracts without proof.
+
+
+CONTINUATION UPDATE — 2026-12-10 (BLOCK 5 — ADMIN POST/REPORT SCREEN PARITY + ACTION SAFETY)
+- Compared Kotlin admin pages with React app/admin/index.jsx, app/admin/posts/index.jsx, app/admin/posts/form.jsx and app/admin/reports/index.jsx.
+- app/src/main/kotlin/com/luxjson/ui/Screens.kt changes:
+  - Admin Posts now uses the admin-level ScreenHeader, BackPill, and PortfolioSectionHeader(title=allPostsTitle, description=allPostsDesc), matching React AppHeader + BackButton + SectionHeader instead of using the all-posts title as the app header.
+  - Admin Post editor uses the admin-level ScreenHeader like React AppHeader; the existing Create/Edit title inside its form card remains unchanged.
+  - Admin Posts distinguishes a failed load from a genuinely empty list and exposes Retry; Admin Reports also distinguishes failure from an empty report queue and exposes Retry.
+  - Admin deletion is locked while a request is pending, all delete controls are disabled during that operation, the dialog title is the action label (Delete), and the body remains the confirmation copy. Errors fall back to localized deleteError.
+  - Existing Compose AlertDialog visuals and the editor's overall layout remain untouched.
+- No API routes, request payloads, server code, or React sources were changed.
+- This block requires fresh JVM tests + Debug/Release build + Android instrumentation + APK startup. CI #380 validates the parent commit only.
+- PR #3 remains OPEN/DRAFT, no merge; main untouched.

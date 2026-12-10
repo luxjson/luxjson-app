@@ -2004,7 +2004,8 @@ fun AdminScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav:
 
 @Composable
 fun AdminPostsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav: NavController) {
-    var deleteTarget by remember { mutableStateOf<Long?>(null) }
+    var deleteTarget by rememberSaveable { mutableStateOf<Long?>(null) }
+    var deleting by rememberSaveable { mutableStateOf<Long?>(null) }
     var actionError by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) { vm.loadAdminPosts() }
     LazyColumn(
@@ -2012,12 +2013,29 @@ fun AdminPostsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState,
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 36.dp),
         verticalArrangement = Arrangement.spacedBy(13.dp)
     ) {
-        item { ScreenHeader(tr(settings, "allPostsTitle"), settings, vm) }
+        item { ScreenHeader(tr(settings, "adminLabel"), settings, vm) }
         item { BackPill(tr(settings, "back"), { nav.popBackStack() }) }
+        item {
+            PortfolioSectionHeader(
+                title = tr(settings, "allPostsTitle"),
+                description = tr(settings, "allPostsDesc")
+            )
+        }
         item { LPrimaryButton(tr(settings, "addPost"), { nav.navigate("admin/post/new") }, trailing = true) }
         if (state.loadingAdmin && state.adminPosts.isEmpty()) item { LoadingState(tr(settings, "loadingPosts")) }
-        if (state.adminPosts.isEmpty() && !state.loadingAdmin) item { EmptyState(Icons.Default.Article, tr(settings, "noPosts")) }
-        state.lastError?.let { message -> item { LText(message, color = MaterialTheme.colorScheme.error, size = 12) } }
+        if (state.adminPosts.isEmpty() && !state.loadingAdmin) {
+            item {
+                EmptyState(
+                    if (state.lastError != null) Icons.Default.CloudOff else Icons.Default.Article,
+                    state.lastError ?: tr(settings, "noPosts")
+                )
+                if (state.lastError != null) {
+                    LPrimaryButton(tr(settings, "retry"), { vm.loadAdminPosts() })
+                }
+            }
+        } else {
+            state.lastError?.let { message -> item { LText(message, color = MaterialTheme.colorScheme.error, size = 12) } }
+        }
         actionError?.let { message -> item { LText(message, color = MaterialTheme.colorScheme.error, size = 12) } }
         items(state.adminPosts, key = { it.id }) { post ->
             LCard(modifier = Modifier.fillMaxWidth(), radius = 26.dp, padding = 18.dp) {
@@ -2029,24 +2047,34 @@ fun AdminPostsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState,
                 LText(localizedDate(post.createdAt, settings.language).ifBlank { post.slug }, color = MaterialTheme.colorScheme.onSurfaceVariant, size = 10)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     LPrimaryButton(tr(settings, "edit"), { nav.navigate("admin/post/${post.id}") }, Modifier.weight(1f))
-                    LSecondaryButton(tr(settings, "delete"), onClick = { deleteTarget = post.id }, modifier = Modifier.weight(1f))
+                    LSecondaryButton(
+                        if (deleting == post.id) tr(settings, "deleting") else tr(settings, "delete"),
+                        modifier = Modifier.weight(1f),
+                        enabled = deleting == null
+                    ) { if (deleting == null) deleteTarget = post.id }
                 }
             }
         }
     }
     if (deleteTarget != null) {
         AlertDialog(
-            onDismissRequest = { deleteTarget = null },
-            title = { LText(tr(settings, "confirmDelete")) },
+            onDismissRequest = { if (deleting == null) deleteTarget = null },
+            title = { LText(tr(settings, "delete")) },
             text = { LText(tr(settings, "confirmDelete"), color = MaterialTheme.colorScheme.onSurfaceVariant) },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(enabled = deleting == null, onClick = {
                     val id = deleteTarget ?: return@TextButton
                     deleteTarget = null
-                    vm.deleteAdminPost(id) { error -> actionError = error }
+                    deleting = id
+                    actionError = null
+                    vm.deleteAdminPost(id) { message ->
+                        deleting = null
+                        actionError = message?.takeIf { it.isNotBlank() }
+                            ?: if (message != null) tr(settings, "deleteError") else null
+                    }
                 }) { LText(tr(settings, "delete"), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { deleteTarget = null }) { LText(tr(settings, "cancel")) } },
+            dismissButton = { TextButton(enabled = deleting == null, onClick = { deleteTarget = null }) { LText(tr(settings, "cancel")) } },
             containerColor = MaterialTheme.colorScheme.surface,
             shape = RoundedCornerShape(28.dp)
         )
@@ -2092,7 +2120,7 @@ fun AdminPostFormScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSta
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 36.dp),
         verticalArrangement = Arrangement.spacedBy(13.dp)
     ) {
-        item { ScreenHeader(if (editingId == null) tr(settings, "createPost") else tr(settings, "editPost"), settings, vm) }
+        item { ScreenHeader(tr(settings, "adminLabel"), settings, vm) }
         item { BackPill(tr(settings, "back"), { nav.popBackStack() }) }
         item {
             LCard(radius = 28.dp, padding = 20.dp) {
@@ -2137,7 +2165,17 @@ fun AdminReportsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiStat
         item { ScreenHeader(tr(settings, "reportedPosts"), settings, vm) }
         item { BackPill(tr(settings, "back"), { nav.popBackStack() }) }
         if (state.loadingReports && state.reportedPosts.isEmpty()) item { LoadingState(tr(settings, "loading")) }
-        if (state.reportedPosts.isEmpty() && !state.loadingReports) item { EmptyState(Icons.Default.CheckCircle, tr(settings, "noReports")) }
+        if (state.reportedPosts.isEmpty() && !state.loadingReports) {
+            item {
+                EmptyState(
+                    if (state.lastError != null) Icons.Default.CloudOff else Icons.Default.CheckCircle,
+                    state.lastError ?: tr(settings, "noReports")
+                )
+                if (state.lastError != null) {
+                    LPrimaryButton(tr(settings, "retry"), { vm.loadReportedPosts() })
+                }
+            }
+        }
         error?.let { message -> item { LText(message, color = MaterialTheme.colorScheme.error, size = 12) } }
         items(state.reportedPosts, key = { it.reportId }) { report ->
             LCard(modifier = Modifier.fillMaxWidth(), radius = 28.dp, padding = 17.dp) {
