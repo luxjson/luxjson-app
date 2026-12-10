@@ -2113,12 +2113,13 @@ fun AdminPostFormScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSta
     var cover by rememberSaveable(postId) { mutableStateOf("") }
     var published by rememberSaveable(postId) { mutableStateOf(true) }
     var initialized by rememberSaveable(postId) { mutableStateOf(postId == "new") }
+    var refreshing by rememberSaveable(postId) { mutableStateOf(false) }
     var saving by rememberSaveable(postId) { mutableStateOf(false) }
     var error by rememberSaveable(postId) { mutableStateOf<String?>(null) }
 
     val refreshPost: () -> Unit = {
-        if (editingId != null) {
-            initialized = false
+        if (editingId != null && !refreshing) {
+            refreshing = true
             error = null
             vm.loadAdminPost(editingId) { item, message ->
                 if (item != null) {
@@ -2127,10 +2128,12 @@ fun AdminPostFormScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSta
                     content = item.content
                     cover = item.coverUrl
                     published = item.published
+                    error = null
                 } else {
                     error = message
                 }
                 initialized = true
+                refreshing = false
             }
         }
     }
@@ -2139,7 +2142,7 @@ fun AdminPostFormScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSta
     }
 
     PullToRefreshBox(
-        isRefreshing = editingId != null && !initialized,
+        isRefreshing = refreshing,
         onRefresh = refreshPost,
         modifier = Modifier.fillMaxSize()
     ) {
