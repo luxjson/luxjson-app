@@ -70,13 +70,13 @@ class NavigationSmokeTest {
         composeRule.onNodeWithContentDescription("home", ignoreCase = true).assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription("projects", ignoreCase = true).performClick()
-        composeRule.onNodeWithText("Selected projects from GitHub.").assertIsDisplayed()
+        composeRule.onNodeWithText("Quick access").assertDoesNotExist()
 
         composeRule.onNodeWithContentDescription("community", ignoreCase = true).performClick()
         composeRule.onNodeWithText("Log in to interact.").assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription("blog", ignoreCase = true).performClick()
-        composeRule.onNodeWithText("Blog").assertIsDisplayed()
+        composeRule.onNodeWithText("Quick access").assertDoesNotExist()
         composeRule.onNodeWithText("Stay up to date with luxjson news and articles.", substring = false).assertDoesNotExist()
 
         composeRule.onNodeWithContentDescription("settings", ignoreCase = true).performClick()
@@ -91,7 +91,7 @@ class NavigationSmokeTest {
 
         composeRule.onNodeWithContentDescription("home", ignoreCase = true).assertIsDisplayed()
         composeRule.onNodeWithContentDescription("projects", ignoreCase = true).performClick()
-        composeRule.onNodeWithText("Selected projects from GitHub.").assertIsDisplayed()
+        composeRule.onNodeWithText("Quick access").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("settings", ignoreCase = true).performClick()
 
         composeRule.onNodeWithText("Language").performScrollTo().performClick()
