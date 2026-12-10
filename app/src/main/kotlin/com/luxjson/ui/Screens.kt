@@ -909,7 +909,7 @@ fun BlogDetailScreen(vm: AppViewModel, settings: AppSettings, slug: String, nav:
             }
         } else {
             val article = post!!
-            val articleContent = BlogContentNormalizer.normalize(article.content)
+            val articleContent = article.content
             val wordCount = articleContent.trim().split(Regex("\\s+")).count { it.isNotBlank() }
             val readMinutes = maxOf(1, (wordCount + 199) / 200)
             LazyColumn(
@@ -938,7 +938,7 @@ fun BlogDetailScreen(vm: AppViewModel, settings: AppSettings, slug: String, nav:
                                 contentScale = ContentScale.Crop
                             )
                         }
-                        MarkdownText(articleContent)
+                        BlogContentText(articleContent)
                         LPrimaryButton(tr(settings, "backToBlog"), { nav.popBackStack() })
                     }
                 }
@@ -953,7 +953,7 @@ private val blogHtmlTagPattern = Regex(
 )
 
 @Composable
-private fun MarkdownText(content: String) {
+private fun BlogContentText(content: String) {
     val linkColor = MaterialTheme.colorScheme.primary
     if (blogHtmlTagPattern.containsMatchIn(content)) {
         val richContent = remember(content, linkColor) {
