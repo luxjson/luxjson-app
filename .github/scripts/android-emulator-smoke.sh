@@ -46,7 +46,7 @@ ls -lh "$APK"
 adb install -r "$APK"
 adb logcat -c
 adb shell am force-stop com.luxjson
-adb shell monkey -p com.luxjson 1
+adb shell am start -W -n com.luxjson/.MainActivity
 sleep 20
 
 adb exec-out screencap -p > "$DIAGNOSTICS_DIR/luxjson-home.png"
