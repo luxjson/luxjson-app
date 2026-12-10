@@ -55,6 +55,11 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -209,6 +214,73 @@ private fun QuickStat(icon: Int, value: String, label: String, modifier: Modifie
 }
 
 @Composable
+private fun AppInfoDrawerSheet(
+    settings: AppSettings,
+    onClose: () -> Unit,
+    onRepository: () -> Unit
+) {
+    ModalDrawerSheet(
+        modifier = Modifier.widthIn(min = 280.dp, max = 360.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Surface(
+                    modifier = Modifier.size(54.dp),
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        MaterialSymbol(
+                            R.drawable.ic_ms_info,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(26.dp)
+                        )
+                    }
+                }
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    LText(tr(settings, "appName"), size = 23, weight = FontWeight.Bold)
+                    SmallTag("v${com.luxjson.BuildConfig.VERSION_NAME} · Android", MaterialTheme.colorScheme.primary)
+                }
+                IconButton(onClick = onClose) {
+                    MaterialSymbol(
+                        R.drawable.ic_ms_close,
+                        contentDescription = tr(settings, "close"),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            LText(
+                tr(settings, "infoText"),
+                size = 14,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            LPrimaryButton(
+                text = tr(settings, "repository"),
+                onClick = onRepository,
+                trailing = true
+            )
+            LSecondaryButton(
+                text = tr(settings, "close"),
+                onClick = onClose
+            )
+        }
+    }
+}
+
+@Composable
 fun HomeScreen(
     vm: AppViewModel,
     settings: AppSettings,
@@ -216,9 +288,24 @@ fun HomeScreen(
     nav: NavController
 ) {
     val openExternal = rememberOpenExternal()
-    var info by rememberSaveable { mutableStateOf(false) }
     var contact by rememberSaveable { mutableStateOf(false) }
     var selectedProject by remember { mutableStateOf<Project?>(null) }
+    val infoDrawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+    val drawerScope = rememberCoroutineScope()
+    ModalNavigationDrawer(
+        drawerState = infoDrawerState,
+        drawerContent = {
+            AppInfoDrawerSheet(
+                settings = settings,
+                onClose = { drawerScope.launch { infoDrawerState.close() } },
+                onRepository = {
+                    openExternal("https://github.com/luxjson/luxjson-app")
+                    drawerScope.launch { infoDrawerState.close() }
+                }
+            )
+        },
+        scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.38f)
+    ) {
     PullToRefreshBox(
         isRefreshing = state.loadingHome,
         onRefresh = { vm.loadHome() },
@@ -235,7 +322,7 @@ fun HomeScreen(
                 contactLabel = tr(settings, "contact"),
                 infoLabel = tr(settings, "info"),
                 onContact = { contact = true },
-                onInfo = { info = true },
+                onInfo = { drawerScope.launch { infoDrawerState.open() } },
                 modifier = Modifier.fillMaxWidth()
             )
         }
@@ -340,21 +427,13 @@ fun HomeScreen(
                 }
             }
         }
-        item { SocialFooter(settings) { info = true } }
-    }
-    if (info) {
-        InfoDialog(
-            title = tr(settings, "appName"),
-            description = tr(settings, "infoText"),
-            closeLabel = tr(settings, "close"),
-            repositoryLabel = tr(settings, "repository"),
-            onClose = { info = false }
-        )
+        item { SocialFooter(settings) { drawerScope.launch { infoDrawerState.open() } } }
     }
     selectedProject?.let { project ->
         ProjectDialog(project, settings) { selectedProject = null }
     }
     if (contact) ContactDialog(vm = vm, settings = settings, onClose = { contact = false })
+    }
     }
 }
 
@@ -1239,7 +1318,7 @@ fun SettingsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
         modifier = Modifier.fillMaxSize()
     ) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize().imePadding().imeNestedScroll(),
+        modifier = Modifier.fillMaxSize().imePadding(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = if (imeVisible) 24.dp else 135.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {

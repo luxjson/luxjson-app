@@ -19,6 +19,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.espresso.Espresso.pressBack
 import org.junit.Rule
+import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.junit.runner.RunWith
 import androidx.compose.ui.geometry.Offset
@@ -156,4 +157,33 @@ class NavigationSmokeTest {
         composeRule.onNodeWithText("Confirm password").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Back").performScrollTo().assertIsDisplayed()
     }
+
+    @Test
+    fun scrollingSettingsDoesNotAutomaticallyOpenKeyboard() {
+        composeRule.onNodeWithContentDescription("settings", ignoreCase = true).performClick()
+        val rootSize = composeRule.onRoot().fetchSemanticsNode().size
+        repeat(8) {
+            composeRule.onRoot().performTouchInput {
+                swipe(
+                    start = Offset(rootSize.width * 0.5f, rootSize.height * 0.78f),
+                    end = Offset(rootSize.width * 0.5f, rootSize.height * 0.22f),
+                    durationMillis = 520
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        val imeVisible = composeRule.activity.window.decorView.rootWindowInsets
+            ?.isVisible(AndroidWindowInsets.Type.ime()) == true
+        assertFalse("Scrolling the Settings list must not open the software keyboard.", imeVisible)
+    }
+
+    @Test
+    fun appInfoOpensMaterialDrawerAndClosesWithSystemBack() {
+        composeRule.onNodeWithContentDescription("Information", ignoreCase = true).performClick()
+        composeRule.onNodeWithText("luxjson development portfolio.", substring = false).assertIsDisplayed()
+        composeRule.onNodeWithText("REPOSITORY", substring = false).assertIsDisplayed()
+        pressBack()
+        composeRule.onNodeWithText("Quick access").assertIsDisplayed()
+    }
+
 }

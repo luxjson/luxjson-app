@@ -9,34 +9,26 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.isImeVisible
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -45,8 +37,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -118,101 +110,44 @@ fun LuxjsonApp(viewModel: AppViewModel, settings: AppSettings, uiState: com.luxj
             contentWindowInsets = WindowInsets.safeDrawing,
             bottomBar = {
                 if (showNavigation && !expandedWindow && !WindowInsets.isImeVisible) {
-                    if (settings.navigationStyle == "floating") {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .navigationBarsPadding()
-                                .padding(horizontal = 16.dp, vertical = 10.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Surface(
-                                modifier = Modifier
-                                    .widthIn(max = 360.dp)
-                                    .fillMaxWidth()
-                                    .height(68.dp),
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.surface,
-                                border = androidx.compose.foundation.BorderStroke(
-                                    1.dp,
-                                    MaterialTheme.colorScheme.surfaceVariant
-                                ),
-                                shadowElevation = 8.dp
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 5.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    tabs.forEach { tab ->
-                                        val selected = currentRoute == tab.route
-                                        Box(
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .fillMaxHeight()
-                                                .clip(CircleShape)
-                                                .selectable(selected = selected, role = Role.Tab, onClick = { navigateToTab(tab.route) }),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            MaterialSymbol(tab.icon,
-                                                contentDescription = Texts.get(settings.language, tab.labelKey),
-                                                tint = if (selected) MaterialTheme.colorScheme.primary
-                                                else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.size(28.dp)
-                                            )
-                                        }
-                                    }
-                                }
-                            }
+                    val floating = settings.navigationStyle == "floating"
+                    ShortNavigationBar(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(
+                                if (floating) Modifier.padding(horizontal = 16.dp, vertical = 7.dp)
+                                else Modifier
+                            ),
+                        containerColor = if (floating) {
+                            Color.Transparent
+                        } else {
+                            MaterialTheme.colorScheme.surface
                         }
-                    } else {
-                        Surface(
-                            modifier = Modifier.fillMaxWidth().navigationBarsPadding(),
-                            color = MaterialTheme.colorScheme.surface,
-                            tonalElevation = 0.dp,
-                            shadowElevation = 0.dp
-                        ) {
-                            Column {
-                                Box(
-                                    modifier = Modifier.fillMaxWidth().height(1.dp)
-                                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                                )
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().height(72.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    tabs.forEach { tab ->
-                                        val selected = currentRoute == tab.route
-                                        Column(
-                                            modifier = Modifier.weight(1f).fillMaxHeight()
-                                                .clip(CircleShape)
-                                                .selectable(
-                                                    selected = selected,
-                                                    role = Role.Tab,
-                                                    onClick = { navigateToTab(tab.route) }
-                                                ),
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
-                                        ) {
-                                            MaterialSymbol(tab.icon,
-                                                contentDescription = Texts.get(settings.language, tab.labelKey),
-                                                tint = if (selected) MaterialTheme.colorScheme.primary
-                                                else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.size(24.dp)
-                                            )
-                                            Text(
-                                                Texts.get(settings.language, tab.labelKey),
-                                                fontFamily = LuxFont,
-                                                fontSize = 10.sp,
-                                                lineHeight = 12.sp,
-                                                maxLines = 1,
-                                                color = if (selected) MaterialTheme.colorScheme.primary
-                                                else MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
+                    ) {
+                        tabs.forEach { tab ->
+                            val selected = currentRoute == tab.route
+                            ShortNavigationBarItem(
+                                selected = selected,
+                                onClick = { navigateToTab(tab.route) },
+                                icon = {
+                                    MaterialSymbol(
+                                        tab.icon,
+                                        contentDescription = Texts.get(settings.language, tab.labelKey),
+                                        tint = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
+                                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                },
+                                label = if (floating) null else {
+                                    {
+                                        Text(
+                                            Texts.get(settings.language, tab.labelKey),
+                                            fontFamily = LuxFont,
+                                            maxLines = 1
+                                        )
                                     }
                                 }
-                            }
+                            )
                         }
                     }
                 }
