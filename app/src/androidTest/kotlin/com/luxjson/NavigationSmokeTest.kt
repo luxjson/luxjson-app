@@ -1,5 +1,8 @@
 package com.luxjson
 
+import android.view.WindowInsets as AndroidWindowInsets
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -70,6 +73,16 @@ class NavigationSmokeTest {
         composeRule.onNodeWithContentDescription("settings", ignoreCase = true).performClick()
         composeRule.onNodeWithText("Search settings", substring = false).performClick()
         composeRule.onNodeWithText("Search settings", substring = false).performTextInput("language")
+        composeRule.runOnUiThread {
+            WindowInsetsControllerCompat(
+                composeRule.activity.window,
+                composeRule.activity.window.decorView
+            ).show(WindowInsetsCompat.Type.ime())
+        }
+        composeRule.waitUntil(5_000) {
+            composeRule.activity.window.decorView.rootWindowInsets
+                ?.isVisible(AndroidWindowInsets.Type.ime()) == true
+        }
         composeRule.onNodeWithContentDescription("home", ignoreCase = true).assertDoesNotExist()
         composeRule.onNodeWithText("Language", substring = false).performScrollTo().assertIsDisplayed()
         pressBack()
