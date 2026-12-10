@@ -30,7 +30,16 @@ class NavigationSmokeTest {
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     private fun showImeAndWait() {
-        showImeAndWait()
+        composeRule.runOnUiThread {
+            WindowInsetsControllerCompat(
+                composeRule.activity.window,
+                composeRule.activity.window.decorView
+            ).show(WindowInsetsCompat.Type.ime())
+        }
+        composeRule.waitUntil(5_000) {
+            composeRule.activity.window.decorView.rootWindowInsets
+                ?.isVisible(AndroidWindowInsets.Type.ime()) == true
+        }
     }
 
     @Test
@@ -78,16 +87,7 @@ class NavigationSmokeTest {
         composeRule.onNodeWithContentDescription("settings", ignoreCase = true).performClick()
         composeRule.onNodeWithText("Search settings", substring = false).performClick()
         composeRule.onNodeWithText("Search settings", substring = false).performTextInput("language")
-        composeRule.runOnUiThread {
-            WindowInsetsControllerCompat(
-                composeRule.activity.window,
-                composeRule.activity.window.decorView
-            ).show(WindowInsetsCompat.Type.ime())
-        }
-        composeRule.waitUntil(5_000) {
-            composeRule.activity.window.decorView.rootWindowInsets
-                ?.isVisible(AndroidWindowInsets.Type.ime()) == true
-        }
+        showImeAndWait()
         composeRule.onNodeWithContentDescription("home", ignoreCase = true).assertDoesNotExist()
         composeRule.onNodeWithText("Language", substring = false).performScrollTo().assertIsDisplayed()
         pressBack()
