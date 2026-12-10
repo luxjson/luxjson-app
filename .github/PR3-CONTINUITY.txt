@@ -586,3 +586,10 @@ CONTINUATION UPDATE — 2026-12-10 (BLOCK 10 — ADMIN REPORTS, NAVIGATION SEMAN
 - Remaining known product differences/verification limits: Android blog content normalizer renders a safe text/Markdown subset and strips HTML links/formatting that the web sanitizer allows; actual production APK signer continuity has not been tested with the release keystore; EmailJS/Pix BuildConfig values need to be provided by the release build environment; physical Android 17, foldable, DeX and TalkBack/Accessibility Scanner sessions have not been performed. CI emulator is API 36 while compileSdk is API 37.1 and targetSdk 36.
 - CI run #405 (48527186953), latest app source head 429c978edba5af74285168143a41beb0e9aae177, was still running at the time of this note. It must finish all unit tests, Debug/Release builds, instrumentation tests, and emulator standalone APK install/launch before PR #3 is considered merge-ready.
 - App PR #3 remains draft/open; no merge and no main edits. All feature/source fixes above are committed only to rewrite/native-kotlin-20261207.
+
+
+CONTINUATION UPDATE — 2026-12-10 (CI #405 COMPILER FAILURE AND CORRECTION)
+- CI #405 failed in :app:compileDebugKotlin before emulator tests. Exact error: unresolved reference Role in LuxjsonApp.kt line 152. The selectable navigation change had the correct semantics API, but the file was missing the import.
+- Verified the current official AndroidX Role API includes Role.Tab, with selected/unselected state semantics: https://developer.android.com/reference/kotlin/androidx/compose/ui/semantics/Role.
+- Fixed by adding import androidx.compose.ui.semantics.Role in commit 70c70b4fd65562c07373fb7013954de10c561d2d. No navigation behavior or accessibility semantics removed.
+- A new complete CI run on the updated PR head is required. PR #3 remains draft/open; no merge.
