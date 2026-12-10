@@ -750,56 +750,87 @@ fun BlogTile(post: BlogPost, settings: AppSettings, onClick: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BlogDetailScreen(vm: AppViewModel, settings: AppSettings, slug: String, nav: NavController) {
     var post by remember(slug) { mutableStateOf<BlogPost?>(null) }
     var loading by remember(slug) { mutableStateOf(true) }
     var error by remember(slug) { mutableStateOf<String?>(null) }
-    LaunchedEffect(slug) {
-        if (slug.isBlank()) { loading = false; error = tr(settings, "postNotFound") }
-        else vm.loadBlogPost(slug) { result, message -> post = result; error = message; loading = false }
+    val refreshPost: () -> Unit = {
+        if (slug.isBlank()) {
+            loading = false
+            error = tr(settings, "postNotFound")
+        } else {
+            loading = true
+            error = null
+            vm.loadBlogPost(slug) { result, message ->
+                if (result != null) {
+                    post = result
+                    error = null
+                } else if (post == null) {
+                    error = message
+                }
+                loading = false
+            }
+        }
     }
-    if (loading) {
-        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            BlogSkeleton(settings.animations)
-        }
-    } else if (post == null) {
-        Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            EmptyState(R.drawable.ic_ms_cloud_off, error ?: tr(settings, "loadError"))
-            BackPill(tr(settings, "back"), { nav.popBackStack() })
-        }
-    } else {
-        val article = post!!
-        val articleContent = BlogContentNormalizer.normalize(article.content)
-        val wordCount = articleContent.trim().split(Regex("\\s+")).count { it.isNotBlank() }
-        val readMinutes = maxOf(1, (wordCount + 199) / 200)
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 36.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            item { ScreenHeader(tr(settings, "blog"), settings, vm) }
-            item { BackPill(tr(settings, "backBlog"), { nav.popBackStack() }) }
-            item {
-                LCard(radius = 30.dp, padding = 22.dp) {
-                    LText(article.title, size = 34)
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        LText(localizedDate(article.publishedAt, settings.language), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 11)
-                        LText("$readMinutes ${tr(settings, "readMinutes")}", color = MaterialTheme.colorScheme.onSurfaceVariant, size = 11)
-                        if (article.views > 0) {
-                            LText("${article.views} ${tr(settings, "views")}", color = MaterialTheme.colorScheme.onSurfaceVariant, size = 11)
+    LaunchedEffect(slug) { refreshPost() }
+
+    PullToRefreshBox(
+        isRefreshing = loading && post != null,
+        onRefresh = refreshPost,
+        modifier = Modifier.fillMaxSize()
+    ) {
+        if (loading && post == null) {
+            Column(
+                Modifier.fillMaxSize().padding(18.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                BlogSkeleton(settings.animations)
+            }
+        } else if (post == null) {
+            Column(
+                Modifier.fillMaxSize().padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                EmptyState(R.drawable.ic_ms_cloud_off, error ?: tr(settings, "loadError"))
+                BackPill(tr(settings, "back"), { nav.popBackStack() })
+            }
+        } else {
+            val article = post!!
+            val articleContent = BlogContentNormalizer.normalize(article.content)
+            val wordCount = articleContent.trim().split(Regex("\\s+")).count { it.isNotBlank() }
+            val readMinutes = maxOf(1, (wordCount + 199) / 200)
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 36.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                item { ScreenHeader(tr(settings, "blog"), settings, vm) }
+                item { BackPill(tr(settings, "backBlog"), { nav.popBackStack() }) }
+                item {
+                    LCard(radius = 30.dp, padding = 22.dp) {
+                        LText(article.title, size = 34)
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            LText(localizedDate(article.publishedAt, settings.language), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 11)
+                            LText("$readMinutes ${tr(settings, "readMinutes")}", color = MaterialTheme.colorScheme.onSurfaceVariant, size = 11)
+                            if (article.views > 0) {
+                                LText("${article.views} ${tr(settings, "views")}", color = MaterialTheme.colorScheme.onSurfaceVariant, size = 11)
+                            }
                         }
+                        resolvedApiImage(article.coverUrl)?.let { cover ->
+                            AsyncImage(
+                                model = cover,
+                                contentDescription = null,
+                                modifier = Modifier.fillMaxWidth().height(210.dp).clip(RoundedCornerShape(20.dp)),
+                                contentScale = ContentScale.Crop
+                            )
+                        }
+                        MarkdownText(articleContent)
+                        LPrimaryButton(tr(settings, "backToBlog"), { nav.popBackStack() })
                     }
-                    resolvedApiImage(article.coverUrl)?.let { cover ->
-                        AsyncImage(
-                            model = cover,
-                            contentDescription = null,
-                            modifier = Modifier.fillMaxWidth().height(210.dp).clip(RoundedCornerShape(20.dp)),
-                            contentScale = ContentScale.Crop
-                        )
-                    }
-                    MarkdownText(articleContent)
-                    LPrimaryButton(tr(settings, "backToBlog"), { nav.popBackStack() })
                 }
             }
         }
@@ -2072,7 +2103,7 @@ fun AdminPostsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState,
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun AdminPostFormScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, postId: String, nav: NavController) {
     val editingId = postId.toLongOrNull()
@@ -2085,8 +2116,10 @@ fun AdminPostFormScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSta
     var saving by rememberSaveable(postId) { mutableStateOf(false) }
     var error by rememberSaveable(postId) { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(postId) {
-        if (editingId != null && !initialized) {
+    val refreshPost: () -> Unit = {
+        if (editingId != null) {
+            initialized = false
+            error = null
             vm.loadAdminPost(editingId) { item, message ->
                 if (item != null) {
                     title = item.title
@@ -2101,44 +2134,57 @@ fun AdminPostFormScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSta
             }
         }
     }
-
-    if (!initialized) {
-        LoadingState(tr(settings, "loadingPost"))
-        return
+    LaunchedEffect(postId) {
+        if (editingId != null && !initialized) refreshPost()
     }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().imePadding().imeNestedScroll(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 36.dp),
-        verticalArrangement = Arrangement.spacedBy(13.dp)
+    PullToRefreshBox(
+        isRefreshing = editingId != null && !initialized,
+        onRefresh = refreshPost,
+        modifier = Modifier.fillMaxSize()
     ) {
-        item { ScreenHeader(tr(settings, "adminLabel"), settings, vm) }
-        item { BackPill(tr(settings, "back"), { nav.popBackStack() }) }
-        item {
-            LCard(radius = 28.dp, padding = 20.dp) {
-                SectionTitle(if (editingId == null) tr(settings, "createPost") else tr(settings, "editPost"), size = 25)
-                LText(tr(settings, "title"), size = 12, weight = FontWeight.Bold)
-                NativeTextField(title, { title = it.take(160) }, tr(settings, "titlePlaceholder"))
-                LText(tr(settings, "excerpt"), size = 12, weight = FontWeight.Bold)
-                NativeTextField(excerpt, { excerpt = it.take(300) }, tr(settings, "excerptPlaceholder"), multiline = true, minLines = 2)
-                LText(tr(settings, "cover"), size = 12, weight = FontWeight.Bold)
-                NativeTextField(cover, { cover = it.take(2048) }, "https://example.com/cover.jpg")
-                LText(tr(settings, "content"), size = 12, weight = FontWeight.Bold)
-                NativeTextField(content, { content = it }, tr(settings, "contentPlaceholder"), multiline = true, minLines = 8)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                    LText(tr(settings, "publishedLabel"), weight = FontWeight.Bold)
-                    Switch(checked = published, onCheckedChange = { published = it })
-                }
-                error?.let { LText(it, color = MaterialTheme.colorScheme.error, size = 12) }
-                LPrimaryButton(if (saving) tr(settings, "saving") else if (editingId == null) tr(settings, "create") else tr(settings, "update"), {
-                    saving = true
-                    error = null
-                    vm.saveAdminPost(editingId, title, excerpt, content, cover, published) { message ->
-                        saving = false
-                        if (message == null) nav.navigate("admin/posts") { popUpTo("admin") { inclusive = false }; launchSingleTop = true } else error = message
+        if (!initialized) {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                repeat(2) { FeedSkeleton(settings.animations) }
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().imePadding().imeNestedScroll(),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 36.dp),
+                verticalArrangement = Arrangement.spacedBy(13.dp)
+            ) {
+                item { ScreenHeader(tr(settings, "adminLabel"), settings, vm) }
+                item { BackPill(tr(settings, "back"), { nav.popBackStack() }) }
+                item {
+                    LCard(radius = 28.dp, padding = 20.dp) {
+                        SectionTitle(if (editingId == null) tr(settings, "createPost") else tr(settings, "editPost"), size = 25)
+                        LText(tr(settings, "title"), size = 12, weight = FontWeight.Bold)
+                        NativeTextField(title, { title = it.take(160) }, tr(settings, "titlePlaceholder"))
+                        LText(tr(settings, "excerpt"), size = 12, weight = FontWeight.Bold)
+                        NativeTextField(excerpt, { excerpt = it.take(300) }, tr(settings, "excerptPlaceholder"), multiline = true, minLines = 2)
+                        LText(tr(settings, "cover"), size = 12, weight = FontWeight.Bold)
+                        NativeTextField(cover, { cover = it.take(2048) }, "https://example.com/cover.jpg")
+                        LText(tr(settings, "content"), size = 12, weight = FontWeight.Bold)
+                        NativeTextField(content, { content = it }, tr(settings, "contentPlaceholder"), multiline = true, minLines = 8)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                            LText(tr(settings, "publishedLabel"), weight = FontWeight.Bold)
+                            Switch(checked = published, onCheckedChange = { published = it })
+                        }
+                        error?.let { LText(it, color = MaterialTheme.colorScheme.error, size = 12) }
+                        LPrimaryButton(if (saving) tr(settings, "saving") else if (editingId == null) tr(settings, "create") else tr(settings, "update"), {
+                            saving = true
+                            error = null
+                            vm.saveAdminPost(editingId, title, excerpt, content, cover, published) { message ->
+                                saving = false
+                                if (message == null) nav.navigate("admin/posts") { popUpTo("admin") { inclusive = false }; launchSingleTop = true } else error = message
+                            }
+                        }, enabled = !saving && title.isNotBlank() && content.isNotBlank())
+                        LSecondaryButton(tr(settings, "cancel")) { nav.popBackStack() }
                     }
-                }, enabled = !saving && title.isNotBlank() && content.isNotBlank())
-                LSecondaryButton(tr(settings, "cancel")) { nav.popBackStack() }
+                }
             }
         }
     }
