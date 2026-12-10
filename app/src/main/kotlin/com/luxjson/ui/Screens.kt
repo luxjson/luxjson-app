@@ -252,7 +252,7 @@ fun HomeScreen(
                     LText(tr(settings, "desc"), size = 15, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f))
                     Spacer(Modifier.height(18.dp))
                     Surface(
-                        modifier = Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(27.dp)).clickable { nav.navigate("projects") },
+                        modifier = Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(27.dp)).clickable(role = Role.Button) { nav.navigate("projects") },
                         shape = RoundedCornerShape(27.dp),
                         color = MaterialTheme.colorScheme.primary
                     ) {
@@ -320,7 +320,7 @@ fun HomeScreen(
         }
         item {
             Surface(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 230.dp).clip(RoundedCornerShape(30.dp)).clickable { nav.navigate("projects") },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 230.dp).clip(RoundedCornerShape(30.dp)).clickable(role = Role.Button) { nav.navigate("projects") },
                 color = MaterialTheme.colorScheme.onSurface
             ) {
                 Column(modifier = Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
@@ -536,7 +536,7 @@ fun ProjectsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
 
 @Composable
 fun ProjectTile(project: Project, onClick: () -> Unit) {
-    LCard(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick), radius = 28.dp, padding = 0.dp, contentSpacing = 0.dp) {
+    LCard(modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick), radius = 28.dp, padding = 0.dp, contentSpacing = 0.dp) {
         Surface(
             modifier = Modifier.fillMaxWidth().height(132.dp),
             color = MaterialTheme.colorScheme.primaryContainer,
@@ -1017,7 +1017,7 @@ fun CommunityScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, 
     }
     if (state.session != null) {
         Surface(
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 22.dp, bottom = 16.dp).size(58.dp).clip(CircleShape).clickable { composer = true },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 22.dp, bottom = 16.dp).size(58.dp).clip(CircleShape).clickable(role = Role.Button) { composer = true },
             shape = CircleShape,
             color = MaterialTheme.colorScheme.primary,
             shadowElevation = 4.dp
@@ -1373,7 +1373,7 @@ private fun SettingTile(title: String, description: String, iconName: String, on
         "bug-report" -> R.drawable.ic_ms_bug_report
         else -> R.drawable.ic_ms_info
     }
-    LCard(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick), radius = 25.dp, padding = 15.dp) {
+    LCard(modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick), radius = 25.dp, padding = 15.dp) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(46.dp)) {
                 Box(contentAlignment = Alignment.Center) { MaterialSymbol(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp)) }
