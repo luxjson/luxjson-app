@@ -538,8 +538,9 @@ class AppRepository(context: Context) {
     }
 
     suspend fun saveAdminPost(id: Long?, title: String, excerpt: String, content: String, cover: String, published: Boolean) = withContext(Dispatchers.IO) {
-        require(title.isNotBlank() && title.length <= 160)
-        require(content.isNotBlank())
+        require(BlogPostInputPolicy.isValid(title, excerpt, content, cover)) {
+            "The blog post exceeds an API limit or has an invalid cover image URL."
+        }
         val payload = JSONObject()
             .put("title", title.trim())
             .put("excerpt", excerpt.trim())
