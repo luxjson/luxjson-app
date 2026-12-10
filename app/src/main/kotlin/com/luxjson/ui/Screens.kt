@@ -316,7 +316,9 @@ fun AppInfoDrawerHost(
             )
         }
 
-        BackHandler(enabled = drawerState.isOpen) {
+        BackHandler(
+            enabled = drawerState.isOpen || drawerState.targetValue == DrawerValue.Open
+        ) {
             scope.launch { drawerState.close() }
         }
     }
