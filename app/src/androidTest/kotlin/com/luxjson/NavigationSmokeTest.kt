@@ -3,7 +3,6 @@ package com.luxjson
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.printToLog
 import androidx.compose.ui.test.onNodeWithText
@@ -40,6 +39,15 @@ class NavigationSmokeTest {
         pressBack()
         composeRule.onNodeWithText("Search settings").assertIsDisplayed()
         composeRule.onNodeWithText("Updates").performScrollTo().assertIsDisplayed()
+    }
+
+
+    @Test
+    fun contactSheetKeepsMessageAndSendReachableWithKeyboard() {
+        composeRule.onNodeWithContentDescription("Contact", ignoreCase = true).performClick()
+        composeRule.onNodeWithText("Name").performClick()
+        composeRule.onNodeWithText("Message").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Send").performScrollTo().assertIsDisplayed()
     }
 
     @Test
