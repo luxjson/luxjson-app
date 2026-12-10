@@ -641,3 +641,30 @@ CONTINUATION UPDATE — 2026-12-10 (CI #412 INSTRUMENTATION COMPILER ERROR + COR
 - New CI run on 7d41a978575b25a07e83cbd76e41b80854946100 must pass JVM tests, Debug/Release builds, all 5 instrumentation tests, independent APK install/startup, resumed Activity and fatal log scan before app merge.
 - Further UX/API validation corrections identified but intentionally not committed while CI #412 was running: align Settings profile input limits to API (name 100, username 50), align Admin blog editor limits to API (title 180, excerpt 500, body 80,000), remove duplicate Material You heading and expose labeled settings switches as one accessible Role.Switch semantic control. Implement after CI #413 (the new run) finishes so it is not canceled mid-flight, then rerun full CI on the changed source.
 - PR #3 remains OPEN/DRAFT; main untouched. Physical API 37, actual DeX/foldable, production signing-certificate upgrade and authenticated live write-flow tests remain separate validation items.
+
+
+CONTINUATION UPDATE — 2026-12-10 (CI #413 COMPLETE — SWIPE/IME/NAV VALIDATED)
+- CI #413 / run 48534397151 passed on code/test SHA 7d41a978575b25a07e83cbd76e41b80854946100.
+- All steps passed: JDK/Gradle/SDK setup, JVM tests, assembleDebug, assembleRelease, connected Android instrumentation on API 36, standalone APK installation and launch, Activity resumed/fatal log checks, and artifact uploads.
+- JVM tests: 16 passed / 0 failures: ApiPathPolicyTest (1), CommunityLikeResultTest (3), ReleasePolicyTest (4), BlogContentNormalizerTest (7), TextsTest (1).
+- Instrumentation: 5 passed / 0 failures / 0 skipped:
+  - horizontalSwipesChangePrimaryTabs
+  - nativeBackReturnsToPreviousSettingsDestination
+  - settingsSearchKeepsContentReachableAndHidesNavigationWhenKeyboardOpens
+  - contactSheetKeepsMessageAndSendReachableWithKeyboard
+  - primaryTabsAndSettingsFlowsRender
+- Standalone Debug APK installed and launched. Diagnostics show com.luxjson/.MainActivity as topResumedActivity and ResumedActivity, mCurrentFocus on the app window, with no FATAL EXCEPTION, Fatal signal or process crash markers. Screenshot confirms the Home screen rendered. Artifacts: Debug APK 16400887940; test reports 16400867974; startup diagnostics 16400503827.
+- CI #412's previous screenshot showed a system Pixel Launcher ANR overlay, but #413's screenshot/Activity dump has no launcher ANR overlay and focus remains on MainActivity.
+
+CONTINUATION UPDATE — 2026-12-10 (FINAL UX + API LIMIT ALIGNMENT + ACCESSIBLE SWITCHES)
+- app/src/main/kotlin/com/luxjson/ui/Screens.kt commit eeacc449ff632a984729eabd85f644508f83a96a:
+  - User profile name/username inputs now allow the same maxima as API validators (100/50 instead of 80/30).
+  - Admin blog editor title/excerpt/content maxima now match API validators (180/500/80,000 instead of 160/300/unbounded).
+  - Settings switches (Material You, AMOLED, animations) and Admin Published state now use a shared row toggle with Role.Switch, label/optional description grouped and child Switch passive; removed duplicate Material You title and repeated animation label. Existing visual dimensions, copy and theme styling otherwise remain.
+- app/src/androidTest/kotlin/com/luxjson/NavigationSmokeTest.kt commit bfe482e9f250424e7ca877d066bdf2919d1e7ec8:
+  - Adds a shared helper that waits for actual platform IME visibility.
+  - Confirms Contact, Login and Register inputs open the real keyboard before asserting later fields/actions are scroll-reachable; Settings search retains its IME visibility check.
+  - Asserts there is exactly one Material You label after removing the duplicate.
+- .github/scripts/android-emulator-smoke.sh commit 4e11c694ee6633e878e91f5a1ccbb508c6237f20 now starts the explicit MainActivity via `adb shell am start -W -n com.luxjson/.MainActivity`, not the launcher-based monkey command; it still checks PID, top-resumed Activity and fatal app logs and preserves instrumentation exit status.
+- The three commits above triggered the next CI run (#414). Require complete green JVM tests, Debug/Release, all 5 instrumented tests and the independent standalone launch before merging PR #3. PR #3 remains OPEN/DRAFT; main untouched.
+- Relevant official Android guidance: Compose `Modifier.toggleable` groups a label and switch with role/state semantics and a passive child Switch; Android reference sample recommends `onCheckedChange = null`: https://developer.android.com/develop/ui/compose/accessibility and https://developer.android.com/reference/kotlin/androidx/compose/foundation/selection/toggleable.modifier.
