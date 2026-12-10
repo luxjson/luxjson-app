@@ -725,3 +725,23 @@ CONTINUATION UPDATE — 2026-12-10 (NEW CHAT RESUME — RETRIGGER FULL NATIVE CI
 - CI #418 / run 48541276640 was cancelled before unit tests/Debug+Release compilation completed; Android emulator instrumentation and independent APK startup were skipped. This is not a successful or failed app test result; it is unvalidated.
 - No new app source code was changed in this continuation. This log-only commit intentionally triggers a fresh PR CI run for the latest existing source head. Check the workflow run linked to this commit and require all unit tests, Debug + Release builds, all 7 Compose instrumentation tests, standalone APK installation/launch, resumed Activity and fatal-startup scan to pass.
 - Keep PR #3 OPEN/DRAFT. Do not merge, do not edit app main, and keep the existing release blockers (physical-device/Android 17/DeX, production certificate continuity and authenticated live write-flow verification) explicit.
+
+
+CONTINUATION UPDATE — 2026-12-10 (GLOBAL INFO DRAWER + SETTINGS IME + MATERIAL 3 NAVIGATION)
+- Re-read the effective branch sources; the earlier BLOCK 9 notes did not accurately describe current HEAD. Specifically, `LuxjsonApp.kt` had reverted to the regular `NavigationBar`, `Screens.kt` had no explicit drawer BackHandler, and Settings still had `imeNestedScroll()`.
+- Updated `app/src/main/kotlin/com/luxjson/ui/Screens.kt` in commit a3e706ab061d3ee1b747514b88b3e96db0dd515a:
+  - Created one app-wide `AppInfoDrawerHost` using Material 3 `ModalNavigationDrawer` / `ModalDrawerSheet`, with drag-to-open disabled and an explicit `BackHandler` that closes the drawer.
+  - ScreenHeader, Home header/footer and Projects footer now all call the same drawer; removed their separate info popup state/flows. The repository action and lower-case brand string still come from the existing translations.
+  - Settings `LazyColumn` now uses `imePadding()` instead of `imeNestedScroll()`; real text forms retain their IME nested-scroll behavior.
+- Updated `app/src/main/kotlin/com/luxjson/ui/LuxjsonApp.kt` in commit cf6912855bcec24b2a2e910d21b67cb1de56cfe9:
+  - Compact navigation uses Material 3 Expressive `ShortNavigationBar` / `ShortNavigationBarItem` with `ShortNavigationBarArrangement.EqualWeight` for five destinations, transparent container in floating mode and existing surface in classic mode.
+  - Existing adaptive `NavigationRail` for larger windows, tab swipes and predictive-back transition configuration remain.
+  - Wrapped the navigation host in the global info drawer host.
+- Expanded `app/src/androidTest/kotlin/com/luxjson/NavigationSmokeTest.kt` in commit 62121174406af654d43a963e351495040725b893 to open and close the same drawer from Projects' ScreenHeader as well as Home; the seven test methods remain.
+- Official Android references used:
+  - https://developer.android.com/reference/kotlin/androidx/compose/material3/ShortNavigationBar.composable (3–5 compact destinations should use EqualWeight; Color.Transparent removes the bar container).
+  - https://developer.android.com/reference/kotlin/androidx/compose/material3/ShortNavigationBarItem.composable (persistent labeled navigation items on compact windows).
+  - https://developer.android.com/develop/ui/compose/system/keyboard-animations (`imeNestedScroll()` intentionally opens/closes the IME while scrolling; `imePadding()` accommodates the keyboard without making scrolling control it).
+  - https://developer.android.com/develop/ui/compose/components/drawer (ModalNavigationDrawer, DrawerState, gesturesEnabled and coroutine-controlled open/close).
+- Full validation is pending after these three code/test commits. Inspect the new Native Android CI run and require JVM tests, Debug + Release builds, all seven instrumentation tests, standalone Debug APK installation/launch, resumed MainActivity and fatal-log scan to pass.
+- PR #3 remains OPEN/DRAFT; do not merge. Physical-device/Android 17, foldable/DeX, production signing-certificate continuity and authenticated live write-flow tests remain separate validation blockers.
