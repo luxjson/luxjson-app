@@ -233,6 +233,19 @@ class NavigationSmokeTest {
                 .fetchSemanticsNodes().isEmpty()
         }
         composeRule.onNodeWithText("Quick access").assertIsDisplayed()
+
+        navigationItem("projects").performClick()
+        waitForSelected("projects")
+        composeRule.onNodeWithContentDescription("Information", ignoreCase = true).performClick()
+        composeRule.onNodeWithText("luxjson development portfolio.", substring = false).assertIsDisplayed()
+        composeRule.runOnUiThread {
+            composeRule.activity.onBackPressedDispatcher.onBackPressed()
+        }
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodesWithText("REPOSITORY", substring = false)
+                .fetchSemanticsNodes().isEmpty()
+        }
+        composeRule.onNodeWithText("Selected projects from GitHub.", substring = false).assertIsDisplayed()
     }
 
 }
