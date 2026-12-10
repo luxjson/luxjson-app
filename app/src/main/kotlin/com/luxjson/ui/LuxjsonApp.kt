@@ -296,7 +296,7 @@ fun LuxjsonApp(viewModel: AppViewModel, settings: AppSettings, uiState: com.luxj
                         composable("settings") { SettingsScreen(viewModel, settings, uiState, navController) }
                         composable("settings/{section}") { entry ->
                             val section = entry.arguments?.getString("section").orEmpty()
-                            val sections = setOf("appearance", "language", "updates", "account", "support", "links") +
+                            val sections = setOf("appearance", "language", "connections", "updates", "account", "support", "links") +
                                 if (com.luxjson.BuildConfig.DEBUG) setOf("debug") else emptySet()
                             if (section in sections) {
                                 SettingsDetailScreen(viewModel, settings, uiState, section, navController)
