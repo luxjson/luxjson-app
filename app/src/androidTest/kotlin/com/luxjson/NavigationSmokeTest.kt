@@ -22,6 +22,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.espresso.Espresso.pressBack
 import org.junit.Rule
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import androidx.compose.ui.geometry.Offset
@@ -71,6 +72,21 @@ class NavigationSmokeTest {
             composeRule.activity.window.decorView.rootWindowInsets
                 ?.isVisible(AndroidWindowInsets.Type.ime()) == true
         }
+    }
+
+    @Test
+    fun projectsSearchReplacesProfileStatisticsAndHeaderMatchesHomeInset() {
+        val homeHeaderRight = composeRule.onNodeWithTag("header-information")
+            .fetchSemanticsNode().boundsInRoot.right
+
+        navigationItem("projects").performClick()
+        waitForSelected("projects")
+        composeRule.onNodeWithTag("projects-search").assertIsDisplayed()
+        composeRule.onAllNodesWithText("followers", substring = true, ignoreCase = true).assertCountEquals(0)
+
+        val projectsHeaderRight = composeRule.onNodeWithTag("header-information")
+            .fetchSemanticsNode().boundsInRoot.right
+        assertEquals("Page headers should share the Home screen's horizontal inset.", homeHeaderRight, projectsHeaderRight, 1f)
     }
 
     @Test
