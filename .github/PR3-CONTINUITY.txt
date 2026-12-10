@@ -716,3 +716,12 @@ CONTINUATION UPDATE — 2026-12-10 (BLOCK 9 — CI #417 DIAGNOSIS AND MATERIAL N
 - Official references: https://developer.android.com/reference/kotlin/androidx/compose/material3/ShortNavigationBar.composable (small windows should use EqualWeight; Color.Transparent removes container color), https://developer.android.com/reference/kotlin/androidx/compose/material3/ShortNavigationBarArrangement (EqualWeight), https://developer.android.com/develop/ui/compose/components/drawer (ModalNavigationDrawer gesturesEnabled and DrawerState), https://developer.android.com/develop/ui/compose/system/keyboard-animations (imeNestedScroll behavior).
 - REQUIRED: new CI run after 1960f58b59b24a91bd81af0109910bd446f9c1ab must pass all unit tests, Debug/Release, all 7 Compose instrumentation tests and independent APK install/startup. No merge until it passes.
 - PR #3 remains OPEN/DRAFT; no merge and main untouched.
+
+
+CONTINUATION UPDATE — 2026-12-10 (NEW CHAT RESUME — RETRIGGER FULL NATIVE CI)
+- Continued from the existing native Kotlin migration branch `rewrite/native-kotlin-20261207`; the React Native audit branch and app `main` were left untouched.
+- Re-read this continuity file through the latest notes and re-inspected the last navigation/drawer correction in app/src/main/kotlin/com/luxjson/ui/LuxjsonApp.kt and Screens.kt.
+- The last source correction remains commit 1960f58b59b24a91bd81af0109910bd446f9c1ab: use Material 3 ShortNavigationBarArrangement.EqualWeight on compact navigation and explicitly close the Home information drawer on Android Back while disabling drag-to-open so it does not compete with tab swipes.
+- CI #418 / run 48541276640 was cancelled before unit tests/Debug+Release compilation completed; Android emulator instrumentation and independent APK startup were skipped. This is not a successful or failed app test result; it is unvalidated.
+- No new app source code was changed in this continuation. This log-only commit intentionally triggers a fresh PR CI run for the latest existing source head. Check the workflow run linked to this commit and require all unit tests, Debug + Release builds, all 7 Compose instrumentation tests, standalone APK installation/launch, resumed Activity and fatal-startup scan to pass.
+- Keep PR #3 OPEN/DRAFT. Do not merge, do not edit app main, and keep the existing release blockers (physical-device/Android 17/DeX, production certificate continuity and authenticated live write-flow verification) explicit.
