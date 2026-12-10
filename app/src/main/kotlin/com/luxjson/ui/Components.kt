@@ -175,13 +175,18 @@ private fun HeaderIcon(
     background: Color,
     foreground: Color
 ) {
-    Surface(
-        modifier = Modifier.size(46.dp).clip(CircleShape).clickable(onClick = onClick),
-        shape = CircleShape,
-        color = background
+    Box(
+        modifier = Modifier.size(48.dp).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            MaterialSymbol(image, contentDescription = description, tint = foreground, modifier = Modifier.size(21.dp))
+        Surface(
+            modifier = Modifier.size(46.dp),
+            shape = CircleShape,
+            color = background
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                MaterialSymbol(image, contentDescription = description, tint = foreground, modifier = Modifier.size(21.dp))
+            }
         }
     }
 }
@@ -234,18 +239,22 @@ fun LSecondaryButton(
 
 @Composable
 fun BackPill(label: String, onClick: () -> Unit) {
-    Surface(
-        modifier = Modifier.clip(RoundedCornerShape(22.dp)).clickable(onClick = onClick),
-        shape = RoundedCornerShape(22.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant
+    Box(
+        modifier = Modifier.heightIn(min = 48.dp).clickable(onClick = onClick),
+        contentAlignment = Alignment.CenterStart
     ) {
-        Row(
+        Surface(
+            shape = RoundedCornerShape(22.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant
+        ) {
+            Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(7.dp)
         ) {
             MaterialSymbol(R.drawable.ic_ms_arrow_back, contentDescription = null, modifier = Modifier.size(19.dp), tint = MaterialTheme.colorScheme.onSurface)
             LText(label, weight = FontWeight.Bold)
+            }
         }
     }
 }
