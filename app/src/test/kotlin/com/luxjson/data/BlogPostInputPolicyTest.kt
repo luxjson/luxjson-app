@@ -43,7 +43,7 @@ class BlogPostInputPolicyTest {
         assertTrue(validPost(cover = ""))
         assertTrue(validPost(cover = "/assets/cover.webp"))
         assertFalse(validPost(cover = "//attacker.example/cover.webp"))
-        assertFalse(validPost(cover = "/\\\\attacker.example/cover.webp"))
+        assertFalse(validPost(cover = "/\\attacker.example/cover.webp"))
         assertFalse(validPost(cover = "http://images.example.com/cover.webp"))
         assertFalse(validPost(cover = "javascript:alert(1)"))
         assertFalse(validPost(cover = "https://user:password@images.example.com/cover.webp"))
