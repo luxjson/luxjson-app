@@ -1,8 +1,12 @@
 package com.luxjson
 
+import android.content.Context
+import android.view.WindowInsets as AndroidWindowInsets
+import android.view.inputmethod.InputMethodManager
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.printToLog
 import androidx.compose.ui.test.onNodeWithText
@@ -15,6 +19,7 @@ import androidx.test.espresso.Espresso.pressBack
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 
@@ -26,9 +31,26 @@ class NavigationSmokeTest {
     @Test
     fun horizontalSwipesChangePrimaryTabs() {
         composeRule.onNodeWithText("Quick access").assertIsDisplayed()
-        composeRule.onRoot().performTouchInput { swipeLeft() }
-        composeRule.onNodeWithText("Quick access").assertDoesNotExist()
-        composeRule.onRoot().performTouchInput { swipeRight() }
+        composeRule.onRoot().performTouchInput {
+            swipeLeft(
+                start = Offset(size.width * 0.82f, size.height * 0.5f),
+                end = Offset(size.width * 0.18f, size.height * 0.5f),
+                durationMillis = 650
+            )
+        }
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodesWithText("Quick access").fetchSemanticsNodes().isEmpty()
+        }
+        composeRule.onRoot().performTouchInput {
+            swipeRight(
+                start = Offset(size.width * 0.18f, size.height * 0.5f),
+                end = Offset(size.width * 0.82f, size.height * 0.5f),
+                durationMillis = 650
+            )
+        }
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodesWithText("Quick access").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithText("Quick access").assertIsDisplayed()
     }
 
@@ -49,6 +71,17 @@ class NavigationSmokeTest {
         composeRule.onNodeWithText("Search settings", substring = false).performClick()
         composeRule.onNodeWithText("Search settings", substring = false).performTextInput("language")
         composeRule.onNodeWithText("Language", substring = false).performScrollTo().assertIsDisplayed()
+        composeRule.runOnUiThread {
+            val inputMethodManager = composeRule.activity.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+            inputMethodManager.showSoftInput(
+                composeRule.activity.window.decorView,
+                InputMethodManager.SHOW_IMPLICIT
+            )
+        }
+        composeRule.waitUntil(5_000) {
+            composeRule.activity.window.decorView.rootWindowInsets
+                ?.isVisible(AndroidWindowInsets.Type.ime()) == true
+        }
         composeRule.onNodeWithContentDescription("home", ignoreCase = true).assertDoesNotExist()
         pressBack()
         composeRule.onNodeWithContentDescription("home", ignoreCase = true).assertIsDisplayed()
@@ -56,7 +89,7 @@ class NavigationSmokeTest {
 
     @Test
     fun contactSheetKeepsMessageAndSendReachableWithKeyboard() {
-        composeRule.onNodeWithContentDescription("Contact", ignoreCase = true).performClick()
+        composeRule.onNodeWithContentDescription("chat", substring = true, ignoreCase = true).performClick()
         composeRule.onNodeWithText("NAME").performClick()
         composeRule.onNodeWithText("MESSAGE").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("SEND MESSAGE").performScrollTo().assertIsDisplayed()
