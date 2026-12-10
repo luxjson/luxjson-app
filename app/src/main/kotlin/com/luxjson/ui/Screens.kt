@@ -107,6 +107,7 @@ import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import androidx.compose.ui.layout.ContentScale
 import com.luxjson.data.AppSettings
+import com.luxjson.data.GithubUsernamePolicy
 import com.luxjson.data.AppUiState
 import com.luxjson.data.BlogPost
 import com.luxjson.data.CommunityPost
@@ -1345,6 +1346,7 @@ fun SettingsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
     val entries = listOf(
         listOf("appearance", "customization", "customizationDesc", "palette"),
         listOf("language", "language", "languageDesc", "language"),
+        listOf("connections", "connectionsTitle", "connectionsDesc", "link"),
         listOf("updates", "updates", "updatesDesc", "update"),
         listOf("account", "accountTitle", "accountDesc", "account"),
         listOf("support", "supportTitle", "supportDesc", "favorite"),
@@ -1685,6 +1687,95 @@ fun SettingsDetailScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSt
                     )
                 }
             }
+            "connections" -> item {
+                var githubUsername by rememberSaveable(settings.githubUsername) {
+                    mutableStateOf(settings.githubUsername)
+                }
+                var saving by rememberSaveable { mutableStateOf(false) }
+                var saveError by rememberSaveable { mutableStateOf<String?>(null) }
+                var saveStatus by rememberSaveable { mutableStateOf<String?>(null) }
+                val normalizedUsername = GithubUsernamePolicy.normalize(githubUsername)
+                val validUsername = GithubUsernamePolicy.isValid(githubUsername)
+
+                LCard(radius = 28.dp, padding = 19.dp) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(11.dp)
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(15.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            modifier = Modifier.size(44.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                MaterialSymbol(
+                                    R.drawable.ic_ms_link,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            LText(tr(settings, "connectionsTitle"), size = 17, weight = FontWeight.Bold)
+                            LText(
+                                tr(settings, "connectionsDesc"),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                size = 11
+                            )
+                        }
+                    }
+                    LText(tr(settings, "github"), weight = FontWeight.Bold, size = 13)
+                    LText(
+                        tr(settings, "githubDesc"),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        size = 11
+                    )
+                    NativeTextField(
+                        value = githubUsername,
+                        onValueChange = {
+                            githubUsername = it.take(40)
+                            saveError = null
+                            saveStatus = null
+                        },
+                        placeholder = tr(settings, "githubUsername"),
+                        leading = R.drawable.ic_ms_code,
+                        username = true
+                    )
+                    if (validUsername) {
+                        TextButton(
+                            onClick = { openExternal("https://github.com/$normalizedUsername") }
+                        ) {
+                            LText(
+                                "github.com/$normalizedUsername",
+                                color = MaterialTheme.colorScheme.primary,
+                                size = 12
+                            )
+                        }
+                    }
+                    saveError?.let {
+                        LText(tr(settings, it), color = MaterialTheme.colorScheme.error, size = 12)
+                    }
+                    saveStatus?.let {
+                        LText(tr(settings, it), color = MaterialTheme.colorScheme.primary, size = 12)
+                    }
+                    LPrimaryButton(
+                        if (saving) tr(settings, "saving") else tr(settings, "save"),
+                        onClick = {
+                            saving = true
+                            saveError = null
+                            saveStatus = null
+                            vm.saveGithubUsername(githubUsername) { error ->
+                                saving = false
+                                saveError = error
+                                saveStatus = if (error == null) tr(settings, "saved") else null
+                                if (error == null) githubUsername = normalizedUsername
+                            }
+                        },
+                        enabled = !saving && validUsername
+                    )
+                }
+            }
             "account" -> item {
                 val session = state.session
                 if (session == null) {
@@ -1892,6 +1983,7 @@ fun SettingsDetailScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSt
 private fun sectionTitle(settings: AppSettings, section: String): String = tr(settings, when (section) {
     "appearance" -> "customization"
     "language" -> "language"
+    "connections" -> "connectionsTitle"
     "updates" -> "updates"
     "account" -> "accountTitle"
     "support" -> "supportTitle"
