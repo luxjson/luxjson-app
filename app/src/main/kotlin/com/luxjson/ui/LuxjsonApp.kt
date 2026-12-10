@@ -24,9 +24,10 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarDefaults
-import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarArrangement
+import androidx.compose.material3.ShortNavigationBarDefaults
+import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
@@ -65,6 +66,7 @@ private data class AppTab(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LuxjsonApp(viewModel: AppViewModel, settings: AppSettings, uiState: com.luxjson.data.AppUiState) {
+    AppInfoDrawerHost(settings = settings) {
     val navController = rememberNavController()
     val backStack by navController.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route.orEmpty()
@@ -112,7 +114,7 @@ fun LuxjsonApp(viewModel: AppViewModel, settings: AppSettings, uiState: com.luxj
             bottomBar = {
                 if (showNavigation && !expandedWindow && !WindowInsets.isImeVisible) {
                     val floating = settings.navigationStyle == "floating"
-                    NavigationBar(
+                    ShortNavigationBar(
                         modifier = Modifier
                             .fillMaxWidth()
                             .then(
@@ -125,12 +127,12 @@ fun LuxjsonApp(viewModel: AppViewModel, settings: AppSettings, uiState: com.luxj
                             MaterialTheme.colorScheme.surface
                         },
                         contentColor = MaterialTheme.colorScheme.onSurface,
-                        windowInsets = NavigationBarDefaults.windowInsets,
-                        tonalElevation = 0.dp
+                        windowInsets = ShortNavigationBarDefaults.windowInsets,
+                        arrangement = ShortNavigationBarArrangement.EqualWeight
                     ) {
                         tabs.forEach { tab ->
                             val selected = currentRoute == tab.route
-                            NavigationBarItem(
+                            ShortNavigationBarItem(
                                 selected = selected,
                                 onClick = { navigateToTab(tab.route) },
                                 icon = {
@@ -149,8 +151,7 @@ fun LuxjsonApp(viewModel: AppViewModel, settings: AppSettings, uiState: com.luxj
                                         fontSize = 12.sp,
                                         maxLines = 1
                                     )
-                                },
-                                alwaysShowLabel = true
+                                }
                             )
                         }
                     }
@@ -322,5 +323,6 @@ fun LuxjsonApp(viewModel: AppViewModel, settings: AppSettings, uiState: com.luxj
                 }
             }
         }
+    }
     }
 }
