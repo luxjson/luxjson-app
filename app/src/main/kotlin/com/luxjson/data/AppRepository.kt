@@ -651,6 +651,7 @@ class AppRepository(context: Context) {
         require(url.startsWith("https://api.github.com/"))
         val request = Request.Builder().url(url)
             .header("Accept", "application/vnd.github+json")
+            .header("User-Agent", "luxjson-android/${BuildConfig.VERSION_NAME}")
             .header("X-GitHub-Api-Version", "2022-11-28")
             .get().build()
         client.newCall(request).execute().use { response ->
@@ -664,6 +665,7 @@ class AppRepository(context: Context) {
         require(url.startsWith("https://api.github.com/"))
         val request = Request.Builder().url(url)
             .header("Accept", "application/vnd.github+json")
+            .header("User-Agent", "luxjson-android/${BuildConfig.VERSION_NAME}")
             .header("X-GitHub-Api-Version", "2022-11-28")
             .get().build()
         client.newCall(request).execute().use { response ->
