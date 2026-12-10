@@ -142,7 +142,7 @@ class NavigationSmokeTest {
         composeRule.onNodeWithContentDescription("chat", substring = true, ignoreCase = true).performClick()
         composeRule.onNodeWithText("NAME").performClick()
         showImeAndWait()
-        composeRule.onNodeWithContentDescription("home", ignoreCase = true).assertDoesNotExist()
+        navigationItem("home").assertDoesNotExist()
         composeRule.onNodeWithText("MESSAGE").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("SEND MESSAGE").performScrollTo().assertIsDisplayed()
         pressBack()
@@ -177,7 +177,7 @@ class NavigationSmokeTest {
         composeRule.onNodeWithText("Back").performClick()
 
         waitForSelected("home")
-        composeRule.onNodeWithContentDescription("projects", ignoreCase = true).performClick()
+        navigationItem("projects").performClick()
         waitForTextToDisappear("Quick access")
         openSettings()
 
