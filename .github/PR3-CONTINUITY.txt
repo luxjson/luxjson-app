@@ -323,3 +323,11 @@ CONTINUATION UPDATE — 2026-12-09 (BLOCK 3 — SYSTEM BAR CONTRAST + RELEASE RE
 - This log update itself is the follow-up commit that records the code commit SHA. The new build, unit tests, emulator instrumentation and standalone APK startup must all pass before this block is marked validated.
 - Prior CI run #372 (48438177958) was running on the preceding social-brand commit and is superseded by this commit. Do not count it as validation of the current head.
 - PR #3 remains OPEN/DRAFT; do not merge and keep main untouched.
+
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 3 — GITHUB REST USER-AGENT CONSISTENCY)
+- Added the same identifiable User-Agent header to AppRepository.externalJson() and externalArray(), so all three direct GitHub REST API request paths (profile, public repos, and latest release) consistently identify the client as luxjson-android/<version>.
+- Code commit: c58fc0a08f99c2edb9d5b0ccbf31b3b1b5090c6a.
+- Source: GitHub REST API documentation requires a valid User-Agent on every API request and recommends a recognizable application name: https://docs.github.com/en/rest/using-the-rest-api/getting-started-with-the-rest-api.
+- Full validation must use the latest branch HEAD after this continuity update. Previous runs #372 and #373/#374 were superseded by newer branch updates and do not count as final validation.
+- PR #3 remains OPEN/DRAFT; no merge and main untouched.
