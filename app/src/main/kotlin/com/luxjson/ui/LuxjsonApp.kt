@@ -10,7 +10,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -149,7 +149,7 @@ fun LuxjsonApp(viewModel: AppViewModel, settings: AppSettings, uiState: com.luxj
                                                 .weight(1f)
                                                 .fillMaxHeight()
                                                 .clip(CircleShape)
-                                                .clickable { navigateToTab(tab.route) },
+                                                .selectable(selected = selected, role = Role.Tab, onClick = { navigateToTab(tab.route) }),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             MaterialSymbol(tab.icon,
