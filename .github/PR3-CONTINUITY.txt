@@ -700,3 +700,19 @@ CONTINUATION UPDATE — 2026-12-10 (BLOCK 9 — MATERIAL 3 NAVIGATION, SETTINGS 
 - CI #416 (run 48536643460) passed on its tested source head 3cbaffee693aa9c5b92fb8785728247548de72c5 before this block was added. It confirms the preceding native code only; it does NOT validate Block 9.
 - REQUIRED: inspect the new workflow run for the current branch head. It must pass JVM tests, Debug/Release builds, all Compose instrumentation including the new drawer/Settings IME tests, and standalone APK install/startup before the PR can be considered validated.
 - PR #3 remains OPEN/DRAFT; do not merge and do not modify main.
+
+CONTINUATION UPDATE — 2026-12-10 (BLOCK 9 — CI #417 DIAGNOSIS AND MATERIAL NAV FIX)
+- CI #417: run 48538988924, tested head 8bbe16ea571aa05694e7a30b120000a647c2cef9. Unit tests and Debug/Release compile/build succeeded; instrumented Android UI suite failed. The APK was built and the standalone launch script ran, but the job remained failed because instrumentation returned non-zero. Do not mark this code validated.
+- Downloaded and inspected Android test-report artifact 16402648245. Exact results: 2 of 7 instrumented tests passed (scrollingSettingsDoesNotAutomaticallyOpenKeyboard; contactSheetKeepsMessageAndSendReachableWithKeyboard), 5 failed:
+  - Settings search and native-back tests could not find Settings fields because the selected tab was not actually navigable at visible screen coordinates.
+  - Primary-tab and swipe tests remained on Home.
+  - Info drawer opened and rendered, but Espresso system Back exited the Activity instead of closing the drawer.
+- Root cause from the emitted merged Compose semantics tree: ShortNavigationBar items were laid out at x=0..1080, 1080..2160, ... on a 1080px-wide emulator. Only the first destination was on-screen. Official Android guidance requires ShortNavigationBarArrangement.EqualWeight for 3–5 items on small windows.
+- Also identified the competing gesture path: the Home ModalNavigationDrawer gesture detector can compete with the app's horizontal tab-swipe gesture. The drawer is only needed from explicit information actions, so drag-to-open is disabled while button activation remains enabled.
+- Code/test follow-up commit: 1960f58b59b24a91bd81af0109910bd446f9c1ab:
+  - app/src/main/kotlin/com/luxjson/ui/LuxjsonApp.kt: set arrangement = ShortNavigationBarArrangement.EqualWeight for the compact 5-item Material 3 Expressive bar; keeps transparent floating surface and classic labelled variant.
+  - app/src/main/kotlin/com/luxjson/ui/Screens.kt: set gesturesEnabled = false for Home's info drawer; added BackHandler(enabled = infoDrawerState.isOpen) to close it on Android Back instead of exiting the app.
+- The Settings auto-IME regression test passed in CI #417. Retain it unchanged.
+- Official references: https://developer.android.com/reference/kotlin/androidx/compose/material3/ShortNavigationBar.composable (small windows should use EqualWeight; Color.Transparent removes container color), https://developer.android.com/reference/kotlin/androidx/compose/material3/ShortNavigationBarArrangement (EqualWeight), https://developer.android.com/develop/ui/compose/components/drawer (ModalNavigationDrawer gesturesEnabled and DrawerState), https://developer.android.com/develop/ui/compose/system/keyboard-animations (imeNestedScroll behavior).
+- REQUIRED: new CI run after 1960f58b59b24a91bd81af0109910bd446f9c1ab must pass all unit tests, Debug/Release, all 7 Compose instrumentation tests and independent APK install/startup. No merge until it passes.
+- PR #3 remains OPEN/DRAFT; no merge and main untouched.
