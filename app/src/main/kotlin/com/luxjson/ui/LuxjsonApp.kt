@@ -27,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarArrangement
 import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -112,6 +113,7 @@ fun LuxjsonApp(viewModel: AppViewModel, settings: AppSettings, uiState: com.luxj
                 if (showNavigation && !expandedWindow && !WindowInsets.isImeVisible) {
                     val floating = settings.navigationStyle == "floating"
                     ShortNavigationBar(
+                        arrangement = ShortNavigationBarArrangement.EqualWeight,
                         modifier = Modifier
                             .fillMaxWidth()
                             .then(

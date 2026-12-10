@@ -1,5 +1,6 @@
 package com.luxjson.ui
 
+import androidx.activity.compose.BackHandler
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -292,8 +293,12 @@ fun HomeScreen(
     var selectedProject by remember { mutableStateOf<Project?>(null) }
     val infoDrawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val drawerScope = rememberCoroutineScope()
+    BackHandler(enabled = infoDrawerState.isOpen) {
+        drawerScope.launch { infoDrawerState.close() }
+    }
     ModalNavigationDrawer(
         drawerState = infoDrawerState,
+        gesturesEnabled = false,
         drawerContent = {
             AppInfoDrawerSheet(
                 settings = settings,
