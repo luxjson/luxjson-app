@@ -6,16 +6,13 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.hasRole
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onNode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.printToLog
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
@@ -34,18 +31,9 @@ class NavigationSmokeTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<MainActivity>()
 
-    private fun navigationItem(destination: String) = composeRule.onNode(
-        hasRole(Role.Tab) and hasText(
-            when (destination) {
-                "home" -> "Home"
-                "projects" -> "Projects"
-                "community" -> "Community"
-                "blog" -> "Blog"
-                "settings" -> "Settings"
-                else -> error("Unknown primary destination: $destination")
-            },
-            substring = false
-        )
+    private fun navigationItem(destination: String) = composeRule.onNodeWithTag(
+        "navigation-$destination",
+        useUnmergedTree = true
     )
 
     private fun waitForSelected(destination: String) {
