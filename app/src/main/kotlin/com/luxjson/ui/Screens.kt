@@ -1732,7 +1732,7 @@ fun LoginScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav:
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(state.session?.token, state.session?.role) {
         val session = state.session ?: return@LaunchedEffect
-        nav.navigate(if (session.role == "admin") "admin" else "settings") {
+        nav.navigate(if (session.role == "admin") "admin" else "community") {
             popUpTo("home") { inclusive = false }
             launchSingleTop = true
         }
