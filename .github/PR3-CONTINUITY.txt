@@ -593,3 +593,9 @@ CONTINUATION UPDATE — 2026-12-10 (CI #405 COMPILER FAILURE AND CORRECTION)
 - Verified the current official AndroidX Role API includes Role.Tab, with selected/unselected state semantics: https://developer.android.com/reference/kotlin/androidx/compose/ui/semantics/Role.
 - Fixed by adding import androidx.compose.ui.semantics.Role in commit 70c70b4fd65562c07373fb7013954de10c561d2d. No navigation behavior or accessibility semantics removed.
 - A new complete CI run on the updated PR head is required. PR #3 remains draft/open; no merge.
+
+
+CONTINUATION UPDATE — 2026-12-10 (CI #406 IMPORT FAILURES AND FIX)
+- CI #406 reached :app:compileDebugKotlin and failed on two unresolved extension imports. Exact compiler output: LuxjsonApp.kt needs androidx.compose.foundation.clickable for the existing separate clickable control; Screens.kt needs androidx.compose.ui.semantics.semantics so the color swatches' Modifier.semantics { contentDescription = ... } resolves correctly.
+- Added both imports only. Commits: 0c2027487bdadc95e9a60d0db337a37e25b3aa9f and d5f16b37f97fc784ef45225780ad1fd326acd2ce. No interactive code was removed and no semantics or tests were weakened.
+- CI #406 therefore remains a failed validation attempt; the complete build/test/instrumentation/emulator sequence must pass on a new run before any merge.
