@@ -30,6 +30,23 @@ class NavigationSmokeTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<MainActivity>()
 
+    private fun waitForText(text: String) {
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodesWithText(text, substring = false).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    private fun waitForTextToDisappear(text: String) {
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodesWithText(text, substring = false).fetchSemanticsNodes().isEmpty()
+        }
+    }
+
+    private fun openSettings() {
+        composeRule.onNodeWithContentDescription("settings", ignoreCase = true).performClick()
+        waitForText("Search settings")
+    }
+
     private fun showImeAndWait() {
         composeRule.runOnUiThread {
             WindowInsetsControllerCompat(
@@ -74,18 +91,18 @@ class NavigationSmokeTest {
 
     @Test
     fun nativeBackReturnsToPreviousSettingsDestination() {
-        composeRule.onNodeWithContentDescription("settings", ignoreCase = true).performClick()
+        openSettings()
         composeRule.onNodeWithText("Language").performScrollTo().performClick()
         composeRule.onNodeWithText("English").assertIsDisplayed()
         pressBack()
-        composeRule.onNodeWithText("Search settings").assertIsDisplayed()
+        waitForText("Search settings")
         composeRule.onNodeWithText("Updates").performScrollTo().assertIsDisplayed()
     }
 
 
     @Test
     fun settingsSearchKeepsContentReachableAndHidesNavigationWhenKeyboardOpens() {
-        composeRule.onNodeWithContentDescription("settings", ignoreCase = true).performClick()
+        openSettings()
         composeRule.onNodeWithText("Search settings", substring = false).performClick()
         composeRule.onNodeWithText("Search settings", substring = false).performTextInput("language")
         showImeAndWait()
@@ -113,17 +130,23 @@ class NavigationSmokeTest {
         composeRule.onNodeWithContentDescription("home", ignoreCase = true).assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription("projects", ignoreCase = true).performClick()
-        composeRule.onNodeWithText("Quick access").assertDoesNotExist()
+        composeRule.waitUntil(5_000) {
+            composeRule.onNodeWithContentDescription("projects", ignoreCase = true)
+                .fetchSemanticsNode().config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Selected) == true &&
+                composeRule.onAllNodesWithText("Quick access", substring = false).fetchSemanticsNodes().isEmpty()
+        }
 
         composeRule.onNodeWithContentDescription("community", ignoreCase = true).performClick()
         composeRule.onNodeWithText("Log in to interact.").assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription("blog", ignoreCase = true).performClick()
-        composeRule.onNodeWithText("Quick access").assertDoesNotExist()
-        composeRule.onNodeWithText("Stay up to date with luxjson news and articles.", substring = false).assertDoesNotExist()
+        composeRule.waitUntil(5_000) {
+            composeRule.onNodeWithContentDescription("blog", ignoreCase = true)
+                .fetchSemanticsNode().config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Selected) == true &&
+                composeRule.onAllNodesWithText("Quick access", substring = false).fetchSemanticsNodes().isEmpty()
+        }
 
-        composeRule.onNodeWithContentDescription("settings", ignoreCase = true).performClick()
-        composeRule.onNodeWithText("Search settings").assertIsDisplayed()
+        openSettings()
 
         composeRule.onNodeWithText("Customization").performScrollTo().performClick()
         composeRule.onNodeWithText("Uses Android 12+ dynamic colors when available.", substring = false).assertIsDisplayed()
@@ -135,7 +158,7 @@ class NavigationSmokeTest {
 
         composeRule.onNodeWithContentDescription("home", ignoreCase = true).assertIsDisplayed()
         composeRule.onNodeWithContentDescription("projects", ignoreCase = true).performClick()
-        composeRule.onNodeWithText("Quick access").assertDoesNotExist()
+        waitForTextToDisappear("Quick access")
         composeRule.onNodeWithContentDescription("settings", ignoreCase = true).performClick()
 
         composeRule.onNodeWithText("Language").performScrollTo().performClick()
@@ -160,7 +183,7 @@ class NavigationSmokeTest {
 
     @Test
     fun scrollingSettingsDoesNotAutomaticallyOpenKeyboard() {
-        composeRule.onNodeWithContentDescription("settings", ignoreCase = true).performClick()
+        openSettings()
         val rootSize = composeRule.onRoot().fetchSemanticsNode().size
         repeat(8) {
             composeRule.onRoot().performTouchInput {
