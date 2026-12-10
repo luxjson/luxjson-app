@@ -46,6 +46,7 @@ class AppViewModel(
             adminPosts = emptyList(),
             reportedPosts = emptyList(),
             loadingUserPosts = false,
+            userPostsError = null,
             loadingAdmin = false,
             loadingReports = false
         )
@@ -287,7 +288,7 @@ class AppViewModel(
     fun logout(onComplete: () -> Unit = {}) {
         viewModelScope.launch {
             repository.logout()
-            _state.value = _state.value.copy(session = null, communityPosts = emptyList(), userPosts = emptyList(), loadingUserPosts = false, adminStats = AdminStats(), adminPosts = emptyList(), reportedPosts = emptyList(), loadingAdmin = false, loadingReports = false)
+            _state.value = _state.value.copy(session = null, communityPosts = emptyList(), userPosts = emptyList(), loadingUserPosts = false, userPostsError = null, adminStats = AdminStats(), adminPosts = emptyList(), reportedPosts = emptyList(), loadingAdmin = false, loadingReports = false)
             onComplete()
         }
     }
@@ -496,14 +497,21 @@ class AppViewModel(
 
     fun loadUserPosts(userId: Long) {
         viewModelScope.launch {
-            _state.value = _state.value.copy(loadingUserPosts = true, lastError = null)
+            _state.value = _state.value.copy(loadingUserPosts = true, userPostsError = null)
             try {
                 val posts = repository.fetchUserPosts(userId)
-                _state.value = _state.value.copy(userPosts = posts, loadingUserPosts = false)
+                _state.value = _state.value.copy(
+                    userPosts = posts,
+                    loadingUserPosts = false,
+                    userPostsError = null
+                )
             } catch (error: Exception) {
                 clearExpiredSession(error)
                 NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
-                _state.value = _state.value.copy(loadingUserPosts = false, lastError = error.message)
+                _state.value = _state.value.copy(
+                    loadingUserPosts = false,
+                    userPostsError = error.message ?: "Could not load your posts."
+                )
             }
         }
     }
