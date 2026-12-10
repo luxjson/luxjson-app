@@ -229,8 +229,7 @@ class NavigationSmokeTest {
             composeRule.activity.onBackPressedDispatcher.onBackPressed()
         }
         composeRule.waitUntil(5_000) {
-            composeRule.onAllNodesWithText("REPOSITORY", substring = false)
-                .fetchSemanticsNodes().isEmpty()
+            composeRule.onNodeWithText("REPOSITORY", substring = false).isNotDisplayed()
         }
         composeRule.onNodeWithText("Selected projects from GitHub.", substring = false).assertIsDisplayed()
     }
