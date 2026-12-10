@@ -167,7 +167,7 @@ class NavigationSmokeTest {
         composeRule.onNodeWithText("Floating").performScrollTo().performClick()
         composeRule.onNodeWithText("Back").performClick()
 
-        waitForSelected("home")
+        waitForSelected("settings")
         navigationItem("projects").performClick()
         waitForTextToDisappear("Quick access")
         openSettings()
@@ -223,7 +223,7 @@ class NavigationSmokeTest {
 
     @Test
     fun appInfoOpensMaterialDrawerAndClosesWithSystemBack() {
-        composeRule.onNodeWithContentDescription("Information", ignoreCase = true).performClick()
+        composeRule.onNodeWithTag("header-information").performClick()
         composeRule.onNodeWithText("luxjson development portfolio.", substring = false).assertIsDisplayed()
         composeRule.onNodeWithText("REPOSITORY", substring = false).assertIsDisplayed()
         composeRule.runOnUiThread {
@@ -236,7 +236,7 @@ class NavigationSmokeTest {
 
         navigationItem("projects").performClick()
         waitForSelected("projects")
-        composeRule.onNodeWithContentDescription("Information", ignoreCase = true).performClick()
+        composeRule.onNodeWithTag("header-information").performClick()
         composeRule.onNodeWithText("luxjson development portfolio.", substring = false).assertIsDisplayed()
         composeRule.runOnUiThread {
             composeRule.activity.onBackPressedDispatcher.onBackPressed()
