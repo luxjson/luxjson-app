@@ -441,7 +441,7 @@ class AppViewModel(
         viewModelScope.launch {
             try {
                 repository.saveAdminPost(id, title, excerpt, content, cover, published)
-                loadAdminPosts()
+                loadAdminDashboard()
                 onResult(null)
             } catch (error: Exception) {
                 clearExpiredSession(error)
@@ -456,6 +456,7 @@ class AppViewModel(
             try {
                 repository.deleteAdminPost(id)
                 _state.value = _state.value.copy(adminPosts = _state.value.adminPosts.filterNot { it.id == id })
+                loadAdminDashboard()
                 onResult(null)
             } catch (error: Exception) {
                 clearExpiredSession(error)
@@ -531,13 +532,16 @@ class AppViewModel(
                 val user = response.optJSONObject("user") ?: response.optJSONObject("data") ?: response
                 val current = _state.value.session
                 if (current != null) {
-                    _state.value = _state.value.copy(
-                        session = current.copy(
-                            name = user.optString("name", name),
-                            username = user.optString("username", username),
-                            avatarUrl = user.optString("avatar_url", cleanAvatar)
-                        )
+                    val updatedSession = current.copy(
+                        name = user.optString("name", name),
+                        username = user.optString("username", username),
+                        avatarUrl = user.optString("avatar_url", cleanAvatar)
                     )
+                    _state.value = _state.value.copy(session = updatedSession)
+                    if (updatedSession.role == "user") {
+                        refreshCommunity()
+                        updatedSession.id?.let(::loadUserPosts)
+                    }
                 }
                 onResult(null)
             } catch (error: Exception) {
