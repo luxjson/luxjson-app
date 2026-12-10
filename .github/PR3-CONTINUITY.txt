@@ -417,3 +417,8 @@ CONTINUATION UPDATE — 2026-12-10 (BLOCK 5 — ADMIN POST/REPORT SCREEN PARITY 
 - No API routes, request payloads, server code, or React sources were changed.
 - This block requires fresh JVM tests + Debug/Release build + Android instrumentation + APK startup. CI #380 validates the parent commit only.
 - PR #3 remains OPEN/DRAFT, no merge; main untouched.
+
+
+CONTINUATION UPDATE — 2026-12-10 (BLOCK 5 — ADMIN COPY TEST COVERAGE)
+- Added allPostsDesc and deleteError to app/src/test/kotlin/com/luxjson/ui/TextsTest.kt so the new Admin Posts header and delete failure fallback are verified in all six supported languages.
+- This change is part of the next CI head; previous admin-screen changes must be revalidated together.
