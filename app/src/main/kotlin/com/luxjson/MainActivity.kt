@@ -16,8 +16,6 @@ import com.luxjson.viewmodel.AppViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Native splash is released by Android as soon as the Activity is ready.
-        // There is no network or font-loading condition capable of freezing it.
         installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

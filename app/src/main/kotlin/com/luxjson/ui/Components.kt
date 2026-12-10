@@ -501,10 +501,6 @@ fun rememberOpenExternal(): (String) -> Unit {
     }
 }
 
-fun openExternal(url: String) {
-    // Replaced by rememberOpenExternal from Composables where a Context is available.
-}
-
 @Composable
 fun SmallTag(text: String, color: Color = MaterialTheme.colorScheme.primary) {
     Surface(shape = RoundedCornerShape(18.dp), color = color.copy(alpha = 0.12f)) {

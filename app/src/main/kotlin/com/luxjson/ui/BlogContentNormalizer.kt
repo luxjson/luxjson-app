@@ -2,11 +2,6 @@ package com.luxjson.ui
 
 import java.util.Locale
 
-/**
- * Converts HTML blog content to the Markdown-like format used by the native
- * blog renderer. This intentionally mirrors the legacy React normalizer so
- * that headings, lists, quotes and inline markers render consistently.
- */
 object BlogContentNormalizer {
     private val htmlTag = Regex("""</?[a-z][^>]*>""", RegexOption.IGNORE_CASE)
     private val scriptOrStyle = Regex(

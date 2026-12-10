@@ -27,7 +27,6 @@ object NativeDebugLog {
     private val _events = MutableStateFlow<List<NativeDebugEvent>>(emptyList())
     val events = _events.asStateFlow()
 
-    /** Install before the first Activity so uncaught startup crashes are retained. */
     fun install(context: Context) {
         synchronized(lock) {
             if (installed) return

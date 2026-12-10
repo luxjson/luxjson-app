@@ -1338,7 +1338,7 @@ private fun SettingTile(title: String, description: String, iconName: String, on
 fun SettingsDetailScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, section: String, nav: NavController) {
     val openExternal = rememberOpenExternal()
     PullToRefreshBox(
-        isRefreshing = section == "account" && state.loadingUserPosts,
+        isRefreshing = if (section == "account") state.loadingUserPosts else state.serverOnline == null,
         onRefresh = { if (section == "account" && state.session?.role == "user") state.session?.id?.let(vm::loadUserPosts) else vm.refreshStatus() },
         modifier = Modifier.fillMaxSize()
     ) {
@@ -1685,7 +1685,6 @@ private fun sectionTitle(settings: AppSettings, section: String): String = tr(se
     "appearance" -> "customization"
     "language" -> "language"
     "updates" -> "updates"
-    "connections" -> "connectionsTitle"
     "account" -> "accountTitle"
     "support" -> "supportTitle"
     "links" -> "linksTitle"

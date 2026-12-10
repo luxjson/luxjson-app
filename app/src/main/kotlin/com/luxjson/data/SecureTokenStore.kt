@@ -10,10 +10,6 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-/**
- * Stores the API session encrypted with a non-exportable Android Keystore AES key.
- * Session data is excluded from Android backup and device transfer.
- */
 class SecureTokenStore(context: Context) {
     private val preferences = context.getSharedPreferences("secure_session", Context.MODE_PRIVATE)
     private val alias = "com.luxjson.session.aes.v1"

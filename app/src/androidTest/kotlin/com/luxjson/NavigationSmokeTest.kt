@@ -8,6 +8,7 @@ import androidx.compose.ui.test.printToLog
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.espresso.Espresso.pressBack
@@ -26,7 +27,7 @@ class NavigationSmokeTest {
     fun horizontalSwipesChangePrimaryTabs() {
         composeRule.onNodeWithText("Quick access").assertIsDisplayed()
         composeRule.onRoot().performTouchInput { swipeLeft() }
-        composeRule.onNodeWithText("Selected projects from GitHub.").assertDoesNotExist()
+        composeRule.onNodeWithText("Quick access").assertDoesNotExist()
         composeRule.onRoot().performTouchInput { swipeRight() }
         composeRule.onNodeWithText("Quick access").assertIsDisplayed()
     }
@@ -41,6 +42,17 @@ class NavigationSmokeTest {
         composeRule.onNodeWithText("Updates").performScrollTo().assertIsDisplayed()
     }
 
+
+    @Test
+    fun settingsSearchKeepsContentReachableAndHidesNavigationWhenKeyboardOpens() {
+        composeRule.onNodeWithContentDescription("settings", ignoreCase = true).performClick()
+        composeRule.onNodeWithText("Search settings", substring = false).performClick()
+        composeRule.onNodeWithText("Search settings", substring = false).performTextInput("language")
+        composeRule.onNodeWithText("Language", substring = false).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("home", ignoreCase = true).assertDoesNotExist()
+        pressBack()
+        composeRule.onNodeWithContentDescription("home", ignoreCase = true).assertIsDisplayed()
+    }
 
     @Test
     fun contactSheetKeepsMessageAndSendReachableWithKeyboard() {
@@ -63,6 +75,7 @@ class NavigationSmokeTest {
         composeRule.onNodeWithText("Log in to interact.").assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription("blog", ignoreCase = true).performClick()
+        composeRule.onNodeWithText("Blog").assertIsDisplayed()
         composeRule.onNodeWithText("Stay up to date with luxjson news and articles.", substring = false).assertDoesNotExist()
 
         composeRule.onNodeWithContentDescription("settings", ignoreCase = true).performClick()

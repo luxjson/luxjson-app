@@ -39,8 +39,6 @@ class AppRepository(context: Context) {
         .build()
     private val jsonType = "application/json; charset=utf-8".toMediaType()
 
-    suspend fun tokenExists(): Boolean = withContext(Dispatchers.IO) { sessions.read() != null }
-
     suspend fun login(username: String, password: String): AuthSession = withContext(Dispatchers.IO) {
         val body = JSONObject().put("username", username.trim()).put("password", password)
         val result = apiRequest("/community/auth/login", "POST", body, auth = false)
@@ -158,10 +156,6 @@ class AppRepository(context: Context) {
         apiRequest("/community/posts/$id", "DELETE")
     }
 
-    suspend fun fetchCurrentUser(): JSONObject = withContext(Dispatchers.IO) {
-        apiRequest("/community/auth/me", auth = true)
-    }
-
     suspend fun restoreSession(): AuthSession? = withContext(Dispatchers.IO) {
         val token = sessions.read() ?: return@withContext null
         try {
@@ -185,8 +179,6 @@ class AppRepository(context: Context) {
             NativeDebugLog.record("WARNING", "session-restore", error.message ?: "Session restore failed.")
             null
         } catch (error: Exception) {
-            // A timeout or server outage is not proof that the saved token is invalid.
-            // Keep it so the next app launch can retry session restoration.
             NativeDebugLog.record("WARNING", "session-restore", error.message ?: error.javaClass.simpleName)
             null
         }
@@ -469,12 +461,6 @@ class AppRepository(context: Context) {
             }.awaitAll()
         }
         results to TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started)
-    }
-
-    suspend fun health(): Long = withContext(Dispatchers.IO) {
-        val started = System.nanoTime()
-        apiRequest("/health", auth = false)
-        TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started)
     }
 
     suspend fun sendContactEmail(name: String, email: String, subject: String, message: String) = withContext(Dispatchers.IO) {
