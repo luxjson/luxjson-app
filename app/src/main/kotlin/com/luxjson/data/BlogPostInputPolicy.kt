@@ -26,7 +26,7 @@ object BlogPostInputPolicy {
 
     private fun isValidCoverImage(value: String): Boolean {
         if (value.isEmpty()) return true
-        if (value.any { it.code < 0x20 || it.code == 0x7f || it == '\\\\' }) return false
+        if (value.any { it.code < 0x20 || it.code == 0x7f || it.code == 92 }) return false
         if (value.startsWith("/")) return !value.startsWith("//")
 
         val uri = runCatching { URI(value) }.getOrNull() ?: return false
