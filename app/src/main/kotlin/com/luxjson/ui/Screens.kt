@@ -8,6 +8,7 @@ import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.imeNestedScroll
 import androidx.compose.foundation.layout.isImeVisible
@@ -68,6 +70,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -384,18 +388,23 @@ private fun SocialIconButton(
     description: String,
     onClick: () -> Unit
 ) {
-    Surface(
-        modifier = Modifier.size(46.dp).clip(CircleShape).clickable(onClick = onClick),
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.onSurface
+    Box(
+        modifier = Modifier.size(48.dp).clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            MaterialSymbol(
-                icon,
-                contentDescription = description,
-                tint = MaterialTheme.colorScheme.surface,
-                modifier = Modifier.size(22.dp)
-            )
+        Surface(
+            modifier = Modifier.size(46.dp),
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.onSurface
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                MaterialSymbol(
+                    icon,
+                    contentDescription = description,
+                    tint = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
         }
     }
 }
@@ -406,18 +415,23 @@ private fun SocialBrandIconButton(
     description: String,
     onClick: () -> Unit
 ) {
-    Surface(
-        modifier = Modifier.size(46.dp).clip(CircleShape).clickable(onClick = onClick),
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.onSurface
+    Box(
+        modifier = Modifier.size(48.dp).clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                painter = painterResource(iconRes),
-                contentDescription = description,
-                tint = MaterialTheme.colorScheme.surface,
-                modifier = Modifier.size(20.dp)
-            )
+        Surface(
+            modifier = Modifier.size(46.dp),
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.onSurface
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    painter = painterResource(iconRes),
+                    contentDescription = description,
+                    tint = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
         }
     }
 }
@@ -1181,15 +1195,19 @@ private fun CommunityTile(
         LText(post.content, size = 15)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
             Row(
-                modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable(enabled = !likeBusy, onClick = onLike).padding(vertical = 5.dp),
+                modifier = Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, enabled = !likeBusy, onClick = onLike).padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 MaterialSymbol(if (post.likedByMe) R.drawable.ic_ms_favorite else R.drawable.ic_ms_favorite, contentDescription = tr(settings, "like"), tint = if (post.likedByMe) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
                 LText(post.likes.toString(), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 12)
             }
-            MaterialSymbol(R.drawable.ic_ms_flag, contentDescription = tr(settings, "reportPost"), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp).clickable(onClick = onReport))
-            if (canDelete) MaterialSymbol(R.drawable.ic_ms_delete, contentDescription = tr(settings, "deletePost"), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(21.dp).clickable(onClick = onDelete))
+            androidx.compose.material3.IconButton(onClick = onReport) {
+                MaterialSymbol(R.drawable.ic_ms_flag, contentDescription = tr(settings, "reportPost"), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+            }
+            if (canDelete) androidx.compose.material3.IconButton(onClick = onDelete) {
+                MaterialSymbol(R.drawable.ic_ms_delete, contentDescription = tr(settings, "deletePost"), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(21.dp))
+            }
         }
     }
 }
@@ -1263,18 +1281,22 @@ fun SettingsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
                     }
                     LText(summary, color = MaterialTheme.colorScheme.onSurfaceVariant, size = 11, modifier = Modifier.weight(1f))
                     state.serverLatencyMs?.let { LText("$it ms", color = MaterialTheme.colorScheme.onSurfaceVariant, size = 10) }
-                    MaterialSymbol(
-                        R.drawable.ic_ms_refresh,
-                        contentDescription = tr(settings, "refresh"),
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(22.dp).clip(CircleShape).clickable { vm.refreshStatus() }
-                    )
-                    MaterialSymbol(
-                        if (routesExpanded) R.drawable.ic_ms_keyboard_arrow_up else R.drawable.ic_ms_keyboard_arrow_down,
-                        contentDescription = if (routesExpanded) tr(settings, "hideRoutes") else tr(settings, "showRoutes"),
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp).clip(CircleShape).clickable { routesExpanded = !routesExpanded }
-                    )
+                    androidx.compose.material3.IconButton(onClick = { vm.refreshStatus() }) {
+                        MaterialSymbol(
+                            R.drawable.ic_ms_refresh,
+                            contentDescription = tr(settings, "refresh"),
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    androidx.compose.material3.IconButton(onClick = { routesExpanded = !routesExpanded }) {
+                        MaterialSymbol(
+                            if (routesExpanded) R.drawable.ic_ms_keyboard_arrow_up else R.drawable.ic_ms_keyboard_arrow_down,
+                            contentDescription = if (routesExpanded) tr(settings, "hideRoutes") else tr(settings, "showRoutes"),
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
                 }
                 if (routesExpanded) {
                     if (state.serverRoutes.isEmpty()) {
@@ -1395,14 +1417,29 @@ fun SettingsDetailScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSt
                         LText(tr(settings, "theme"), weight = FontWeight.Bold)
                         ChoiceRow(settings, listOf("system", "light", "dark"), settings.themeMode) { vm.setTheme(it) }
                         LText(tr(settings, "accent"), weight = FontWeight.Bold)
-                        Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(9.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
                             AccentColors.forEach { (name, color) ->
-                                Surface(
-                                    modifier = Modifier.size(38.dp).clip(CircleShape).clickable { vm.setAccent(name) },
-                                    shape = CircleShape,
-                                    color = color,
-                                    border = if (settings.accent == name) BorderStroke(3.dp, MaterialTheme.colorScheme.onSurface) else null
-                                ) {}
+                                Box(
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .semantics { contentDescription = "${tr(settings, "accent")}: $name" }
+                                        .selectable(
+                                            selected = settings.accent == name,
+                                            role = Role.RadioButton,
+                                            onClick = { vm.setAccent(name) }
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Surface(
+                                        modifier = Modifier.size(38.dp),
+                                        shape = CircleShape,
+                                        color = color,
+                                        border = if (settings.accent == name) BorderStroke(3.dp, MaterialTheme.colorScheme.onSurface) else null
+                                    ) {}
+                                }
                             }
                         }
                     }
