@@ -20,6 +20,7 @@ class SettingsRepository(private val context: Context) {
         val density = stringPreferencesKey("density")
         val animations = booleanPreferencesKey("animations")
         val amoled = booleanPreferencesKey("amoled_mode")
+        val githubUsername = stringPreferencesKey("github_username")
     }
 
     val settings: Flow<AppSettings> = context.settingsDataStore.data.map { preferences ->
@@ -31,7 +32,8 @@ class SettingsRepository(private val context: Context) {
             accent = preferences[Keys.accent] ?: "blue",
             navigationStyle = preferences[Keys.navigation] ?: "classic",
             density = preferences[Keys.density] ?: "comfortable",
-            animations = preferences[Keys.animations] ?: true
+            animations = preferences[Keys.animations] ?: true,
+            githubUsername = preferences[Keys.githubUsername] ?: GithubUsernamePolicy.DEFAULT_USERNAME
         )
     }
 
@@ -43,6 +45,13 @@ class SettingsRepository(private val context: Context) {
     suspend fun setLanguage(value: String) {
         if (value !in setOf("pt", "en", "es", "fr", "de", "it")) return
         context.settingsDataStore.edit { it[Keys.language] = value }
+    }
+
+    suspend fun setGithubUsername(value: String): String {
+        val username = GithubUsernamePolicy.normalize(value)
+        require(GithubUsernamePolicy.isValid(username)) { "Invalid GitHub username." }
+        context.settingsDataStore.edit { it[Keys.githubUsername] = username }
+        return username
     }
 
     suspend fun setMaterialYou(value: Boolean) {
