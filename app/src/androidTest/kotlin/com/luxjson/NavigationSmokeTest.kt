@@ -190,6 +190,16 @@ class NavigationSmokeTest {
     }
 
     @Test
+    fun connectionsSettingsShowsTheConfiguredGitHubProfile() {
+        openSettings()
+        composeRule.onNodeWithText("Connections", substring = false)
+            .performScrollTo()
+            .performClick()
+        composeRule.onNodeWithText("github.com/luxjson", substring = false).assertIsDisplayed()
+        composeRule.onNodeWithText("GitHub", substring = false).assertIsDisplayed()
+    }
+
+    @Test
     fun scrollingSettingsDoesNotAutomaticallyOpenKeyboard() {
         openSettings()
         val rootSize = composeRule.onRoot().fetchSemanticsNode().size
