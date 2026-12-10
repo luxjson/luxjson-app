@@ -31,49 +31,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Article
-import androidx.compose.material.icons.filled.ArrowForward
-import androidx.compose.material.icons.filled.ArrowOutward
-import androidx.compose.material.icons.filled.BugReport
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.CloudDone
-import androidx.compose.material.icons.filled.CloudOff
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Flag
-import androidx.compose.material.icons.filled.Forum
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.MailOutline
-import androidx.compose.material.icons.filled.OpenInNew
-import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PersonAdd
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.SearchOff
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.ForkRight
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.Terminal
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.Navigation
-import androidx.compose.material.icons.filled.RestartAlt
-import androidx.compose.material.icons.filled.AdminPanelSettings
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.RocketLaunch
-import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -228,10 +185,10 @@ private fun LoadingState(label: String) {
 }
 
 @Composable
-private fun QuickStat(icon: androidx.compose.ui.graphics.vector.ImageVector, value: String, label: String, modifier: Modifier = Modifier) {
+private fun QuickStat(icon: Int, value: String, label: String, modifier: Modifier = Modifier) {
     LCard(modifier = modifier, radius = 20.dp, padding = 13.dp) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(17.dp))
+            MaterialSymbol(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(17.dp))
             LText(label, color = MaterialTheme.colorScheme.onSurfaceVariant, size = 11)
         }
         LText(value, size = 27)
@@ -294,7 +251,7 @@ fun HomeScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             LText(tr(settings, "projects"), color = MaterialTheme.colorScheme.onPrimary, weight = FontWeight.Bold)
-                            Icon(Icons.Default.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
+                            MaterialSymbol(R.drawable.ic_ms_arrow_forward, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
                         }
                     }
                 }
@@ -303,20 +260,20 @@ fun HomeScreen(
         item {
             SectionTitle(tr(settings, "quickAccess"))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                QuickLink(Icons.Default.Code, tr(settings, "projects"), tr(settings, "projectsDesc"), { nav.navigate("projects") }, Modifier.weight(1f))
-                QuickLink(Icons.Default.People, tr(settings, "community"), tr(settings, "communityDesc"), { nav.navigate("community") }, Modifier.weight(1f))
+                QuickLink(R.drawable.ic_ms_code, tr(settings, "projects"), tr(settings, "projectsDesc"), { nav.navigate("projects") }, Modifier.weight(1f))
+                QuickLink(R.drawable.ic_ms_groups, tr(settings, "community"), tr(settings, "communityDesc"), { nav.navigate("community") }, Modifier.weight(1f))
             }
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                QuickLink(Icons.Default.Article, tr(settings, "blog"), tr(settings, "blogDesc"), { nav.navigate("blog") }, Modifier.weight(1f))
-                QuickLink(Icons.Default.Tune, tr(settings, "settings"), tr(settings, "settingsDesc"), { nav.navigate("settings") }, Modifier.weight(1f))
+                QuickLink(R.drawable.ic_ms_article, tr(settings, "blog"), tr(settings, "blogDesc"), { nav.navigate("blog") }, Modifier.weight(1f))
+                QuickLink(R.drawable.ic_ms_tune, tr(settings, "settings"), tr(settings, "settingsDesc"), { nav.navigate("settings") }, Modifier.weight(1f))
             }
         }
         item {
             SectionTitle(tr(settings, "recentProjects"))
             when {
                 state.loadingHome && state.projects.isEmpty() -> repeat(3) { ProjectSkeleton() }
-                state.projects.isEmpty() -> EmptyState(Icons.Default.Code, state.lastError ?: tr(settings, "noProjects"))
+                state.projects.isEmpty() -> EmptyState(R.drawable.ic_ms_code, state.lastError ?: tr(settings, "noProjects"))
                 else -> {
                     state.projects.take(3).forEach { project ->
                         ProjectTile(project) { selectedProject = project }
@@ -331,23 +288,23 @@ fun HomeScreen(
                     LText(tr(settings, "builtWithPurpose"), size = 27, modifier = Modifier.weight(1f))
                     Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(46.dp)) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(23.dp))
+                            MaterialSymbol(R.drawable.ic_ms_auto_awesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(23.dp))
                         }
                     }
                 }
                 LText(tr(settings, "overviewDesc"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 13)
                 Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    QuickStat(Icons.Default.Code, state.profile?.publicRepos?.toString() ?: "—", tr(settings, "projectsStat"), Modifier.weight(1f))
-                    QuickStat(Icons.Default.People, state.profile?.followers?.toString() ?: "—", tr(settings, "followers"), Modifier.weight(1f))
+                    QuickStat(R.drawable.ic_ms_code, state.profile?.publicRepos?.toString() ?: "—", tr(settings, "projectsStat"), Modifier.weight(1f))
+                    QuickStat(R.drawable.ic_ms_groups, state.profile?.followers?.toString() ?: "—", tr(settings, "followers"), Modifier.weight(1f))
                 }
             }
         }
         item { SectionTitle(tr(settings, "ideasIntoReality")) }
         item {
             Column {
-                BuildItem("01", tr(settings, "software"), tr(settings, "softwareDesc"), Icons.Default.Terminal)
-                BuildItem("02", tr(settings, "communityBuild"), tr(settings, "communityBuildDesc"), Icons.Default.People)
-                BuildItem("03", tr(settings, "web"), tr(settings, "webDesc"), Icons.Default.Language)
+                BuildItem("01", tr(settings, "software"), tr(settings, "softwareDesc"), R.drawable.ic_ms_terminal)
+                BuildItem("02", tr(settings, "communityBuild"), tr(settings, "communityBuildDesc"), R.drawable.ic_ms_groups)
+                BuildItem("03", tr(settings, "web"), tr(settings, "webDesc"), R.drawable.ic_ms_language)
             }
         }
         item {
@@ -359,10 +316,10 @@ fun HomeScreen(
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(48.dp)) {
                             Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.RocketLaunch, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
+                                MaterialSymbol(R.drawable.ic_ms_rocket_launch, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
                             }
                         }
-                        Icon(Icons.Default.ArrowOutward, contentDescription = null, tint = MaterialTheme.colorScheme.surface)
+                        MaterialSymbol(R.drawable.ic_ms_arrow_outward, contentDescription = null, tint = MaterialTheme.colorScheme.surface)
                     }
                     LText(tr(settings, "seeWhatBuilding"), size = 31, color = MaterialTheme.colorScheme.surface)
                     LText(tr(settings, "featuredDesc"), size = 13, color = MaterialTheme.colorScheme.surfaceVariant)
@@ -393,7 +350,7 @@ private fun BuildItem(
     number: String,
     title: String,
     description: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector
+    icon: Int
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().heightIn(min = 88.dp),
@@ -402,7 +359,7 @@ private fun BuildItem(
     ) {
         Surface(shape = RoundedCornerShape(15.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(45.dp)) {
             Box(contentAlignment = Alignment.Center) {
-                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(21.dp))
+                MaterialSymbol(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(21.dp))
             }
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -416,7 +373,7 @@ private fun BuildItem(
 
 @Composable
 private fun SocialIconButton(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: Int,
     description: String,
     onClick: () -> Unit
 ) {
@@ -426,7 +383,7 @@ private fun SocialIconButton(
         color = MaterialTheme.colorScheme.onSurface
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(
+            MaterialSymbol(
                 icon,
                 contentDescription = description,
                 tint = MaterialTheme.colorScheme.surface,
@@ -468,7 +425,7 @@ private fun SocialFooter(settings: AppSettings, onInfo: () -> Unit) {
             SocialBrandIconButton(R.drawable.ic_brand_github, "GitHub") { openExternal("https://github.com/luxjson") }
             SocialBrandIconButton(R.drawable.ic_brand_instagram, "Instagram") { openExternal("https://instagram.com/luxjson") }
             SocialBrandIconButton(R.drawable.ic_brand_linkedin, "LinkedIn") { openExternal("https://www.linkedin.com/company/luxjson") }
-            SocialIconButton(Icons.Default.Info, tr(settings, "info"), onInfo)
+            SocialIconButton(R.drawable.ic_ms_info, tr(settings, "info"), onInfo)
         }
     }
 }
@@ -540,7 +497,7 @@ fun ProjectsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
             }
             if (state.loadingProjects && state.projects.isEmpty()) item { repeat(3) { ProjectSkeleton(settings.animations) } }
             if (!state.loadingProjects && state.projects.isEmpty()) {
-                item { EmptyState(Icons.Default.Code, state.lastError ?: tr(settings, "noProjects")) }
+                item { EmptyState(R.drawable.ic_ms_code, state.lastError ?: tr(settings, "noProjects")) }
                 item { LPrimaryButton(tr(settings, "retry"), { vm.refreshProjects() }) }
             }
             items(state.projects, key = { it.id }) { project ->
@@ -579,14 +536,14 @@ fun ProjectTile(project: Project, onClick: () -> Unit) {
                     AsyncImage(model = project.avatarUrl, contentDescription = null, modifier = Modifier.size(58.dp).clip(RoundedCornerShape(18.dp)), contentScale = ContentScale.Crop)
                 } else {
                     Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f), modifier = Modifier.size(58.dp)) {
-                        Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Code, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+                        Box(contentAlignment = Alignment.Center) { MaterialSymbol(R.drawable.ic_ms_code, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
                     }
                 }
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     LText(project.language.ifBlank { "CODE" }.uppercase(), color = MaterialTheme.colorScheme.primary, size = 10, weight = FontWeight.Bold)
                     LText(project.name.split("-").joinToString("-") { it.replaceFirstChar { first -> first.uppercase() } }, size = 22, maxLines = 1)
                 }
-                Icon(Icons.Default.OpenInNew, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                MaterialSymbol(R.drawable.ic_ms_open_in_new, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             }
         }
         Column(modifier = Modifier.height(128.dp).padding(17.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -631,7 +588,7 @@ private fun ProjectDialog(project: Project, settings: AppSettings, onClose: () -
                     LText(project.name.replace("-", " ").split(" ").joinToString(" ") { word -> word.replaceFirstChar { first -> first.uppercase(appLocale(settings.language)) } }, size = 30, maxLines = 2)
                 }
                 androidx.compose.material3.IconButton(onClick = onClose) {
-                    Icon(Icons.Default.Close, contentDescription = tr(settings, "close"), tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(25.dp))
+                    MaterialSymbol(R.drawable.ic_ms_close, contentDescription = tr(settings, "close"), tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(25.dp))
                 }
             }
             Column(
@@ -657,7 +614,7 @@ private fun ProjectDialog(project: Project, settings: AppSettings, onClose: () -
                                 modifier = Modifier.size(76.dp)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
-                                    Icon(Icons.Default.Code, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(42.dp))
+                                    MaterialSymbol(R.drawable.ic_ms_code, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(42.dp))
                                 }
                             }
                         }
@@ -695,16 +652,16 @@ private fun ProjectDialog(project: Project, settings: AppSettings, onClose: () -
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(
-                        Triple(Icons.Default.Star, project.stars.toString(), tr(settings, "stars")),
-                        Triple(Icons.Default.ForkRight, project.forks.toString(), tr(settings, "forks")),
-                        Triple(Icons.Default.BugReport, project.openIssues.toString(), tr(settings, "issues"))
+                        Triple(R.drawable.ic_ms_star, project.stars.toString(), tr(settings, "stars")),
+                        Triple(R.drawable.ic_ms_fork_right, project.forks.toString(), tr(settings, "forks")),
+                        Triple(R.drawable.ic_ms_bug_report, project.openIssues.toString(), tr(settings, "issues"))
                     ).forEach { (icon, value, label) ->
                         LCard(
                             modifier = Modifier.weight(1f),
                             radius = 20.dp,
                             padding = 12.dp
                         ) {
-                            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                            MaterialSymbol(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                             LText(value, size = 22)
                             LText(label, color = MaterialTheme.colorScheme.onSurfaceVariant, size = 11, maxLines = 1)
                         }
@@ -759,7 +716,7 @@ fun BlogScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav: 
             }
             if (state.loadingBlog) item { repeat(2) { BlogSkeleton(settings.animations) } }
             if (!state.loadingBlog && state.blogPosts.isEmpty()) {
-                item { EmptyState(if (state.lastError != null) Icons.Default.CloudOff else Icons.Default.Article, state.lastError ?: tr(settings, "noPublished")) }
+                item { EmptyState(if (state.lastError != null) R.drawable.ic_ms_cloud_off else R.drawable.ic_ms_article, state.lastError ?: tr(settings, "noPublished")) }
                 item { LPrimaryButton(tr(settings, "retry"), { vm.refreshBlog() }) }
             }
             items(state.blogPosts, key = { it.id }) { post ->
@@ -782,7 +739,7 @@ fun BlogTile(post: BlogPost, settings: AppSettings, onClick: () -> Unit) {
             )
         } else {
             Surface(modifier = Modifier.fillMaxWidth().height(190.dp), color = MaterialTheme.colorScheme.primaryContainer) {
-                Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Article, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(44.dp)) }
+                Box(contentAlignment = Alignment.Center) { MaterialSymbol(R.drawable.ic_ms_article, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(44.dp)) }
             }
         }
         Column(modifier = Modifier.height(158.dp).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -792,7 +749,7 @@ fun BlogTile(post: BlogPost, settings: AppSettings, onClick: () -> Unit) {
                 LText(localizedDate(post.publishedAt, settings.language), size = 12, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (post.views > 0) LText("◉ ${post.views}", size = 12, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.weight(1f))
-                Icon(Icons.Default.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                MaterialSymbol(R.drawable.ic_ms_arrow_forward, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             }
         }
     }
@@ -813,7 +770,7 @@ fun BlogDetailScreen(vm: AppViewModel, settings: AppSettings, slug: String, nav:
         }
     } else if (post == null) {
         Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            EmptyState(Icons.Default.CloudOff, error ?: tr(settings, "loadError"))
+            EmptyState(R.drawable.ic_ms_cloud_off, error ?: tr(settings, "loadError"))
             BackPill(tr(settings, "back"), { nav.popBackStack() })
         }
     } else {
@@ -965,7 +922,7 @@ fun CommunityScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, 
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Default.People, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        MaterialSymbol(R.drawable.ic_ms_groups, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             LText(tr(settings, "loginRequired"), weight = FontWeight.Bold)
                             LText(tr(settings, "loginToInteract"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 11)
@@ -977,7 +934,7 @@ fun CommunityScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, 
         }
         if (state.loadingCommunity) item { LoadingState(tr(settings, "loading")) }
         if (!state.loadingCommunity && state.communityPosts.isEmpty()) {
-            item { EmptyState(Icons.Default.Forum, state.lastError ?: tr(settings, "noPosts")) }
+            item { EmptyState(R.drawable.ic_ms_forum, state.lastError ?: tr(settings, "noPosts")) }
             item { LPrimaryButton(tr(settings, "retry"), { vm.refreshCommunity() }) }
         }
         items(state.communityPosts, key = { it.id }) { post ->
@@ -1025,7 +982,7 @@ fun CommunityScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, 
             shadowElevation = 4.dp
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Icon(Icons.Default.Add, contentDescription = tr(settings, "publish"), tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(28.dp))
+                MaterialSymbol(R.drawable.ic_ms_add, contentDescription = tr(settings, "publish"), tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(28.dp))
             }
         }
     }
@@ -1201,11 +1158,11 @@ private fun CommunityTile(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
-                Icon(if (post.likedByMe) Icons.Default.Favorite else Icons.Default.FavoriteBorder, contentDescription = tr(settings, "like"), tint = if (post.likedByMe) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                MaterialSymbol(if (post.likedByMe) R.drawable.ic_ms_favorite else R.drawable.ic_ms_favorite, contentDescription = tr(settings, "like"), tint = if (post.likedByMe) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
                 LText(post.likes.toString(), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 12)
             }
-            Icon(Icons.Default.Flag, contentDescription = tr(settings, "reportPost"), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp).clickable(onClick = onReport))
-            if (canDelete) Icon(Icons.Default.DeleteOutline, contentDescription = tr(settings, "deletePost"), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(21.dp).clickable(onClick = onDelete))
+            MaterialSymbol(R.drawable.ic_ms_flag, contentDescription = tr(settings, "reportPost"), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp).clickable(onClick = onReport))
+            if (canDelete) MaterialSymbol(R.drawable.ic_ms_delete, contentDescription = tr(settings, "deletePost"), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(21.dp).clickable(onClick = onDelete))
         }
     }
 }
@@ -1234,7 +1191,7 @@ fun SettingsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
     ) {
         item { ScreenHeader(tr(settings, "settings"), settings, vm) }
         item {
-            NativeTextField(query, { query = it }, tr(settings, "searchSettings"), leading = Icons.Default.Search)
+            NativeTextField(query, { query = it }, tr(settings, "searchSettings"), leading = R.drawable.ic_ms_search)
         }
         item {
             LCard(radius = 26.dp, padding = 17.dp) {
@@ -1244,8 +1201,8 @@ fun SettingsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
                             if (state.serverOnline == null) {
                                 CircularProgressIndicator(modifier = Modifier.size(21.dp), strokeWidth = 2.dp)
                             } else {
-                                Icon(
-                                    if (state.serverOnline == true) Icons.Default.CloudDone else Icons.Default.CloudOff,
+                                MaterialSymbol(
+                                    if (state.serverOnline == true) R.drawable.ic_ms_cloud_done else R.drawable.ic_ms_cloud_off,
                                     contentDescription = null,
                                     tint = if (state.serverOnline == true) Color(0xFF2E9A61) else MaterialTheme.colorScheme.error
                                 )
@@ -1272,14 +1229,14 @@ fun SettingsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
                     }
                     LText(summary, color = MaterialTheme.colorScheme.onSurfaceVariant, size = 11, modifier = Modifier.weight(1f))
                     state.serverLatencyMs?.let { LText("$it ms", color = MaterialTheme.colorScheme.onSurfaceVariant, size = 10) }
-                    Icon(
-                        Icons.Default.Refresh,
+                    MaterialSymbol(
+                        R.drawable.ic_ms_refresh,
                         contentDescription = tr(settings, "refresh"),
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(22.dp).clip(CircleShape).clickable { vm.refreshStatus() }
                     )
-                    Icon(
-                        if (routesExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                    MaterialSymbol(
+                        if (routesExpanded) R.drawable.ic_ms_keyboard_arrow_up else R.drawable.ic_ms_keyboard_arrow_down,
                         contentDescription = if (routesExpanded) tr(settings, "hideRoutes") else tr(settings, "showRoutes"),
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(24.dp).clip(CircleShape).clickable { routesExpanded = !routesExpanded }
@@ -1328,7 +1285,7 @@ fun SettingsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
                 onClick = { nav.navigate("settings/${row[0]}") }
             )
         }
-        if (filtered.isEmpty()) item { EmptyState(Icons.Default.SearchOff, tr(settings, "noResults")) }
+        if (filtered.isEmpty()) item { EmptyState(R.drawable.ic_ms_search_off, tr(settings, "noResults")) }
         item {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = { openExternal("https://luxjson.is-a.dev") }) { LText(tr(settings, "portfolio"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 11) }
@@ -1350,25 +1307,25 @@ fun SettingsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
 @Composable
 private fun SettingTile(title: String, description: String, iconName: String, onClick: () -> Unit) {
     val icon = when (iconName) {
-        "palette" -> Icons.Default.Palette
-        "language" -> Icons.Default.Language
-        "update" -> Icons.Default.RestartAlt
-        "link" -> Icons.Default.Link
-        "account" -> Icons.Default.Person
-        "favorite" -> Icons.Default.FavoriteBorder
-        "bug-report" -> Icons.Default.BugReport
-        else -> Icons.Default.Info
+        "palette" -> R.drawable.ic_ms_palette
+        "language" -> R.drawable.ic_ms_language
+        "update" -> R.drawable.ic_ms_restart_alt
+        "link" -> R.drawable.ic_ms_link
+        "account" -> R.drawable.ic_ms_person
+        "favorite" -> R.drawable.ic_ms_favorite
+        "bug-report" -> R.drawable.ic_ms_bug_report
+        else -> R.drawable.ic_ms_info
     }
     LCard(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick), radius = 25.dp, padding = 15.dp) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(46.dp)) {
-                Box(contentAlignment = Alignment.Center) { Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp)) }
+                Box(contentAlignment = Alignment.Center) { MaterialSymbol(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp)) }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 LText(title, size = 16)
                 LText(description, size = 11, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Icon(Icons.Default.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            MaterialSymbol(R.drawable.ic_ms_arrow_forward, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -1692,7 +1649,7 @@ fun SettingsDetailScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSt
                     LSecondaryButton("Clear diagnostic history") { NativeDebugLog.clear() }
                 }
                 if (events.isEmpty()) {
-                    EmptyState(Icons.Default.BugReport, "No app errors or warnings have been recorded in this session.")
+                    EmptyState(R.drawable.ic_ms_bug_report, "No app errors or warnings have been recorded in this session.")
                 } else {
                     LCard(radius = 24.dp, padding = 15.dp) {
                         SectionTitle("Recent events", "${events.size} events · newest first", size = 20)
@@ -1707,7 +1664,7 @@ fun SettingsDetailScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSt
                     }
                 }
             }
-            else -> item { EmptyState(Icons.Default.Settings, tr(settings, "noResults")) }
+            else -> item { EmptyState(R.drawable.ic_ms_settings, tr(settings, "noResults")) }
         }
     }
 }
@@ -1789,7 +1746,7 @@ fun LoginScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav:
             ) {
                 LCard(radius = 32.dp, padding = 24.dp) {
                     Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(62.dp)) {
-                        Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(30.dp)) }
+                        Box(contentAlignment = Alignment.Center) { MaterialSymbol(R.drawable.ic_ms_lock, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(30.dp)) }
                     }
                     LText("luxjson", size = 38)
                     LText(tr(settings, "loginTitle"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 13)
@@ -1830,7 +1787,7 @@ fun RegisterScreen(vm: AppViewModel, settings: AppSettings, nav: NavController) 
             ) {
                 LCard(radius = 32.dp, padding = 24.dp) {
                     Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(60.dp)) {
-                        Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.PersonAdd, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(30.dp)) }
+                        Box(contentAlignment = Alignment.Center) { MaterialSymbol(R.drawable.ic_ms_person_add, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(30.dp)) }
                     }
                     LText(tr(settings, "registerTitle"), size = 34)
                     NativeTextField(name, { name = it }, tr(settings, "fullName"))
@@ -1871,7 +1828,7 @@ private fun NativeTextField(
     secure: Boolean = false,
     multiline: Boolean = false,
     minLines: Int = 1,
-    leading: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    leading: Int? = null,
     username: Boolean = false,
     modifier: Modifier = Modifier
 ) {
@@ -1888,7 +1845,7 @@ private fun NativeTextField(
             username -> KeyboardOptions(keyboardType = KeyboardType.Ascii, capitalization = KeyboardCapitalization.None)
             else -> KeyboardOptions.Default
         },
-        leadingIcon = if (leading != null) ({ Icon(leading, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }) else null,
+        leadingIcon = if (leading != null) ({ MaterialSymbol(leading, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }) else null,
         textStyle = androidx.compose.ui.text.TextStyle(fontFamily = com.luxjson.ui.theme.LuxFont, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp),
         shape = RoundedCornerShape(18.dp),
         colors = OutlinedTextFieldDefaults.colors(
@@ -1909,7 +1866,7 @@ private fun ExternalRow(label: String, url: String, open: (String) -> Unit) {
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         LText(label)
-        Icon(Icons.Default.OpenInNew, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        MaterialSymbol(R.drawable.ic_ms_open_in_new, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
     }
 }
 
@@ -1956,9 +1913,9 @@ fun AdminScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav:
         if (state.loadingAdmin) item { LoadingState(tr(settings, "loading")) }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                QuickStat(Icons.Default.Article, state.adminStats.published.toString(), tr(settings, "posts"), Modifier.weight(1f))
-                QuickStat(Icons.Default.Visibility, state.adminStats.views.toString(), tr(settings, "postViews"), Modifier.weight(1f))
-                QuickStat(Icons.Default.Article, state.adminStats.posts.toString(), tr(settings, "allPostsTitle"), Modifier.weight(1f))
+                QuickStat(R.drawable.ic_ms_article, state.adminStats.published.toString(), tr(settings, "posts"), Modifier.weight(1f))
+                QuickStat(R.drawable.ic_ms_visibility, state.adminStats.views.toString(), tr(settings, "postViews"), Modifier.weight(1f))
+                QuickStat(R.drawable.ic_ms_article, state.adminStats.posts.toString(), tr(settings, "allPostsTitle"), Modifier.weight(1f))
             }
         }
         item {
@@ -2026,7 +1983,7 @@ fun AdminPostsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState,
         if (state.adminPosts.isEmpty() && !state.loadingAdmin) {
             item {
                 EmptyState(
-                    if (state.lastError != null) Icons.Default.CloudOff else Icons.Default.Article,
+                    if (state.lastError != null) R.drawable.ic_ms_cloud_off else R.drawable.ic_ms_article,
                     state.lastError ?: tr(settings, "noPosts")
                 )
                 if (state.lastError != null) {
@@ -2168,7 +2125,7 @@ fun AdminReportsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiStat
         if (state.reportedPosts.isEmpty() && !state.loadingReports) {
             item {
                 EmptyState(
-                    if (state.lastError != null) Icons.Default.CloudOff else Icons.Default.CheckCircle,
+                    if (state.lastError != null) R.drawable.ic_ms_cloud_off else R.drawable.ic_ms_check_circle,
                     state.lastError ?: tr(settings, "noReports")
                 )
                 if (state.lastError != null) {
@@ -2235,7 +2192,7 @@ private fun ContactDialog(vm: AppViewModel, settings: AppSettings, onClose: () -
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 LText(tr(settings, "contactTitle"), size = 27, modifier = Modifier.weight(1f))
                 androidx.compose.material3.IconButton(onClick = { if (!sending) onClose() }, enabled = !sending) {
-                    Icon(Icons.Default.Close, contentDescription = tr(settings, "close"), tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(26.dp))
+                    MaterialSymbol(R.drawable.ic_ms_close, contentDescription = tr(settings, "close"), tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(26.dp))
                 }
             }
             Column(modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {

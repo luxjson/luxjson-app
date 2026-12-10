@@ -20,15 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.ArrowForward
-import androidx.compose.material.icons.filled.ArrowOutward
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.MailOutline
-import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.Button
@@ -57,6 +48,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.annotation.DrawableRes
+import androidx.compose.ui.res.painterResource
+import com.luxjson.R
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -131,6 +125,21 @@ fun SectionTitle(
 }
 
 @Composable
+fun MaterialSymbol(
+    @DrawableRes resource: Int,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    tint: Color = MaterialTheme.colorScheme.onSurfaceVariant
+) {
+    Icon(
+        painter = painterResource(id = resource),
+        contentDescription = contentDescription,
+        modifier = modifier,
+        tint = tint
+    )
+}
+
+@Composable
 fun AppHeader(
     title: String,
     contactLabel: String,
@@ -151,8 +160,8 @@ fun AppHeader(
         LText(title, size = 25)
         if (showActions) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                HeaderIcon(Icons.Default.MailOutline, contactLabel, onContact, actionBackground, actionForeground)
-                HeaderIcon(Icons.Default.Info, infoLabel, onInfo, actionBackground, actionForeground)
+                HeaderMaterialSymbol(R.drawable.ic_ms_mail, contactLabel, onContact, actionBackground, actionForeground)
+                HeaderMaterialSymbol(R.drawable.ic_ms_info, infoLabel, onInfo, actionBackground, actionForeground)
             }
         }
     }
@@ -160,7 +169,7 @@ fun AppHeader(
 
 @Composable
 private fun HeaderIcon(
-    image: androidx.compose.ui.graphics.vector.ImageVector,
+    image: Int,
     description: String,
     onClick: () -> Unit,
     background: Color,
@@ -172,7 +181,7 @@ private fun HeaderIcon(
         color = background
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(image, contentDescription = description, tint = foreground, modifier = Modifier.size(21.dp))
+            MaterialSymbol(image, contentDescription = description, tint = foreground, modifier = Modifier.size(21.dp))
         }
     }
 }
@@ -200,7 +209,7 @@ fun LPrimaryButton(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
             LText(text, color = MaterialTheme.colorScheme.onPrimary, weight = FontWeight.Bold)
-            if (trailing) Icon(Icons.Default.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(19.dp))
+            if (trailing) MaterialSymbol(R.drawable.ic_ms_arrow_forward, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(19.dp))
         }
     }
 }
@@ -235,7 +244,7 @@ fun BackPill(label: String, onClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(7.dp)
         ) {
-            Icon(Icons.Default.ArrowBack, contentDescription = null, modifier = Modifier.size(19.dp), tint = MaterialTheme.colorScheme.onSurface)
+            MaterialSymbol(R.drawable.ic_ms_arrow_back, contentDescription = null, modifier = Modifier.size(19.dp), tint = MaterialTheme.colorScheme.onSurface)
             LText(label, weight = FontWeight.Bold)
         }
     }
@@ -243,7 +252,7 @@ fun BackPill(label: String, onClick: () -> Unit) {
 
 @Composable
 fun QuickLink(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: Int,
     title: String,
     description: String,
     onClick: () -> Unit,
@@ -257,13 +266,13 @@ fun QuickLink(
     ) {
         Surface(shape = RoundedCornerShape(15.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(42.dp)) {
             Box(contentAlignment = Alignment.Center) {
-                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(21.dp))
+                MaterialSymbol(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(21.dp))
             }
         }
         LText(title, size = 17)
         LText(description, color = MaterialTheme.colorScheme.onSurfaceVariant, size = 12, maxLines = 2)
         Spacer(Modifier.weight(1f))
-        Icon(Icons.Default.ArrowOutward, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.align(Alignment.End).size(18.dp))
+        MaterialSymbol(R.drawable.ic_ms_arrow_outward, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.align(Alignment.End).size(18.dp))
     }
 }
 
@@ -329,13 +338,13 @@ fun BlogSkeleton(animate: Boolean = true) {
 }
 
 @Composable
-fun EmptyState(icon: androidx.compose.ui.graphics.vector.ImageVector, message: String) {
+fun EmptyState(icon: Int, message: String) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(vertical = 50.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(46.dp))
+        MaterialSymbol(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(46.dp))
         LText(message, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -355,12 +364,12 @@ fun InfoDialog(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Surface(modifier = Modifier.size(48.dp), shape = RoundedCornerShape(17.dp), color = MaterialTheme.colorScheme.primaryContainer) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+                            MaterialSymbol(R.drawable.ic_ms_info, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
                         }
                     }
                     Spacer(Modifier.weight(1f))
                     IconButton(onClick = onClose) {
-                        Icon(Icons.Default.Close, contentDescription = closeLabel, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(25.dp))
+                        MaterialSymbol(R.drawable.ic_ms_close, contentDescription = closeLabel, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(25.dp))
                     }
                 }
                 LText(title, size = 38)
@@ -373,7 +382,7 @@ fun InfoDialog(
                     }, shape = RoundedCornerShape(26.dp), color = MaterialTheme.colorScheme.primary) {
                         Row(modifier = Modifier.padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                             LText(repositoryLabel, color = MaterialTheme.colorScheme.onPrimary, weight = FontWeight.Bold)
-                            Icon(Icons.Default.ArrowOutward, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
+                            MaterialSymbol(R.drawable.ic_ms_arrow_outward, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
                         }
                     }
                 }
@@ -408,7 +417,7 @@ fun UpdateDialog(
                     color = MaterialTheme.colorScheme.primaryContainer
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.SystemUpdate, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(28.dp))
+                        MaterialSymbol(R.drawable.ic_ms_system_update, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(28.dp))
                     }
                 }
                 LText(Texts.get(settings.language, "updateAvailable"), size = 22, weight = FontWeight.Bold)
@@ -435,7 +444,7 @@ fun UpdateDialog(
                         modifier = Modifier.weight(1f).height(48.dp),
                         shape = RoundedCornerShape(16.dp)
                     ) {
-                        Icon(Icons.Default.ArrowOutward, contentDescription = null, modifier = Modifier.size(18.dp))
+                        MaterialSymbol(R.drawable.ic_ms_arrow_outward, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(7.dp))
                         Text(Texts.get(settings.language, "download"), fontFamily = LuxFont)
                     }

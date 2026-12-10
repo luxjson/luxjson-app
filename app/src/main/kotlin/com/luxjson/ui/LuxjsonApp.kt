@@ -28,12 +28,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Article
-import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
@@ -60,13 +54,14 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigationevent.NavigationEvent
 import com.luxjson.data.AppSettings
+import com.luxjson.R
 import com.luxjson.ui.theme.LuxFont
 import com.luxjson.viewmodel.AppViewModel
 import kotlin.math.abs
 
 private data class AppTab(
     val route: String,
-    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+    val icon: Int,
     val labelKey: String
 )
 
@@ -78,11 +73,11 @@ fun LuxjsonApp(viewModel: AppViewModel, settings: AppSettings, uiState: com.luxj
     val mainRoutes = setOf("home", "projects", "community", "blog", "settings")
     val showNavigation = currentRoute in mainRoutes
     val tabs = listOf(
-        AppTab("home", Icons.Default.Home, "home"),
-        AppTab("projects", Icons.Default.Code, "projects"),
-        AppTab("community", Icons.Default.People, "community"),
-        AppTab("blog", Icons.Default.Article, "blog"),
-        AppTab("settings", Icons.Default.Settings, "settings")
+        AppTab("home", R.drawable.ic_ms_home, "home"),
+        AppTab("projects", R.drawable.ic_ms_code, "projects"),
+        AppTab("community", R.drawable.ic_ms_groups, "community"),
+        AppTab("blog", R.drawable.ic_ms_article, "blog"),
+        AppTab("settings", R.drawable.ic_ms_settings, "settings")
     )
     val tabNavigationDirection = remember { mutableIntStateOf(1) }
     val navigateToTab: (String) -> Unit = { route ->
@@ -154,8 +149,7 @@ fun LuxjsonApp(viewModel: AppViewModel, settings: AppSettings, uiState: com.luxj
                                                 .clickable { navigateToTab(tab.route) },
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            Icon(
-                                                tab.icon,
+                                            MaterialSymbol(tab.icon,
                                                 contentDescription = Texts.get(settings.language, tab.labelKey),
                                                 tint = if (selected) MaterialTheme.colorScheme.primary
                                                 else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -191,8 +185,7 @@ fun LuxjsonApp(viewModel: AppViewModel, settings: AppSettings, uiState: com.luxj
                                             horizontalAlignment = Alignment.CenterHorizontally,
                                             verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
                                         ) {
-                                            Icon(
-                                                tab.icon,
+                                            MaterialSymbol(tab.icon,
                                                 contentDescription = Texts.get(settings.language, tab.labelKey),
                                                 tint = if (selected) MaterialTheme.colorScheme.primary
                                                 else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -226,7 +219,7 @@ fun LuxjsonApp(viewModel: AppViewModel, settings: AppSettings, uiState: com.luxj
                             NavigationRailItem(
                                 selected = currentRoute == tab.route,
                                 onClick = { navigateToTab(tab.route) },
-                                icon = { Icon(tab.icon, contentDescription = Texts.get(settings.language, tab.labelKey)) },
+                                icon = { MaterialSymbol(tab.icon, contentDescription = Texts.get(settings.language, tab.labelKey)) },
                                 label = { Text(Texts.get(settings.language, tab.labelKey), fontFamily = LuxFont) },
                                 alwaysShowLabel = true
                             )

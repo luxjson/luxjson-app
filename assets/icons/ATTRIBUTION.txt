@@ -11,3 +11,8 @@ Icon sources:
 - https://github.com/FortAwesome/Font-Awesome/blob/6.x/svgs/brands/linkedin.svg
 
 The icons are monochrome vectors tinted at runtime to match the app theme.
+
+Material Symbols Outlined — Android Vector Drawable XML assets
+Copyright Google LLC, licensed under Apache License 2.0.
+Source: https://github.com/google/material-design-icons/tree/master/symbols/android
+Variants used: Material Symbols Outlined (24dp Android vectors), downloaded from the official Google repository.
