@@ -31,10 +31,11 @@ class NavigationSmokeTest {
     @Test
     fun horizontalSwipesChangePrimaryTabs() {
         composeRule.onNodeWithContentDescription("home", ignoreCase = true).assertIsSelected()
+        val rootSize = composeRule.onRoot().fetchSemanticsNode().size
         composeRule.onRoot().performTouchInput {
             swipe(
-                start = Offset(size.width * 0.82f, size.height * 0.12f),
-                end = Offset(size.width * 0.18f, size.height * 0.12f),
+                start = Offset(rootSize.width * 0.82f, rootSize.height * 0.12f),
+                end = Offset(rootSize.width * 0.18f, rootSize.height * 0.12f),
                 durationMillis = 650
             )
         }
@@ -44,8 +45,8 @@ class NavigationSmokeTest {
         composeRule.onNodeWithContentDescription("projects", ignoreCase = true).assertIsSelected()
         composeRule.onRoot().performTouchInput {
             swipe(
-                start = Offset(size.width * 0.18f, size.height * 0.12f),
-                end = Offset(size.width * 0.82f, size.height * 0.12f),
+                start = Offset(rootSize.width * 0.18f, rootSize.height * 0.12f),
+                end = Offset(rootSize.width * 0.82f, rootSize.height * 0.12f),
                 durationMillis = 650
             )
         }
