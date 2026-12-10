@@ -30,6 +30,14 @@ class NavigationSmokeTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<MainActivity>()
 
+    private fun waitForSelected(destination: String) {
+        composeRule.waitUntil(5_000) {
+            runCatching {
+                composeRule.onNodeWithContentDescription(destination, ignoreCase = true).assertIsSelected()
+            }.isSuccess
+        }
+    }
+
     private fun waitForText(text: String) {
         composeRule.waitUntil(5_000) {
             composeRule.onAllNodesWithText(text, substring = false).fetchSemanticsNodes().isNotEmpty()
@@ -130,21 +138,16 @@ class NavigationSmokeTest {
         composeRule.onNodeWithContentDescription("home", ignoreCase = true).assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription("projects", ignoreCase = true).performClick()
-        composeRule.waitUntil(5_000) {
-            composeRule.onNodeWithContentDescription("projects", ignoreCase = true)
-                .fetchSemanticsNode().config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Selected) == true &&
-                composeRule.onAllNodesWithText("Quick access", substring = false).fetchSemanticsNodes().isEmpty()
-        }
+        waitForSelected("projects")
+        waitForTextToDisappear("Quick access")
 
         composeRule.onNodeWithContentDescription("community", ignoreCase = true).performClick()
-        composeRule.onNodeWithText("Log in to interact.").assertIsDisplayed()
+        waitForSelected("community")
+        waitForText("Log in to interact.")
 
         composeRule.onNodeWithContentDescription("blog", ignoreCase = true).performClick()
-        composeRule.waitUntil(5_000) {
-            composeRule.onNodeWithContentDescription("blog", ignoreCase = true)
-                .fetchSemanticsNode().config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Selected) == true &&
-                composeRule.onAllNodesWithText("Quick access", substring = false).fetchSemanticsNodes().isEmpty()
-        }
+        waitForSelected("blog")
+        waitForTextToDisappear("Quick access")
 
         openSettings()
 
@@ -156,10 +159,10 @@ class NavigationSmokeTest {
         composeRule.onNodeWithText("Floating").performScrollTo().performClick()
         composeRule.onNodeWithText("Back").performClick()
 
-        composeRule.onNodeWithContentDescription("home", ignoreCase = true).assertIsDisplayed()
+        waitForSelected("home")
         composeRule.onNodeWithContentDescription("projects", ignoreCase = true).performClick()
         waitForTextToDisappear("Quick access")
-        composeRule.onNodeWithContentDescription("settings", ignoreCase = true).performClick()
+        openSettings()
 
         composeRule.onNodeWithText("Language").performScrollTo().performClick()
         composeRule.onNodeWithText("Português").assertIsDisplayed()
