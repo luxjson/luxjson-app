@@ -6,6 +6,10 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasRole
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -30,11 +34,23 @@ class NavigationSmokeTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<MainActivity>()
 
+    private fun navigationItem(destination: String) = composeRule.onNode(
+        hasRole(Role.Tab) and hasText(
+            when (destination) {
+                "home" -> "Home"
+                "projects" -> "Projects"
+                "community" -> "Community"
+                "blog" -> "Blog"
+                "settings" -> "Settings"
+                else -> error("Unknown primary destination: $destination")
+            },
+            substring = false
+        )
+    )
+
     private fun waitForSelected(destination: String) {
         composeRule.waitUntil(5_000) {
-            runCatching {
-                composeRule.onNodeWithContentDescription(destination, ignoreCase = true).assertIsSelected()
-            }.isSuccess
+            runCatching { navigationItem(destination).assertIsSelected() }.isSuccess
         }
     }
 
@@ -51,7 +67,8 @@ class NavigationSmokeTest {
     }
 
     private fun openSettings() {
-        composeRule.onNodeWithContentDescription("settings", ignoreCase = true).performClick()
+        navigationItem("settings").performClick()
+        waitForSelected("settings")
         waitForText("Search settings")
     }
 
@@ -70,7 +87,7 @@ class NavigationSmokeTest {
 
     @Test
     fun horizontalSwipesChangePrimaryTabs() {
-        composeRule.onNodeWithContentDescription("home", ignoreCase = true).assertIsSelected()
+        navigationItem("home").assertIsSelected()
         val rootSize = composeRule.onRoot().fetchSemanticsNode().size
         composeRule.onRoot().performTouchInput {
             swipe(
@@ -82,7 +99,7 @@ class NavigationSmokeTest {
         composeRule.waitUntil(5_000) {
             composeRule.onAllNodesWithText("Quick access").fetchSemanticsNodes().isEmpty()
         }
-        composeRule.onNodeWithContentDescription("projects", ignoreCase = true).assertIsSelected()
+        navigationItem("projects").assertIsSelected()
         composeRule.onRoot().performTouchInput {
             swipe(
                 start = Offset(rootSize.width * 0.18f, rootSize.height * 0.12f),
@@ -93,7 +110,7 @@ class NavigationSmokeTest {
         composeRule.waitUntil(5_000) {
             composeRule.onAllNodesWithText("Quick access").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithContentDescription("home", ignoreCase = true).assertIsSelected()
+        navigationItem("home").assertIsSelected()
         composeRule.onNodeWithText("Quick access").assertIsDisplayed()
     }
 
@@ -114,10 +131,10 @@ class NavigationSmokeTest {
         composeRule.onNodeWithText("Search settings", substring = false).performClick()
         composeRule.onNodeWithText("Search settings", substring = false).performTextInput("language")
         showImeAndWait()
-        composeRule.onNodeWithContentDescription("home", ignoreCase = true).assertDoesNotExist()
+        navigationItem("home").assertDoesNotExist()
         composeRule.onNodeWithText("Language", substring = false).performScrollTo().assertIsDisplayed()
         pressBack()
-        composeRule.onNodeWithContentDescription("home", ignoreCase = true).assertIsDisplayed()
+        navigationItem("home").assertIsDisplayed()
     }
 
     @Test
@@ -135,17 +152,17 @@ class NavigationSmokeTest {
     fun primaryTabsAndSettingsFlowsRender() {
         composeRule.onRoot().printToLog("NavigationSmokeTest.merged")
         composeRule.onRoot(useUnmergedTree = true).printToLog("NavigationSmokeTest.unmerged")
-        composeRule.onNodeWithContentDescription("home", ignoreCase = true).assertIsDisplayed()
+        navigationItem("home").assertIsDisplayed()
 
-        composeRule.onNodeWithContentDescription("projects", ignoreCase = true).performClick()
+        navigationItem("projects").performClick()
         waitForSelected("projects")
         waitForTextToDisappear("Quick access")
 
-        composeRule.onNodeWithContentDescription("community", ignoreCase = true).performClick()
+        navigationItem("community").performClick()
         waitForSelected("community")
         waitForText("Log in to interact.")
 
-        composeRule.onNodeWithContentDescription("blog", ignoreCase = true).performClick()
+        navigationItem("blog").performClick()
         waitForSelected("blog")
         waitForTextToDisappear("Quick access")
 
@@ -208,7 +225,13 @@ class NavigationSmokeTest {
         composeRule.onNodeWithContentDescription("Information", ignoreCase = true).performClick()
         composeRule.onNodeWithText("luxjson development portfolio.", substring = false).assertIsDisplayed()
         composeRule.onNodeWithText("REPOSITORY", substring = false).assertIsDisplayed()
-        pressBack()
+        composeRule.runOnUiThread {
+            composeRule.activity.onBackPressedDispatcher.onBackPressed()
+        }
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodesWithText("REPOSITORY", substring = false)
+                .fetchSemanticsNodes().isEmpty()
+        }
         composeRule.onNodeWithText("Quick access").assertIsDisplayed()
     }
 
