@@ -340,3 +340,18 @@ CONTINUATION UPDATE — 2026-12-09 (BLOCK 3 — LOGIN ROUTE PARITY CORRECTION)
 - Code commit: dfa97c8d14d5ba329d906474f4d62622aad310c4.
 - This is a route parity fix; no screen layout, copy, API contract or popup/dialog changed.
 - The current CI must run against the latest branch HEAD after this log update. PR #3 stays OPEN/DRAFT; no merge and main untouched.
+
+
+CONTINUATION UPDATE — 2026-12-10 (BLOCK 3 — PROJECTS/BLOG SECTION HEADER PARITY)
+- Investigated CI run #378 / 48439476637 on HEAD b134ffe0d5e95b41afa9281c817fbb6a62cba403.
+- Passed: JVM unit tests (ApiPathPolicyTest, ReleasePolicyTest, BlogContentNormalizerTest and TextsTest), Debug build, Release build/R8/lint, native Back-to-previous-settings instrumentation, and horizontal tab swipe instrumentation.
+- The only instrumented assertion failure was NavigationSmokeTest.primaryTabsAndSettingsFlowsRender at line 51 after opening Projects. It expected the Projects SectionHeader description "Selected projects from GitHub.", which is present in the React source but missing from the native list header. This was a real screen parity omission, not a flaky selector.
+- The separate APK smoke path still succeeded in installing the Debug APK and launching it. The captured screenshot shows the expected Home screen; Activity dump reports com.luxjson/.MainActivity as topResumedActivity and state=RESUMED; no FATAL EXCEPTION/process crash was detected. CI remained red only because of the missing Projects description assertion.
+- Fixed in app/src/main/kotlin/com/luxjson/ui/Screens.kt:
+  - Added reusable PortfolioSectionHeader using the app's existing displayMedium/bodyLarge typography, which already maps to 38sp/42sp heading and 15sp/22sp description in LuxTheme.
+  - Projects now renders both the same section title and projectsDesc that the React SectionHeader renders.
+  - Blog now renders blogNews + blogDesc like the React Blog list.
+  - Kept the top AppHeader and all list cards, spacing outside the header block, navigation, and popup/dialog styles unchanged.
+- This correction's code and log are committed together; latest SHA is the commit immediately following this continuity update.
+- New full CI run must validate the screen content, existing navigation/back/swipe flows, Debug/Release build and standalone APK startup. Do not mark the block complete until all pass.
+- PR #3 remains OPEN/DRAFT. No merge and main untouched.

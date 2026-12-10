@@ -475,6 +475,21 @@ private fun SocialFooter(settings: AppSettings, onInfo: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+private fun PortfolioSectionHeader(title: String, description: String) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(title, style = MaterialTheme.typography.displayMedium)
+        Text(
+            description,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
 fun ProjectsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav: NavController) {
     var selected by remember { mutableStateOf<Project?>(null) }
     var info by rememberSaveable { mutableStateOf(false) }
@@ -491,6 +506,12 @@ fun ProjectsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item { ScreenHeader(tr(settings, "projects"), settings, vm) }
+            item {
+                PortfolioSectionHeader(
+                    title = tr(settings, "projects"),
+                    description = tr(settings, "projectsDesc")
+                )
+            }
             state.profile?.let { profile ->
                 item {
                     LCard(radius = 26.dp, padding = 14.dp) {
@@ -730,6 +751,12 @@ fun BlogScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav: 
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item { ScreenHeader(tr(settings, "blog"), settings, vm) }
+            item {
+                PortfolioSectionHeader(
+                    title = tr(settings, "blogNews"),
+                    description = tr(settings, "blogDesc")
+                )
+            }
             if (state.loadingBlog) item { repeat(2) { BlogSkeleton(settings.animations) } }
             if (!state.loadingBlog && state.blogPosts.isEmpty()) {
                 item { EmptyState(if (state.lastError != null) Icons.Default.CloudOff else Icons.Default.Article, state.lastError ?: tr(settings, "noPublished")) }
