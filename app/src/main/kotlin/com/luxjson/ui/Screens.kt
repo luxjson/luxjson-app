@@ -470,12 +470,6 @@ fun ProjectsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item { ScreenHeader(tr(settings, "projects"), settings, vm) }
-            item {
-                PortfolioSectionHeader(
-                    title = tr(settings, "projects"),
-                    description = tr(settings, "projectsDesc")
-                )
-            }
             state.profile?.let { profile ->
                 item {
                     LCard(radius = 26.dp, padding = 14.dp) {
@@ -715,12 +709,6 @@ fun BlogScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav: 
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item { ScreenHeader(tr(settings, "blog"), settings, vm) }
-            item {
-                PortfolioSectionHeader(
-                    title = tr(settings, "blogNews"),
-                    description = tr(settings, "blogDesc")
-                )
-            }
             if (state.loadingBlog) item { repeat(2) { BlogSkeleton(settings.animations) } }
             if (!state.loadingBlog && state.blogPosts.isEmpty()) {
                 item { EmptyState(if (state.lastError != null) R.drawable.ic_ms_cloud_off else R.drawable.ic_ms_article, state.lastError ?: tr(settings, "noPublished")) }
@@ -939,7 +927,7 @@ fun CommunityScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, 
                 }
             }
         }
-        if (state.loadingCommunity) item { LoadingState(tr(settings, "loading")) }
+        if (state.loadingCommunity && state.communityPosts.isEmpty()) item { repeat(3) { FeedSkeleton(settings.animations) } }
         if (!state.loadingCommunity && state.communityPosts.isEmpty()) {
             item { EmptyState(R.drawable.ic_ms_forum, state.lastError ?: tr(settings, "noPosts")) }
             item { LPrimaryButton(tr(settings, "retry"), { vm.refreshCommunity() }) }
@@ -1193,6 +1181,11 @@ fun SettingsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
         val term = query.trim().lowercase()
         term.isEmpty() || (tr(settings, title) + " " + tr(settings, desc)).lowercase().contains(term)
     }
+    PullToRefreshBox(
+        isRefreshing = state.serverOnline == null,
+        onRefresh = { vm.refreshStatus() },
+        modifier = Modifier.fillMaxSize()
+    ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().imePadding().imeNestedScroll(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = if (imeVisible) 24.dp else 135.dp),
@@ -1311,6 +1304,7 @@ fun SettingsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
             )
         }
     }
+    }
 }
 
 @Composable
@@ -1343,6 +1337,11 @@ private fun SettingTile(title: String, description: String, iconName: String, on
 @Composable
 fun SettingsDetailScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, section: String, nav: NavController) {
     val openExternal = rememberOpenExternal()
+    PullToRefreshBox(
+        isRefreshing = section == "account" && state.loadingUserPosts,
+        onRefresh = { if (section == "account" && state.session?.role == "user") state.session?.id?.let(vm::loadUserPosts) else vm.refreshStatus() },
+        modifier = Modifier.fillMaxSize()
+    ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().imePadding().imeNestedScroll(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 36.dp),
@@ -1551,7 +1550,9 @@ fun SettingsDetailScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSt
                     if (session.role == "user") {
                         LCard(radius = 28.dp, padding = 19.dp) {
                             SectionTitle(tr(settings, "myPosts"), size = 22)
-                            if (state.userPosts.isEmpty()) {
+                            if (state.loadingUserPosts) {
+                                repeat(2) { FeedSkeleton(settings.animations) }
+                            } else if (state.userPosts.isEmpty()) {
                                 LText(tr(settings, "noPosts"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 12)
                             } else {
                                 state.userPosts.forEach { post ->
@@ -1677,6 +1678,7 @@ fun SettingsDetailScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSt
             else -> item { EmptyState(R.drawable.ic_ms_settings, tr(settings, "noResults")) }
         }
     }
+    }
 }
 
 private fun sectionTitle(settings: AppSettings, section: String): String = tr(settings, when (section) {
@@ -1801,7 +1803,6 @@ fun RegisterScreen(vm: AppViewModel, settings: AppSettings, nav: NavController) 
                     Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(60.dp)) {
                         Box(contentAlignment = Alignment.Center) { MaterialSymbol(R.drawable.ic_ms_person_add, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(30.dp)) }
                     }
-                    LText(tr(settings, "registerTitle"), size = 34)
                     NativeTextField(name, { name = it }, tr(settings, "fullName"))
                     NativeTextField(username, { username = it }, tr(settings, "username"), username = true)
                     NativeTextField(password, { password = it }, tr(settings, "password"), secure = true)
@@ -1922,6 +1923,11 @@ fun NotFoundScreen(vm: AppViewModel, settings: AppSettings, nav: NavController) 
 @Composable
 fun AdminScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav: NavController) {
     LaunchedEffect(Unit) { vm.loadAdminDashboard() }
+    PullToRefreshBox(
+        isRefreshing = state.loadingAdmin,
+        onRefresh = { vm.loadAdminDashboard() },
+        modifier = Modifier.fillMaxSize()
+    ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 36.dp),
@@ -1930,8 +1936,8 @@ fun AdminScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav:
         item { ScreenHeader(tr(settings, "adminLabel"), settings, vm) }
         item { BackPill(tr(settings, "back"), { nav.popBackStack() }) }
         item { SectionTitle(tr(settings, "adminDashboard"), "${tr(settings, "hello")}, ${state.session?.username ?: "Admin"}.") }
-        if (state.loadingAdmin) item { LoadingState(tr(settings, "loading")) }
-        item {
+        if (state.loadingAdmin) item { repeat(2) { FeedSkeleton(settings.animations) } }
+        if (!state.loadingAdmin) item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 QuickStat(R.drawable.ic_ms_article, state.adminStats.published.toString(), tr(settings, "posts"), Modifier.weight(1f))
                 QuickStat(R.drawable.ic_ms_visibility, state.adminStats.views.toString(), tr(settings, "postViews"), Modifier.weight(1f))
@@ -1977,6 +1983,7 @@ fun AdminScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav:
             }
         }
     }
+    }
 }
 
 @Composable
@@ -1985,6 +1992,11 @@ fun AdminPostsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState,
     var deleting by rememberSaveable { mutableStateOf<Long?>(null) }
     var actionError by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) { vm.loadAdminPosts() }
+    PullToRefreshBox(
+        isRefreshing = state.loadingAdmin,
+        onRefresh = { vm.loadAdminPosts() },
+        modifier = Modifier.fillMaxSize()
+    ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 36.dp),
@@ -1999,7 +2011,7 @@ fun AdminPostsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState,
             )
         }
         item { LPrimaryButton(tr(settings, "addPost"), { nav.navigate("admin/post/new") }, trailing = true) }
-        if (state.loadingAdmin && state.adminPosts.isEmpty()) item { LoadingState(tr(settings, "loadingPosts")) }
+        if (state.loadingAdmin && state.adminPosts.isEmpty()) item { repeat(3) { FeedSkeleton(settings.animations) } }
         if (state.adminPosts.isEmpty() && !state.loadingAdmin) {
             item {
                 EmptyState(
@@ -2055,6 +2067,7 @@ fun AdminPostsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState,
             containerColor = MaterialTheme.colorScheme.surface,
             shape = RoundedCornerShape(28.dp)
         )
+    }
     }
 }
 
@@ -2135,6 +2148,11 @@ fun AdminReportsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiStat
     var busyId by remember { mutableStateOf<Long?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) { vm.loadReportedPosts() }
+    PullToRefreshBox(
+        isRefreshing = state.loadingReports,
+        onRefresh = { vm.loadReportedPosts() },
+        modifier = Modifier.fillMaxSize()
+    ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 36.dp),
@@ -2142,7 +2160,7 @@ fun AdminReportsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiStat
     ) {
         item { ScreenHeader(tr(settings, "reportedPosts"), settings, vm) }
         item { BackPill(tr(settings, "back"), { nav.popBackStack() }) }
-        if (state.loadingReports && state.reportedPosts.isEmpty()) item { LoadingState(tr(settings, "loading")) }
+        if (state.loadingReports && state.reportedPosts.isEmpty()) item { repeat(3) { FeedSkeleton(settings.animations) } }
         if (state.reportedPosts.isEmpty() && !state.loadingReports) {
             item {
                 EmptyState(
@@ -2185,6 +2203,7 @@ fun AdminReportsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiStat
                 }
             }
         }
+    }
     }
 }
 

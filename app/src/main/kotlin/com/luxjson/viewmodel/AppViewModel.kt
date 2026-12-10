@@ -45,6 +45,7 @@ class AppViewModel(
             adminStats = AdminStats(),
             adminPosts = emptyList(),
             reportedPosts = emptyList(),
+            loadingUserPosts = false,
             loadingAdmin = false,
             loadingReports = false
         )
@@ -286,7 +287,7 @@ class AppViewModel(
     fun logout(onComplete: () -> Unit = {}) {
         viewModelScope.launch {
             repository.logout()
-            _state.value = _state.value.copy(session = null, communityPosts = emptyList(), userPosts = emptyList(), adminStats = AdminStats(), adminPosts = emptyList(), reportedPosts = emptyList(), loadingAdmin = false, loadingReports = false)
+            _state.value = _state.value.copy(session = null, communityPosts = emptyList(), userPosts = emptyList(), loadingUserPosts = false, adminStats = AdminStats(), adminPosts = emptyList(), reportedPosts = emptyList(), loadingAdmin = false, loadingReports = false)
             onComplete()
         }
     }
@@ -495,13 +496,14 @@ class AppViewModel(
 
     fun loadUserPosts(userId: Long) {
         viewModelScope.launch {
+            _state.value = _state.value.copy(loadingUserPosts = true, lastError = null)
             try {
                 val posts = repository.fetchUserPosts(userId)
-                _state.value = _state.value.copy(userPosts = posts)
+                _state.value = _state.value.copy(userPosts = posts, loadingUserPosts = false)
             } catch (error: Exception) {
                 clearExpiredSession(error)
                 NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
-                _state.value = _state.value.copy(lastError = error.message)
+                _state.value = _state.value.copy(loadingUserPosts = false, lastError = error.message)
             }
         }
     }

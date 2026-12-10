@@ -337,6 +337,40 @@ fun BlogSkeleton(animate: Boolean = true) {
     }
 }
 
+
+@Composable
+fun FeedSkeleton(animate: Boolean = true) {
+    val transition = rememberInfiniteTransition(label = "feed-skeleton")
+    val shift = transition.animateFloat(
+        initialValue = -240f,
+        targetValue = 520f,
+        animationSpec = infiniteRepeatable(tween(if (animate) 1100 else 0), RepeatMode.Restart),
+        label = "feed-skeleton-shift"
+    ).value
+    val base = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.62f)
+    val highlight = MaterialTheme.colorScheme.surface
+    val brush = Brush.linearGradient(
+        colors = listOf(base, highlight, base),
+        start = Offset(shift - 180f, 0f),
+        end = Offset(shift, 0f)
+    )
+    LCard(modifier = Modifier.fillMaxWidth(), radius = 26.dp, padding = 16.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+            Box(modifier = Modifier.size(42.dp).clip(CircleShape).background(brush))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Box(Modifier.fillMaxWidth(0.54f).height(12.dp).clip(CircleShape).background(brush))
+                Box(Modifier.fillMaxWidth(0.28f).height(9.dp).clip(CircleShape).background(brush))
+            }
+        }
+        Box(Modifier.fillMaxWidth().height(13.dp).clip(CircleShape).background(brush))
+        Box(Modifier.fillMaxWidth(0.84f).height(13.dp).clip(CircleShape).background(brush))
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.width(52.dp).height(10.dp).clip(CircleShape).background(brush))
+            Box(Modifier.width(52.dp).height(10.dp).clip(CircleShape).background(brush))
+        }
+    }
+}
+
 @Composable
 fun EmptyState(icon: Int, message: String) {
     Column(

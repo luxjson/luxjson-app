@@ -26,7 +26,7 @@ class NavigationSmokeTest {
     fun horizontalSwipesChangePrimaryTabs() {
         composeRule.onNodeWithText("Quick access").assertIsDisplayed()
         composeRule.onRoot().performTouchInput { swipeLeft() }
-        composeRule.onNodeWithText("Selected projects from GitHub.").assertIsDisplayed()
+        composeRule.onNodeWithText("Selected projects from GitHub.").assertDoesNotExist()
         composeRule.onRoot().performTouchInput { swipeRight() }
         composeRule.onNodeWithText("Quick access").assertIsDisplayed()
     }
@@ -63,7 +63,7 @@ class NavigationSmokeTest {
         composeRule.onNodeWithText("Log in to interact.").assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription("blog", ignoreCase = true).performClick()
-        composeRule.onNodeWithText("Stay up to date with luxjson news and articles.", substring = false).assertIsDisplayed()
+        composeRule.onNodeWithText("Stay up to date with luxjson news and articles.", substring = false).assertDoesNotExist()
 
         composeRule.onNodeWithContentDescription("settings", ignoreCase = true).performClick()
         composeRule.onNodeWithText("Search settings").assertIsDisplayed()

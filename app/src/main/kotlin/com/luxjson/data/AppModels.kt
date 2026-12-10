@@ -155,6 +155,7 @@ data class AppUiState(
     val blogPosts: List<BlogPost> = emptyList(),
     val communityPosts: List<CommunityPost> = emptyList(),
     val userPosts: List<CommunityPost> = emptyList(),
+    val loadingUserPosts: Boolean = false,
     val adminStats: AdminStats = AdminStats(),
     val adminPosts: List<BlogPost> = emptyList(),
     val reportedPosts: List<ReportedPost> = emptyList(),
