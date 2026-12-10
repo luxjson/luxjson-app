@@ -298,3 +298,16 @@ CONTINUATION UPDATE — 2026-12-09 (CI TRIGGER FOR PREDICTIVE-BACK CHANGE)
 - The predictive-edge implementation is in ancestor commit b358005f7142b695e240533afe57d8211064d295.
 - Triggering a fresh PR validation on this final code head; previous workflow #369 was associated with the documentation-only predecessor SHA 65dd33e722f36dbbebd6ff71c866a278081197ab and is not sufficient evidence for the predictive transition change.
 - Keep the app/UI popup implementation unchanged. Validation remains pending.
+
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 3 — SOCIAL BRAND ICON PARITY)
+- Compared the native Home footer with the React reference at audit/mobile-functional-fixes-20261207. React uses the actual GitHub, Instagram and LinkedIn brand glyphs in 46dp circular buttons; the Kotlin port previously substituted generic Code, CameraAlt and BusinessCenter Material icons and used a smaller 42dp muted surface.
+- Updated app/src/main/kotlin/com/luxjson/ui/Screens.kt:
+  - Added a reusable SocialBrandIconButton that displays a vector drawable in a 46dp circular onSurface button, with the inverse surface tint to match the React BrandIconButton.
+  - Replaced the three generic symbols with the original brand marks; preserved the Info icon/button and existing destination URLs.
+  - No dialog, sheet, tab layout or app flow changed.
+- Added app/src/main/res/drawable/ic_brand_github.xml, ic_brand_instagram.xml and ic_brand_linkedin.xml, as monochrome VectorDrawable conversions of Font Awesome Free 6.7.2 brand SVGs.
+- Attribution added in assets/icons/ATTRIBUTION.txt (Font Awesome Free 6.7.2, Fonticons, CC BY 4.0 and source SVG URLs).
+- Source comparison: app/(tabs)/index.jsx, components/BrandIconButton.jsx and components/IconButton.jsx at audit/mobile-functional-fixes-20261207.
+- CI run 48431104689 attempt 1 failed before Gradle compilation while resolving the Compose plugin; official JetBrains docs and Plugin Portal confirm Kotlin/Compose plugin 2.5.0 is published and supported with Gradle 9.6 and AGP 9.4.0. Attempt 2 was queued/running when this visual correction was prepared; this commit will trigger a fresh CI against the final code head.
+- Navigation predictive-back callbacks and the Home social icon parity changes both remain UNVALIDATED until the next full CI run. PR #3 remains OPEN/DRAFT; no merge and main untouched.

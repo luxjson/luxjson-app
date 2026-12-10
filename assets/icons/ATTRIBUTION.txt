@@ -1,0 +1,13 @@
+Font Awesome Free 6.7.2 — brand icons
+
+This directory contains Android VectorDrawable conversions of the GitHub, Instagram and LinkedIn brand icons from Font Awesome Free 6.7.2.
+
+Copyright 2024 Fonticons, Inc.
+License: Creative Commons Attribution 4.0 International (CC BY 4.0).
+Project/source: https://github.com/FortAwesome/Font-Awesome
+Icon sources:
+- https://github.com/FortAwesome/Font-Awesome/blob/6.x/svgs/brands/github.svg
+- https://github.com/FortAwesome/Font-Awesome/blob/6.x/svgs/brands/instagram.svg
+- https://github.com/FortAwesome/Font-Awesome/blob/6.x/svgs/brands/linkedin.svg
+
+The icons are monochrome vectors tinted at runtime to match the app theme.

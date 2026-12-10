@@ -71,8 +71,6 @@ import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.RocketLaunch
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.BusinessCenter
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -109,6 +107,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import com.luxjson.R
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -415,14 +415,45 @@ private fun BuildItem(
 }
 
 @Composable
-private fun SocialIconButton(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, onClick: () -> Unit) {
+private fun SocialIconButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    description: String,
+    onClick: () -> Unit
+) {
     Surface(
-        modifier = Modifier.size(42.dp).clip(CircleShape).clickable(onClick = onClick),
+        modifier = Modifier.size(46.dp).clip(CircleShape).clickable(onClick = onClick),
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceVariant
+        color = MaterialTheme.colorScheme.onSurface
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = description, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
+            Icon(
+                icon,
+                contentDescription = description,
+                tint = MaterialTheme.colorScheme.surface,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun SocialBrandIconButton(
+    iconRes: Int,
+    description: String,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier.size(46.dp).clip(CircleShape).clickable(onClick = onClick),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.onSurface
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = description,
+                tint = MaterialTheme.colorScheme.surface,
+                modifier = Modifier.size(20.dp)
+            )
         }
     }
 }
@@ -434,9 +465,9 @@ private fun SocialFooter(settings: AppSettings, onInfo: () -> Unit) {
         LText(tr(settings, "appName"), size = 31)
         LText(tr(settings, "homeShort"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 12)
         Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
-            SocialIconButton(Icons.Default.Code, "GitHub") { openExternal("https://github.com/luxjson") }
-            SocialIconButton(Icons.Default.CameraAlt, "Instagram") { openExternal("https://instagram.com/luxjson") }
-            SocialIconButton(Icons.Default.BusinessCenter, "LinkedIn") { openExternal("https://www.linkedin.com/company/luxjson") }
+            SocialBrandIconButton(R.drawable.ic_brand_github, "GitHub") { openExternal("https://github.com/luxjson") }
+            SocialBrandIconButton(R.drawable.ic_brand_instagram, "Instagram") { openExternal("https://instagram.com/luxjson") }
+            SocialBrandIconButton(R.drawable.ic_brand_linkedin, "LinkedIn") { openExternal("https://www.linkedin.com/company/luxjson") }
             SocialIconButton(Icons.Default.Info, tr(settings, "info"), onInfo)
         }
     }
