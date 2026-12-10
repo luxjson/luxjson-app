@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -79,7 +80,7 @@ fun LText(
         fontFamily = LuxFont,
         fontSize = size.sp,
         fontWeight = weight,
-        lineHeight = (size * 1.42f).sp,
+        lineHeight = (size * when { size >= 28 -> 1.14f; size >= 20 -> 1.22f; size >= 16 -> 1.30f; else -> 1.38f }).sp,
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis
     )
@@ -92,7 +93,7 @@ fun LCard(
     padding: Dp = 18.dp,
     background: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     border: Boolean = true,
-    contentSpacing: Dp = 12.dp,
+    contentSpacing: Dp = 10.dp,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
 ) {
     Surface(
@@ -200,11 +201,12 @@ fun LPrimaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    trailing: Boolean = false
+    trailing: Boolean = false,
+    loading: Boolean = false
 ) {
     Button(
         onClick = onClick,
-        enabled = enabled,
+        enabled = enabled && !loading,
         modifier = modifier.fillMaxWidth().height(54.dp),
         shape = RoundedCornerShape(27.dp),
         colors = ButtonDefaults.buttonColors(
@@ -216,8 +218,9 @@ fun LPrimaryButton(
         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            if (loading) CircularProgressIndicator(modifier = Modifier.size(17.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
             LText(text, color = MaterialTheme.colorScheme.onPrimary, weight = FontWeight.Bold)
-            if (trailing) MaterialSymbol(R.drawable.ic_ms_arrow_forward, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(19.dp))
+            if (trailing && !loading) MaterialSymbol(R.drawable.ic_ms_arrow_forward, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(19.dp))
         }
     }
 }
