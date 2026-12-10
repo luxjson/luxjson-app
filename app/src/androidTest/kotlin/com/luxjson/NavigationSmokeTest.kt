@@ -57,9 +57,9 @@ class NavigationSmokeTest {
     @Test
     fun contactSheetKeepsMessageAndSendReachableWithKeyboard() {
         composeRule.onNodeWithContentDescription("Contact", ignoreCase = true).performClick()
-        composeRule.onNodeWithText("Name").performClick()
-        composeRule.onNodeWithText("Message").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Send").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("NAME").performClick()
+        composeRule.onNodeWithText("MESSAGE").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("SEND MESSAGE").performScrollTo().assertIsDisplayed()
     }
 
     @Test
