@@ -1162,7 +1162,7 @@ private fun CommunityTile(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav: NavController) {
     val openExternal = rememberOpenExternal()
@@ -1333,7 +1333,7 @@ private fun SettingTile(title: String, description: String, iconName: String, on
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SettingsDetailScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, section: String, nav: NavController) {
     val openExternal = rememberOpenExternal()
@@ -1920,6 +1920,7 @@ fun NotFoundScreen(vm: AppViewModel, settings: AppSettings, nav: NavController) 
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdminScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav: NavController) {
     LaunchedEffect(Unit) { vm.loadAdminDashboard() }
@@ -1986,6 +1987,7 @@ fun AdminScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav:
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdminPostsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav: NavController) {
     var deleteTarget by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -2143,6 +2145,7 @@ fun AdminPostFormScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSta
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdminReportsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav: NavController) {
     var busyId by remember { mutableStateOf<Long?>(null) }

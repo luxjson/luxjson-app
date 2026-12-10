@@ -453,3 +453,14 @@ CONTINUATION UPDATE — 2026-12-09 (BLOCK 6 — IMPLEMENTATION COMMITS)
 - The unresolved HeaderMaterialSymbol references from CI #384 were corrected to the existing HeaderIcon component.
 - Keyboard coverage now includes Login and Register focused fields plus the Contact bottom sheet's Message and Send controls. Test selectors/scroll operations assert the later controls remain reachable after focusing an input.
 - The keyboard changes remain UNVALIDATED until the full CI on the current branch head passes. Keep the PR open/draft; never modify main.
+
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 7 — HEADINGS, LOADING STATES AND PULL-TO-REFRESH)
+- Commit 519c2efb85bac22ea58987a3f6c8325f39d6510a:
+  - Removed the redundant section title + description below the screen header on Projects and Blog, and removed the duplicate Register card heading; their primary screen titles remain in ScreenHeader.
+  - Added FeedSkeleton shimmer for initial Community, Admin Dashboard, Admin Posts, Admin Reports and the signed-in user's My Posts data.
+  - Added loadingUserPosts to AppUiState and wired it to the real account posts request; the empty state is not shown before the network request finishes.
+  - Added PullToRefreshBox on Settings, Settings Detail, Admin Dashboard, Admin Posts and Admin Reports. Existing Home, Projects, Community and Blog pull-to-refresh remain.
+  - Updated navigation smoke assertions to ensure the removed duplicate project/blog descriptions do not appear.
+- Follow-up compile review found Material3 pull-to-refresh opt-in annotations were not applied at five function declarations after the automated wrapper transformation. This is corrected in commit that follows this continuity update.
+- Block 7 remains UNVALIDATED until current HEAD passes the full CI and UI tests. PR #3 remains OPEN/DRAFT; main untouched.
