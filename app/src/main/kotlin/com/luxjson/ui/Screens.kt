@@ -13,6 +13,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,7 +25,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.imeNestedScroll
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -176,7 +176,8 @@ private fun ScreenHeader(
     title: String,
     settings: AppSettings,
     vm: AppViewModel,
-    showActions: Boolean = true
+    showActions: Boolean = true,
+    modifier: Modifier = Modifier
 ) {
     val openAppInfoDrawer = LocalOpenAppInfoDrawer.current
     var contactVisible by rememberSaveable { mutableStateOf(false) }
@@ -187,7 +188,7 @@ private fun ScreenHeader(
         onContact = { contactVisible = true },
         onInfo = { openAppInfoDrawer() },
         showActions = showActions,
-        modifier = Modifier.padding(horizontal = 18.dp)
+        modifier = modifier.fillMaxWidth()
     )
     if (contactVisible) ContactDialog(vm = vm, settings = settings, onClose = { contactVisible = false })
 }
@@ -575,7 +576,16 @@ private fun PortfolioSectionHeader(title: String, description: String) {
 @Composable
 fun ProjectsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav: NavController) {
     var selected by remember { mutableStateOf<Project?>(null) }
+    var query by rememberSaveable { mutableStateOf("") }
     val openAppInfoDrawer = LocalOpenAppInfoDrawer.current
+    val visibleProjects = remember(state.projects, query) {
+        val term = query.trim()
+        if (term.isEmpty()) state.projects else state.projects.filter { project ->
+            listOf(project.name, project.description, project.language)
+                .plus(project.topics)
+                .any { it.contains(term, ignoreCase = true) }
+        }
+    }
     LaunchedEffect(Unit) { if (state.projects.isEmpty() && !state.loadingProjects) vm.refreshProjects() }
 
     PullToRefreshBox(
@@ -589,38 +599,22 @@ fun ProjectsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item { ScreenHeader(tr(settings, "projects"), settings, vm) }
-            state.profile?.let { profile ->
-                item {
-                    LCard(radius = 26.dp, padding = 14.dp) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceAround
-                        ) {
-                            listOf(
-                                tr(settings, "repositories") to profile.publicRepos,
-                                tr(settings, "followers") to profile.followers,
-                                tr(settings, "following") to profile.following
-                            ).forEach { (label, value) ->
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(3.dp)
-                                ) {
-                                    LText(label.uppercase(appLocale(settings.language)), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 11, maxLines = 2)
-                                    LText(value.toString(), size = 24)
-                                }
-                            }
-                        }
-                    }
-                }
+            item {
+                NativeTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = tr(settings, "searchProjects"),
+                    leading = R.drawable.ic_ms_search,
+                    modifier = Modifier.testTag("projects-search")
+                )
             }
             if (state.loadingProjects && state.projects.isEmpty()) item { repeat(3) { ProjectSkeleton(settings.animations) } }
-            if (!state.loadingProjects && state.projects.isEmpty()) {
-                item { EmptyState(R.drawable.ic_ms_code, state.lastError ?: tr(settings, "noProjects")) }
-                item { LPrimaryButton(tr(settings, "retry"), { vm.refreshProjects() }) }
+            if (!state.loadingProjects && visibleProjects.isEmpty()) {
+                val emptyMessage = if (state.projects.isEmpty()) state.lastError ?: tr(settings, "noProjects") else tr(settings, "noResults")
+                item { EmptyState(R.drawable.ic_ms_code, emptyMessage) }
+                if (state.projects.isEmpty()) item { LPrimaryButton(tr(settings, "retry"), { vm.refreshProjects() }) }
             }
-            items(state.projects, key = { it.id }) { project ->
+            items(visibleProjects, key = { it.id }) { project ->
                 ProjectTile(project = project, onClick = { selected = project })
             }
             item { SocialFooter(settings) { openAppInfoDrawer() } }
@@ -1165,7 +1159,7 @@ fun CommunityScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, 
                 contentAlignment = Alignment.Center
             ) {
                 Column(
-                    modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imeNestedScroll(),
+                    modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     LCard(
@@ -1211,7 +1205,8 @@ fun CommunityScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, 
                                     }
                                 },
                                 modifier = Modifier.weight(1f),
-                                enabled = !busy && content.isNotBlank()
+                                enabled = !busy && content.isNotBlank(),
+                                loading = busy
                             )
                         }
                     }
@@ -1772,7 +1767,8 @@ fun SettingsDetailScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSt
                                 if (error == null) githubUsername = normalizedUsername
                             }
                         },
-                        enabled = !saving && validUsername
+                        enabled = !saving && validUsername,
+                        loading = saving
                     )
                 }
             }
@@ -1829,7 +1825,7 @@ fun SettingsDetailScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSt
                                     saveError = message
                                     saveStatus = if (message == null) tr(settings, "saved") else null
                                 }
-                            }, enabled = !saving && name.isNotBlank() && username.isNotBlank())
+                            }, enabled = !saving && name.isNotBlank() && username.isNotBlank(), loading = saving)
                         } else {
                             LPrimaryButton(tr(settings, "openPanel"), { nav.navigate("admin") })
                         }
@@ -2067,10 +2063,10 @@ fun LoginScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav:
     }
     Column(Modifier.fillMaxSize().imePadding()) {
         Spacer(Modifier.height(20.dp))
-        ScreenHeader(tr(settings, "login"), settings, vm)
+        ScreenHeader(tr(settings, "login"), settings, vm, modifier = Modifier.padding(horizontal = 18.dp))
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).verticalScroll(rememberScrollState()).imeNestedScroll(),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 LCard(radius = 32.dp, padding = 24.dp) {
@@ -2089,7 +2085,7 @@ fun LoginScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav:
                             busy = false
                             if (session == null) error = message
                         }
-                    }, enabled = !busy && username.isNotBlank() && password.isNotEmpty())
+                    }, enabled = !busy && username.isNotBlank() && password.isNotEmpty(), loading = busy)
                     TextButton(onClick = { nav.navigate("register") }) { LText("${tr(settings, "register")} →", color = MaterialTheme.colorScheme.primary, weight = FontWeight.Bold) }
                     BackPill(tr(settings, "back")) { nav.popBackStack() }
                 }
@@ -2109,10 +2105,10 @@ fun RegisterScreen(vm: AppViewModel, settings: AppSettings, nav: NavController) 
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize().imePadding()) {
         Spacer(Modifier.height(20.dp))
-        ScreenHeader(tr(settings, "registerTitle"), settings, vm)
+        ScreenHeader(tr(settings, "registerTitle"), settings, vm, modifier = Modifier.padding(horizontal = 18.dp))
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).verticalScroll(rememberScrollState()).imeNestedScroll(),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 LCard(radius = 32.dp, padding = 24.dp) {
@@ -2140,7 +2136,7 @@ fun RegisterScreen(vm: AppViewModel, settings: AppSettings, nav: NavController) 
                                 error = message
                             }
                         }
-                    }, enabled = !busy && name.isNotBlank() && username.isNotBlank() && password.isNotEmpty())
+                    }, enabled = !busy && name.isNotBlank() && username.isNotBlank() && password.isNotEmpty(), loading = busy)
                     TextButton(onClick = { nav.navigate("login") }) { LText("${tr(settings, "login")} →", color = MaterialTheme.colorScheme.primary) }
                     BackPill(tr(settings, "back")) { nav.popBackStack() }
                 }
@@ -2447,7 +2443,7 @@ fun AdminPostFormScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSta
             }
         } else {
             LazyColumn(
-                modifier = Modifier.fillMaxSize().imePadding().imeNestedScroll(),
+                modifier = Modifier.fillMaxSize().imePadding(),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 36.dp),
                 verticalArrangement = Arrangement.spacedBy(13.dp)
             ) {
@@ -2473,7 +2469,7 @@ fun AdminPostFormScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSta
                                 saving = false
                                 if (message == null) nav.navigate("admin/posts") { popUpTo("admin") { inclusive = false }; launchSingleTop = true } else error = message
                             }
-                        }, enabled = !saving && title.isNotBlank() && content.isNotBlank())
+                        }, enabled = !saving && title.isNotBlank() && content.isNotBlank(), loading = saving)
                         LSecondaryButton(tr(settings, "cancel")) { nav.popBackStack() }
                     }
                 }
@@ -2589,40 +2585,47 @@ private fun ContactDialog(vm: AppViewModel, settings: AppSettings, onClose: () -
         shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
         dragHandle = null
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().imePadding().fillMaxHeight(0.92f).padding(22.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                LText(tr(settings, "contactTitle"), size = 27, modifier = Modifier.weight(1f))
-                androidx.compose.material3.IconButton(onClick = { if (!sending) onClose() }, enabled = !sending) {
-                    MaterialSymbol(R.drawable.ic_ms_close, contentDescription = tr(settings, "close"), tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(26.dp))
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val maxSheetHeight = maxHeight * if (WindowInsets.isImeVisible) 0.94f else 0.72f
+            Column(
+                modifier = Modifier.fillMaxWidth().heightIn(max = maxSheetHeight).padding(22.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    LText(tr(settings, "contactTitle"), size = 27, modifier = Modifier.weight(1f))
+                    androidx.compose.material3.IconButton(onClick = { if (!sending) onClose() }, enabled = !sending) {
+                        MaterialSymbol(R.drawable.ic_ms_close, contentDescription = tr(settings, "close"), tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(26.dp))
+                    }
                 }
-            }
-            Column(modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).imeNestedScroll(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                NativeTextField(name, { name = it.take(100) }, tr(settings, "name"))
-                NativeTextField(email, { email = it.take(254) }, tr(settings, "email"))
-                NativeTextField(subject, { subject = it.take(180) }, tr(settings, "subject"))
-                NativeTextField(message, { message = it.take(8000) }, tr(settings, "message"), multiline = true, minLines = 6)
-                status?.let { LText(it, color = if (it == tr(settings, "sent")) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error, size = 12) }
-                LPrimaryButton(
-                    if (sending) tr(settings, "sending") else tr(settings, "send"),
-                    onClick = {
-                        sending = true
-                        status = null
-                        vm.sendContactEmail(name, email, subject, message) { error ->
-                            sending = false
-                            if (error == null) {
-                                status = tr(settings, "sent")
-                                name = ""
-                                email = ""
-                                subject = ""
-                                message = ""
-                            } else status = error
-                        }
-                    },
-                    enabled = !sending && name.isNotBlank() && email.contains("@") && message.isNotBlank()
-                )
+                Column(
+                    modifier = Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    NativeTextField(name, { name = it.take(100) }, tr(settings, "name"))
+                    NativeTextField(email, { email = it.take(254) }, tr(settings, "email"))
+                    NativeTextField(subject, { subject = it.take(180) }, tr(settings, "subject"))
+                    NativeTextField(message, { message = it.take(8000) }, tr(settings, "message"), multiline = true, minLines = 6)
+                    status?.let { LText(it, color = if (it == tr(settings, "sent")) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error, size = 12) }
+                    LPrimaryButton(
+                        if (sending) tr(settings, "sending") else tr(settings, "send"),
+                        onClick = {
+                            sending = true
+                            status = null
+                            vm.sendContactEmail(name, email, subject, message) { error ->
+                                sending = false
+                                if (error == null) {
+                                    status = tr(settings, "sent")
+                                    name = ""
+                                    email = ""
+                                    subject = ""
+                                    message = ""
+                                } else status = error
+                            }
+                        },
+                        enabled = !sending && name.isNotBlank() && email.contains("@") && message.isNotBlank(),
+                        loading = sending
+                    )
+                }
             }
         }
     }
