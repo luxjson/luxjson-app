@@ -1,6 +1,7 @@
 package com.luxjson.ui
 
 import android.content.ClipData
+import androidx.activity.compose.BackHandler
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
@@ -63,6 +64,7 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.LaunchedEffect
@@ -73,6 +75,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -118,6 +121,8 @@ import java.time.format.FormatStyle
 import java.util.Locale
 
 private fun tr(settings: AppSettings, key: String) = Texts.get(settings.language, key)
+
+private val LocalOpenAppInfoDrawer = staticCompositionLocalOf<() -> Unit> { {} }
 
 private fun appLocale(language: String): Locale = when (language) {
     "pt" -> Locale.forLanguageTag("pt-BR")
@@ -167,26 +172,17 @@ private fun ScreenHeader(
     vm: AppViewModel,
     showActions: Boolean = true
 ) {
-    var infoVisible by rememberSaveable { mutableStateOf(false) }
+    val openAppInfoDrawer = LocalOpenAppInfoDrawer.current
     var contactVisible by rememberSaveable { mutableStateOf(false) }
     AppHeader(
         title = title,
         contactLabel = tr(settings, "contact"),
         infoLabel = tr(settings, "info"),
         onContact = { contactVisible = true },
-        onInfo = { infoVisible = true },
+        onInfo = { openAppInfoDrawer() },
         showActions = showActions,
         modifier = Modifier.padding(horizontal = 18.dp)
     )
-    if (infoVisible) {
-        InfoDialog(
-            title = tr(settings, "appName"),
-            description = tr(settings, "infoText"),
-            closeLabel = tr(settings, "close"),
-            repositoryLabel = tr(settings, "repository"),
-            onClose = { infoVisible = false }
-        )
-    }
     if (contactVisible) ContactDialog(vm = vm, settings = settings, onClose = { contactVisible = false })
 }
 
@@ -280,6 +276,44 @@ private fun AppInfoDrawerSheet(
     }
 }
 
+
+@Composable
+fun AppInfoDrawerHost(
+    settings: AppSettings,
+    content: @Composable () -> Unit
+) {
+    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
+    val openExternal = rememberOpenExternal()
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        ModalNavigationDrawer(
+            drawerState = drawerState,
+            gesturesEnabled = false,
+            drawerContent = {
+                AppInfoDrawerSheet(
+                    settings = settings,
+                    onClose = { scope.launch { drawerState.close() } },
+                    onRepository = {
+                        openExternal("https://github.com/luxjson/luxjson-app")
+                        scope.launch { drawerState.close() }
+                    }
+                )
+            },
+            scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.38f)
+        ) {
+            CompositionLocalProvider(
+                LocalOpenAppInfoDrawer provides { scope.launch { drawerState.open() } },
+                content = content
+            )
+        }
+
+        BackHandler(enabled = drawerState.isOpen) {
+            scope.launch { drawerState.close() }
+        }
+    }
+}
+
 @Composable
 fun HomeScreen(
     vm: AppViewModel,
@@ -290,23 +324,7 @@ fun HomeScreen(
     val openExternal = rememberOpenExternal()
     var contact by rememberSaveable { mutableStateOf(false) }
     var selectedProject by remember { mutableStateOf<Project?>(null) }
-    val infoDrawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
-    val drawerScope = rememberCoroutineScope()
-    ModalNavigationDrawer(
-        drawerState = infoDrawerState,
-        gesturesEnabled = false,
-        drawerContent = {
-            AppInfoDrawerSheet(
-                settings = settings,
-                onClose = { drawerScope.launch { infoDrawerState.close() } },
-                onRepository = {
-                    openExternal("https://github.com/luxjson/luxjson-app")
-                    drawerScope.launch { infoDrawerState.close() }
-                }
-            )
-        },
-        scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.38f)
-    ) {
+    val openAppInfoDrawer = LocalOpenAppInfoDrawer.current
     PullToRefreshBox(
         isRefreshing = state.loadingHome,
         onRefresh = { vm.loadHome() },
@@ -323,7 +341,7 @@ fun HomeScreen(
                 contactLabel = tr(settings, "contact"),
                 infoLabel = tr(settings, "info"),
                 onContact = { contact = true },
-                onInfo = { drawerScope.launch { infoDrawerState.open() } },
+                onInfo = { openAppInfoDrawer() },
                 modifier = Modifier.fillMaxWidth()
             )
         }
@@ -428,13 +446,12 @@ fun HomeScreen(
                 }
             }
         }
-        item { SocialFooter(settings) { drawerScope.launch { infoDrawerState.open() } } }
+        item { SocialFooter(settings) { openAppInfoDrawer() } }
     }
     selectedProject?.let { project ->
         ProjectDialog(project, settings) { selectedProject = null }
     }
     if (contact) ContactDialog(vm = vm, settings = settings, onClose = { contact = false })
-    }
     }
 }
 
@@ -552,7 +569,7 @@ private fun PortfolioSectionHeader(title: String, description: String) {
 @Composable
 fun ProjectsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav: NavController) {
     var selected by remember { mutableStateOf<Project?>(null) }
-    var info by rememberSaveable { mutableStateOf(false) }
+    val openAppInfoDrawer = LocalOpenAppInfoDrawer.current
     LaunchedEffect(Unit) { if (state.projects.isEmpty() && !state.loadingProjects) vm.refreshProjects() }
 
     PullToRefreshBox(
@@ -600,20 +617,11 @@ fun ProjectsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
             items(state.projects, key = { it.id }) { project ->
                 ProjectTile(project = project, onClick = { selected = project })
             }
-            item { SocialFooter(settings) { info = true } }
+            item { SocialFooter(settings) { openAppInfoDrawer() } }
         }
     }
 
     selected?.let { project -> ProjectDialog(project, settings, onClose = { selected = null }) }
-    if (info) {
-        InfoDialog(
-            title = tr(settings, "appName"),
-            description = tr(settings, "infoText"),
-            closeLabel = tr(settings, "close"),
-            repositoryLabel = tr(settings, "repository"),
-            onClose = { info = false }
-        )
-    }
 }
 
 @Composable
@@ -1319,7 +1327,7 @@ fun SettingsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
         modifier = Modifier.fillMaxSize()
     ) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize().imeNestedScroll(),
+        modifier = Modifier.fillMaxSize().imePadding(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = if (imeVisible) 24.dp else 135.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
