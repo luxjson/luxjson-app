@@ -1790,7 +1790,9 @@ private fun ChoiceRow(settings: AppSettings, values: List<String>, selected: Str
 @Composable
 private fun ChoiceOption(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Surface(
-        modifier = modifier.clip(RoundedCornerShape(20.dp)).clickable(onClick = onClick),
+        modifier = modifier.heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
         shape = RoundedCornerShape(20.dp),
         color = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
         border = BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
@@ -1959,7 +1961,7 @@ private fun NativeTextField(
 @Composable
 private fun ExternalRow(label: String, url: String, open: (String) -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).clickable { open(url) }.padding(vertical = 12.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(15.dp)).clickable(role = Role.Button) { open(url) }.padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
