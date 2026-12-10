@@ -768,3 +768,23 @@ CONTINUATION UPDATE — 2026-12-10 (CI #438 RESULTS, TEST SEMANTICS FIX, RELEASE
 - CI #441 / run 48563717877 started on d78cec5aca2e938d28f2dc3dae05c8ceaeff739f. It was in progress at the time of this note, still in Android SDK install / pre-build. README commit cf719b38e440a45a2a872fb3d54eab5a2453eee2 is docs-only and triggers a new PR CI run due current workflow. Inspect the latest run on the current PR HEAD; do not treat #441 as validating the subsequent README commit.
 - RELEASE BLOCKER: no EAS keystore was downloaded or available in the repo/session. Production certificate continuity is still unverified. Before public update distribution, retrieve the existing production EAS keystore via EAS CLI, compare its cert to the existing GitHub APK with apksigner, and configure the four private LUXJSON_ANDROID_* values securely.
 - PR #3 remains OPEN/DRAFT. No merge and no edits to main.
+
+
+CONTINUATION UPDATE — 2026-12-10 (RESTORE CONNECTIONS / CONFIGURABLE GITHUB PROFILE)
+- Compared the actual native settings implementation with the exact React sources on `main`: `app/(tabs)/settings.jsx`, `app/settings/[section].jsx`, `app/(tabs)/index.jsx`, `app/(tabs)/projects.jsx`, `lib/github.js`, `lib/itch.js`, and `lib/storage.js`.
+- Found a missing parity flow in the effective Kotlin branch: the Settings list omitted `connections`, LuxjsonApp did not allow `settings/connections`, and `AppViewModel.loadHome()` was hardcoded to `PORTFOLIO_GITHUB_USER = "luxjson"`. In React, Connections lets the user edit the GitHub username and both Home and Projects fetch that stored profile/repository list.
+- Restored the existing behavior without changing the API:
+  - app/src/main/kotlin/com/luxjson/data/AppModels.kt — `AppSettings.githubUsername` defaults to `luxjson`. Commit 8df32516cedc0c9e3c9df6c24ca7b53545fe7aba.
+  - app/src/main/kotlin/com/luxjson/data/GithubUsernamePolicy.kt — pure normalization/validation for GitHub usernames (optional leading @, trim, max 39 ASCII letters/digits and single hyphen-separated segments; blank resets to `luxjson`). Commit d80380d2786b01f3de8b81150c71eff080e7cb7c.
+  - app/src/test/kotlin/com/luxjson/data/GithubUsernamePolicyTest.kt — tests defaults, trim/@ normalization, length boundary, and rejects path/host/query/invalid-hyphen/Unicode input. Commit 5bb0b6ae881438f1a6afbb468becbbfb77e0ea41.
+  - app/src/main/kotlin/com/luxjson/data/SettingsRepository.kt — stores the preference in DataStore and validates before saving. Commit a70f20bde33006b4a5fd7f91960273de0beb6c72.
+  - app/src/main/kotlin/com/luxjson/viewmodel/AppViewModel.kt — Home and Projects now use the configured username; saving Connections persists it and refreshes both GitHub profile and repository data. Removed the hardcoded portfolio username. Commit 7d51d5f790d9475b51bb93dfec1de158ad2635de.
+  - app/src/main/kotlin/com/luxjson/ui/Screens.kt — restored Connections tile and detail card with GitHub username, safe profile link, local validation, and Save status. Commit 5063d1cc0a6999bdb8675595dad596d8e7677eba.
+  - app/src/main/kotlin/com/luxjson/ui/LuxjsonApp.kt — allowed `connections` in the Settings detail route. Commit 92f53eba2c5032543e0dc1a3ac9b82b4e3594722.
+  - app/src/main/kotlin/com/luxjson/ui/Texts.kt — added Connections and GitHub profile labels/errors for pt/en/es/fr/de/it. Commit f1f85134b63798944ad0d7365de47363850fb778.
+  - app/src/test/kotlin/com/luxjson/ui/TextsTest.kt — every new label must resolve directly for all six languages. Commit 923fc665f66dbebc58ee054bf607f7e7c1fb590a.
+  - app/src/androidTest/kotlin/com/luxjson/NavigationSmokeTest.kt — added Connections navigation/profile-link smoke coverage (8 total instrumentation tests). Commit 3dde2358962b77859652683058f661c386f05cb9.
+- The React Connections screen exposes the GitHub username field and save action; its itch username/API-key values are never exposed as editable fields in the visible Connections card. The native implementation therefore restores the visible, used GitHub flow and does not clear or overwrite any hidden itch credential when saving GitHub settings.
+- CI #441 rerun attempt 2 on pre-Connections SHA d78cec5aca2e938d28f2dc3dae05c8ceaeff739f passed JVM tests and Debug/Release compilation, then was still in the emulator stage when the Connections commits superseded it through branch concurrency. Do not count its instrumented result as validating this new Connections code.
+- A fresh full Native Android CI run is required for the current HEAD. Require JVM tests, Debug/Release, all 8 Compose instrumented tests, standalone APK installation/launch, resumed Activity and fatal-startup scan.
+- PR #3 remains OPEN/DRAFT. No merge and no changes to `main`.
