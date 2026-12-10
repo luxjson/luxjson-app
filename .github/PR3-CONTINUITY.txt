@@ -745,3 +745,26 @@ CONTINUATION UPDATE — 2026-12-10 (GLOBAL INFO DRAWER + SETTINGS IME + MATERIAL
   - https://developer.android.com/develop/ui/compose/components/drawer (ModalNavigationDrawer, DrawerState, gesturesEnabled and coroutine-controlled open/close).
 - Full validation is pending after these three code/test commits. Inspect the new Native Android CI run and require JVM tests, Debug + Release builds, all seven instrumentation tests, standalone Debug APK installation/launch, resumed MainActivity and fatal-log scan to pass.
 - PR #3 remains OPEN/DRAFT; do not merge. Physical-device/Android 17, foldable/DeX, production signing-certificate continuity and authenticated live write-flow tests remain separate validation blockers.
+
+
+CONTINUATION UPDATE — 2026-12-10 (CI #438 RESULTS, TEST SEMANTICS FIX, RELEASE SIGNING SUPPORT)
+- Re-read CI #438 / run 48560915882 and downloaded test-report artifact 16413014905 plus startup diagnostic artifact 16412284749.
+- Exact CI #438 result: JVM tests and Debug/Release builds passed; all 7 instrumentation tests compiled but 5 failed. The standalone Debug APK installed and started MainActivity successfully (am start Status: ok, com.luxjson/.MainActivity); no startup crash was found. The failures were in Settings/tab navigation selection and the drawer closed-state assertion, not APK startup.
+- Updated app/src/androidTest/kotlin/com/luxjson/NavigationSmokeTest.kt:
+  - navigationItem() now queries the merged Compose semantics tree by stable testTag (default tree), so click/selected semantics are read from the same clickable tab node.
+  - Both drawer Back assertions now wait for the REPOSITORY item to become not displayed rather than demanding that ModalNavigationDrawer removes its content from the semantics tree while closed.
+  - The 7 test methods remain; no tests were removed or skipped.
+  - First correction commit 8365e026a762449b0551eba95e7bdfac673556ab; second drawer assertion correction commit 719acde48b6e4110168fb1ca56836b060d2caca5.
+- Added optional production Release signing support in app/build.gradle.kts, commit d78cec5aca2e938d28f2dc3dae05c8ceaeff739f:
+  - Reads LUXJSON_ANDROID_STORE_FILE, LUXJSON_ANDROID_STORE_PASSWORD, LUXJSON_ANDROID_KEY_ALIAS and LUXJSON_ANDROID_KEY_PASSWORD from environment variables, Gradle properties or ignored local.properties.
+  - Requires all four values together and checks the keystore file exists. Uses a production signingConfig on Release when configured.
+  - Without credentials, assembleRelease remains useful for compilation/R8 verification but emits an explicit warning that its output is unsigned and must not be distributed.
+  - No signing secrets or keystore files were added to the repository.
+- Updated README.md with EAS production keystore retrieval, private storage and certificate comparison instructions, plus the distinction between unsigned CI verification and a publishable signed APK. Commit cf719b38e440a45a2a872fb3d54eab5a2453eee2.
+- Official docs referenced:
+  - Expo credentials download: https://docs.expo.dev/app-signing/app-credentials/ and https://docs.expo.dev/app-signing/syncing-credentials/
+  - Android Gradle signing config: https://developer.android.com/build/building-cmdline
+  - Compose merged semantics and visibility assertions: https://developer.android.com/develop/ui/compose/testing/semantics and https://developer.android.com/reference/kotlin/androidx/compose/ui/test/package-summary.html
+- CI #441 / run 48563717877 started on d78cec5aca2e938d28f2dc3dae05c8ceaeff739f. It was in progress at the time of this note, still in Android SDK install / pre-build. README commit cf719b38e440a45a2a872fb3d54eab5a2453eee2 is docs-only and triggers a new PR CI run due current workflow. Inspect the latest run on the current PR HEAD; do not treat #441 as validating the subsequent README commit.
+- RELEASE BLOCKER: no EAS keystore was downloaded or available in the repo/session. Production certificate continuity is still unverified. Before public update distribution, retrieve the existing production EAS keystore via EAS CLI, compare its cert to the existing GitHub APK with apksigner, and configure the four private LUXJSON_ANDROID_* values securely.
+- PR #3 remains OPEN/DRAFT. No merge and no edits to main.
