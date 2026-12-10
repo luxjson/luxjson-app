@@ -1790,6 +1790,14 @@ object Texts {
             "de" to "Aktuelle Projekte",
             "it" to "Progetti recenti"
         )[language]
+        "searchProjects" -> mapOf(
+            "pt" to "Buscar projetos",
+            "en" to "Search projects",
+            "es" to "Buscar proyectos",
+            "fr" to "Rechercher des projets",
+            "de" to "Projekte suchen",
+            "it" to "Cerca progetti"
+        )[language]
         else -> null
     }
 
