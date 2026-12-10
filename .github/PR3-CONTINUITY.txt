@@ -381,3 +381,26 @@ CONTINUATION UPDATE — 2026-12-10 (BLOCK 4 — COMMUNITY REPORT AND LIKE PARITY
 - Added CommunityLikeResult and CommunityPost.withLikeResult in AppModels.kt, plus JVM coverage for wrapped/root response payloads, unlike/zero count and invalid/missing fields. Added new report/like/error keys to TextsTest coverage across all six locales.
 - The new Community block requires a fresh full CI before it can be marked validated. Code and tests are committed in the SHA immediately following this continuity entry.
 - PR #3 remains OPEN/DRAFT, not merged; main untouched.
+
+
+CONTINUATION UPDATE — 2026-12-10 (CI #380 COMPLETE — COMMUNITY ACTION PARITY VERIFIED)
+- Run #380: https://github.com/luxjson/luxjson-app/actions/runs/48443254567, completed SUCCESS on commit 637ee2235f309b17a4be7767a1fec51404f1f0f2.
+- All workflow steps succeeded: JDK/Gradle/Android SDK setup, unit tests, Debug + Release build, emulator instrumentation, standalone APK startup, diagnostic collection and artifact uploads.
+- JVM unit tests: 16 total, zero failures/errors/skipped:
+  - ApiPathPolicyTest: 1
+  - CommunityLikeResultTest: 3
+  - ReleasePolicyTest: 4
+  - BlogContentNormalizerTest: 7
+  - TextsTest: 1 (checks all listed labels are translated in all 6 supported languages, including the new Community report/like messages).
+- Android instrumentation: 3 tests, zero failures/errors/skipped (100%):
+  - horizontalSwipesChangePrimaryTabs
+  - nativeBackReturnsToPreviousSettingsDestination
+  - primaryTabsAndSettingsFlowsRender
+- Emulator log/activity diagnostics:
+  - package com.luxjson/.MainActivity is present as topResumedActivity and ResumedActivity; state reports RESUMED.
+  - zero FATAL EXCEPTION, Fatal signal, or Process: com.luxjson crash markers in startup/activity logs.
+  - screenshot luxjson-home.png included in startup diagnostics.
+- Artifacts: Debug APK 16352044007; Android test reports 16351764164; startup diagnostics 16351579338.
+- This validates compilation and the Community code paths at unit-test level. There is not yet a dedicated instrumented end-to-end test hitting the live Community API and simulating report/like on a real authenticated account; physical-device testing also remains outstanding.
+- PR #3 remains OPEN/DRAFT and unmerged. The branch is mergeable; main remains untouched.
+- Next audit block: finish side-by-side React/Kotlin parity check of Admin dashboard, posts list/form, reports, settings/account and modal actions. Prioritize functional mismatches; do not redesign or alter backend/API contracts without proof.
