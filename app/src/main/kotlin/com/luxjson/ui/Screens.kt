@@ -767,8 +767,8 @@ fun BlogDetailScreen(vm: AppViewModel, settings: AppSettings, slug: String, nav:
                 if (result != null) {
                     post = result
                     error = null
-                } else if (post == null) {
-                    error = message
+                } else {
+                    error = message ?: tr(settings, "loadError")
                 }
                 loading = false
             }
@@ -816,6 +816,7 @@ fun BlogDetailScreen(vm: AppViewModel, settings: AppSettings, slug: String, nav:
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             LText(localizedDate(article.publishedAt, settings.language), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 11)
                             LText("$readMinutes ${tr(settings, "readMinutes")}", color = MaterialTheme.colorScheme.onSurfaceVariant, size = 11)
+                            error?.let { LText(it, color = MaterialTheme.colorScheme.error, size = 12) }
                             if (article.views > 0) {
                                 LText("${article.views} ${tr(settings, "views")}", color = MaterialTheme.colorScheme.onSurfaceVariant, size = 11)
                             }
@@ -1583,6 +1584,15 @@ fun SettingsDetailScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSt
                             SectionTitle(tr(settings, "myPosts"), size = 22)
                             if (state.loadingUserPosts) {
                                 repeat(2) { FeedSkeleton(settings.animations) }
+                            } else if (state.userPostsError != null) {
+                                LText(
+                                    state.userPostsError ?: tr(settings, "loadError"),
+                                    color = MaterialTheme.colorScheme.error,
+                                    size = 12
+                                )
+                                LSecondaryButton(tr(settings, "retry")) {
+                                    session.id?.let(vm::loadUserPosts)
+                                }
                             } else if (state.userPosts.isEmpty()) {
                                 LText(tr(settings, "noPosts"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 12)
                             } else {
@@ -1968,18 +1978,24 @@ fun AdminScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav:
         item { BackPill(tr(settings, "back"), { nav.popBackStack() }) }
         item { SectionTitle(tr(settings, "adminDashboard"), "${tr(settings, "hello")}, ${state.session?.username ?: "Admin"}.") }
         if (state.loadingAdmin) item { repeat(2) { FeedSkeleton(settings.animations) } }
-        if (!state.loadingAdmin) item {
+        if (!state.loadingAdmin && state.lastError == null) item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 QuickStat(R.drawable.ic_ms_article, state.adminStats.published.toString(), tr(settings, "posts"), Modifier.weight(1f))
                 QuickStat(R.drawable.ic_ms_visibility, state.adminStats.views.toString(), tr(settings, "postViews"), Modifier.weight(1f))
                 QuickStat(R.drawable.ic_ms_article, state.adminStats.posts.toString(), tr(settings, "allPostsTitle"), Modifier.weight(1f))
             }
         }
+        if (!state.loadingAdmin && state.lastError != null) item {
+            LCard(radius = 28.dp, padding = 19.dp) {
+                LText(state.lastError ?: tr(settings, "loadError"), color = MaterialTheme.colorScheme.error, size = 13)
+                LSecondaryButton(tr(settings, "retry")) { vm.loadAdminDashboard() }
+            }
+        }
         item {
             LCard(radius = 28.dp, padding = 19.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     LText(tr(settings, "reportedPosts"), size = 22)
-                    SmallTag(state.reportedPosts.size.toString())
+                    SmallTag(if (state.loadingAdmin || state.lastError != null) "—" else state.reportedPosts.size.toString())
                 }
                 LPrimaryButton(tr(settings, "reportedPosts"), { nav.navigate("admin/reports") })
             }
@@ -2008,7 +2024,7 @@ fun AdminScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav:
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
                 }
-                if (state.adminPosts.isEmpty() && !state.loadingAdmin) {
+                if (state.adminPosts.isEmpty() && !state.loadingAdmin && state.lastError == null) {
                     LText(tr(settings, "noPosts"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 12)
                 }
             }
