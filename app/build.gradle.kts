@@ -20,6 +20,39 @@ fun nativeBuildConfig(name: String): String {
     return "\"$escaped\""
 }
 
+fun nativeBuildSetting(name: String): String =
+    System.getenv(name)
+        ?: providers.gradleProperty(name).orNull
+        ?: nativeLocalProperties.getProperty(name).orEmpty()
+
+val releaseStoreFilePath = nativeBuildSetting("LUXJSON_ANDROID_STORE_FILE")
+val releaseStorePassword = nativeBuildSetting("LUXJSON_ANDROID_STORE_PASSWORD")
+val releaseKeyAlias = nativeBuildSetting("LUXJSON_ANDROID_KEY_ALIAS")
+val releaseKeyPassword = nativeBuildSetting("LUXJSON_ANDROID_KEY_PASSWORD")
+val releaseSigningInputs = listOf(
+    releaseStoreFilePath,
+    releaseStorePassword,
+    releaseKeyAlias,
+    releaseKeyPassword
+)
+val hasAnyReleaseSigningInput = releaseSigningInputs.any(String::isNotBlank)
+val hasAllReleaseSigningInputs = releaseSigningInputs.all(String::isNotBlank)
+
+if (hasAnyReleaseSigningInput && !hasAllReleaseSigningInputs) {
+    throw GradleException(
+        "Release signing is partially configured. Provide all four LUXJSON_ANDROID_* signing values."
+    )
+}
+
+val releaseSigningConfigured = hasAllReleaseSigningInputs
+val releaseStoreFile = if (releaseSigningConfigured) rootProject.file(releaseStoreFilePath) else null
+if (releaseStoreFile != null && !releaseStoreFile.isFile) {
+    throw GradleException("LUXJSON_ANDROID_STORE_FILE does not point to an existing keystore file.")
+}
+if (!releaseSigningConfigured) {
+    logger.warn("Release signing is not configured; assembleRelease will produce an unsigned APK for build verification only.")
+}
+
 android {
     namespace = "com.luxjson"
     compileSdk {
@@ -47,6 +80,17 @@ android {
         buildConfig = true
     }
 
+    signingConfigs {
+        if (releaseSigningConfigured) {
+            create("production") {
+                storeFile = releaseStoreFile
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -62,6 +106,9 @@ android {
         debug { isMinifyEnabled = false }
         release {
             isMinifyEnabled = true
+            if (releaseSigningConfigured) {
+                signingConfig = signingConfigs.getByName("production")
+            }
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
