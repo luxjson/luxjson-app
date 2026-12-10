@@ -53,6 +53,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.ui.res.painterResource
 import com.luxjson.R
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -161,8 +162,8 @@ fun AppHeader(
         LText(title, size = 25)
         if (showActions) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                HeaderIcon(R.drawable.ic_ms_mail, contactLabel, onContact, actionBackground, actionForeground)
-                HeaderIcon(R.drawable.ic_ms_info, infoLabel, onInfo, actionBackground, actionForeground)
+                HeaderIcon(R.drawable.ic_ms_mail, contactLabel, onContact, actionBackground, actionForeground, "header-contact")
+                HeaderIcon(R.drawable.ic_ms_info, infoLabel, onInfo, actionBackground, actionForeground, "header-information")
             }
         }
     }
@@ -174,10 +175,11 @@ private fun HeaderIcon(
     description: String,
     onClick: () -> Unit,
     background: Color,
-    foreground: Color
+    foreground: Color,
+    testTag: String
 ) {
     Box(
-        modifier = Modifier.size(48.dp).clickable(role = Role.Button, onClick = onClick),
+        modifier = Modifier.testTag(testTag).size(48.dp).clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Surface(
