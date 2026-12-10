@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ShortNavigationBar
@@ -117,12 +116,13 @@ fun LuxjsonApp(viewModel: AppViewModel, settings: AppSettings, uiState: com.luxj
                 if (showNavigation && !expandedWindow && !WindowInsets.isImeVisible) {
                     val floating = settings.navigationStyle == "floating"
                     ShortNavigationBar(
-                        modifier = Modifier
-                            .width(maxWidth)
-                            .then(
-                                if (floating) Modifier.padding(horizontal = 16.dp, vertical = 7.dp)
-                                else Modifier
-                            ),
+                        // Keep minWidth loose: EqualWeight divides maxWidth among items.
+                        // Forcing minWidth to the full bar width makes every item full-width.
+                        modifier = if (floating) {
+                            Modifier.padding(horizontal = 16.dp, vertical = 7.dp)
+                        } else {
+                            Modifier
+                        },
                         containerColor = if (floating) {
                             Color.Transparent
                         } else {
