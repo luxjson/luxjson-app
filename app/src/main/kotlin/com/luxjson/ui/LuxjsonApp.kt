@@ -186,7 +186,11 @@ fun LuxjsonApp(viewModel: AppViewModel, settings: AppSettings, uiState: com.luxj
                                         Column(
                                             modifier = Modifier.weight(1f).fillMaxHeight()
                                                 .clip(CircleShape)
-                                                .clickable { navigateToTab(tab.route) },
+                                                .selectable(
+                                                    selected = selected,
+                                                    role = Role.Tab,
+                                                    onClick = { navigateToTab(tab.route) }
+                                                ),
                                             horizontalAlignment = Alignment.CenterHorizontally,
                                             verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
                                         ) {
