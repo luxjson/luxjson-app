@@ -445,3 +445,11 @@ CONTINUATION UPDATE — 2026-12-09 (BLOCK 6 — MATERIAL SYMBOL BUILD FIX + KEYB
   - https://developer.android.com/develop/ui/compose/text/user-input
 - This block remains UNVALIDATED until current HEAD passes unit tests, Debug/Release compilation, instrumented navigation/back/swipe and keyboard-focused form assertions, and standalone APK installation/startup.
 - PR #3 remains OPEN/DRAFT; no merge; main is untouched.
+
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 6 — IMPLEMENTATION COMMITS)
+- Application/keyboard implementation commit: 01d2a274f9a7436c22f65c98bd593868473b23f7.
+- Keyboard instrumentation refinement commit: 35a7bea2734b5f7584252d02f1d71b2e61dfad07.
+- The unresolved HeaderMaterialSymbol references from CI #384 were corrected to the existing HeaderIcon component.
+- Keyboard coverage now includes Login and Register focused fields plus the Contact bottom sheet's Message and Send controls. Test selectors/scroll operations assert the later controls remain reachable after focusing an input.
+- The keyboard changes remain UNVALIDATED until the full CI on the current branch head passes. Keep the PR open/draft; never modify main.
