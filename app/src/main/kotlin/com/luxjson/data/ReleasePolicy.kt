@@ -1,6 +1,7 @@
 package com.luxjson.data
 
 import java.net.URI
+import java.util.Locale
 
 object ReleasePolicy {
     private const val MAX_APK_BYTES = 200L * 1024L * 1024L
@@ -13,7 +14,7 @@ object ReleasePolicy {
 
     fun isTrustedReleaseRedirect(url: String): Boolean {
         val parsed = runCatching { URI(url) }.getOrNull() ?: return false
-        val host = parsed.host?.lowercase() ?: return false
+        val host = parsed.host?.lowercase(Locale.ROOT) ?: return false
         return parsed.scheme.equals("https", ignoreCase = true) &&
             host in trustedReleaseRedirectHosts &&
             parsed.userInfo == null &&

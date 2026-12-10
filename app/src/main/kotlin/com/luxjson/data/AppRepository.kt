@@ -233,7 +233,7 @@ class AppRepository(context: Context) {
 
         var url = update.assetUrl.toHttpUrlOrNull()
             ?: throw IOException("The release download URL is invalid.")
-        require(url.scheme == "https" && url.host == "github.com" && url.username.isEmpty() && url.password.isEmpty()) {
+        require(url.scheme == "https" && url.host == "github.com" && url.port == 443 && url.username.isEmpty() && url.password.isEmpty()) {
             "The initial release URL is not a trusted GitHub URL."
         }
         require(url.encodedPath.startsWith("/luxjson/luxjson-app/releases/download/")) {

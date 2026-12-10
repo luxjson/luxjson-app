@@ -311,3 +311,15 @@ CONTINUATION UPDATE — 2026-12-09 (BLOCK 3 — SOCIAL BRAND ICON PARITY)
 - Source comparison: app/(tabs)/index.jsx, components/BrandIconButton.jsx and components/IconButton.jsx at audit/mobile-functional-fixes-20261207.
 - CI run 48431104689 attempt 1 failed before Gradle compilation while resolving the Compose plugin; official JetBrains docs and Plugin Portal confirm Kotlin/Compose plugin 2.5.0 is published and supported with Gradle 9.6 and AGP 9.4.0. Attempt 2 was queued/running when this visual correction was prepared; this commit will trigger a fresh CI against the final code head.
 - Navigation predictive-back callbacks and the Home social icon parity changes both remain UNVALIDATED until the next full CI run. PR #3 remains OPEN/DRAFT; no merge and main untouched.
+
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 3 — SYSTEM BAR CONTRAST + RELEASE REDIRECT HARDENING)
+- Code commit: e469bd084dc88d3105bc4e875509d894cbd47c47.
+- app/src/main/kotlin/com/luxjson/ui/theme/LuxTheme.kt: added a theme-aware SideEffect using WindowCompat.getInsetsController() so status-bar and navigation-bar icon contrast follows light/dark mode. The previous emulator screenshot showed white status icons over the very light Home background; this corrects that accessibility/visibility problem without changing screen layout or colors.
+- app/src/main/kotlin/com/luxjson/data/AppRepository.kt: adds an explicit identifying User-Agent to GitHub's REST release lookup; constrains the initial asset URL to HTTPS GitHub on the standard port and delegates every redirect to the centralized allow-list validator.
+- app/src/main/kotlin/com/luxjson/data/ReleasePolicy.kt: centralizes trusted redirect host/HTTPS/no-userinfo/443 validation and makes malformed numeric version tags fail closed rather than throwing on integer overflow.
+- app/src/test/kotlin/com/luxjson/data/ReleasePolicyTest.kt: covers allowed GitHub release/CDN HTTPS redirects, rejects HTTP/untrusted host/custom port/userinfo and malformed versions.
+- app/src/test/kotlin/com/luxjson/ui/TextsTest.kt: adds missing coverage for the two source-referenced labels demo and viewAll across all six languages.
+- This log update itself is the follow-up commit that records the code commit SHA. The new build, unit tests, emulator instrumentation and standalone APK startup must all pass before this block is marked validated.
+- Prior CI run #372 (48438177958) was running on the preceding social-brand commit and is superseded by this commit. Do not count it as validation of the current head.
+- PR #3 remains OPEN/DRAFT; do not merge and keep main untouched.

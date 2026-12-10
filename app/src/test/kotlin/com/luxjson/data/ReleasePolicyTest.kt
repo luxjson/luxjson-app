@@ -39,7 +39,7 @@ class ReleasePolicyTest {
         assertTrue(ReleasePolicy.isTrustedReleaseRedirect("https://release-assets.githubusercontent.com/assets/file.apk?token=abc"))
         assertTrue(ReleasePolicy.isTrustedReleaseRedirect("https://objects.githubusercontent.com/assets/file.apk"))
         assertTrue(ReleasePolicy.isTrustedReleaseRedirect("https://github-releases.githubusercontent.com/assets/file.apk"))
-        assertTrue(ReleasePolicy.isTrustedReleaseRedirect("https://github.com/luxjson/luxjson-app/releases/download/1.0.3/app.apk:443"))
+        assertTrue(ReleasePolicy.isTrustedReleaseRedirect("https://github.com:443/luxjson/luxjson-app/releases/download/1.0.3/app.apk"))
 
         assertFalse(ReleasePolicy.isTrustedReleaseRedirect("http://release-assets.githubusercontent.com/assets/file.apk"))
         assertFalse(ReleasePolicy.isTrustedReleaseRedirect("https://attacker.example/assets/file.apk"))
