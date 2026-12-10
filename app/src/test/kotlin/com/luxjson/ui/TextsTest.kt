@@ -186,6 +186,7 @@ class TextsTest {
         "saved",
         "saving",
         "searchSettings",
+        "searchProjects",
         "seeWhatBuilding",
         "send",
         "sending",
