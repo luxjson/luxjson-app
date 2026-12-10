@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.printToLog
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.isNotDisplayed
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
@@ -32,8 +33,7 @@ class NavigationSmokeTest {
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     private fun navigationItem(destination: String) = composeRule.onNodeWithTag(
-        "navigation-$destination",
-        useUnmergedTree = true
+        "navigation-$destination"
     )
 
     private fun waitForSelected(destination: String) {
@@ -217,8 +217,7 @@ class NavigationSmokeTest {
             composeRule.activity.onBackPressedDispatcher.onBackPressed()
         }
         composeRule.waitUntil(5_000) {
-            composeRule.onAllNodesWithText("REPOSITORY", substring = false)
-                .fetchSemanticsNodes().isEmpty()
+            composeRule.onNodeWithText("REPOSITORY", substring = false).isNotDisplayed()
         }
         composeRule.onNodeWithText("Quick access").assertIsDisplayed()
 
