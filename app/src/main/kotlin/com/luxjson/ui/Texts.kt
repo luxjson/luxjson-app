@@ -1657,6 +1657,46 @@ object Texts {
     )
 
     private fun extraLabel(language: String, key: String): String? = when (key) {
+        "connectionsTitle" -> mapOf(
+            "pt" to "Conexões",
+            "en" to "Connections",
+            "es" to "Conexiones",
+            "fr" to "Connexions",
+            "de" to "Verbindungen",
+            "it" to "Connessioni"
+        )[language]
+        "connectionsDesc" -> mapOf(
+            "pt" to "Configure o perfil do GitHub exibido no app.",
+            "en" to "Choose the GitHub profile shown in the app.",
+            "es" to "Configura el perfil de GitHub que se muestra en la aplicación.",
+            "fr" to "Configurez le profil GitHub affiché dans l’application.",
+            "de" to "Lege das in der App angezeigte GitHub-Profil fest.",
+            "it" to "Configura il profilo GitHub mostrato nell’app."
+        )[language]
+        "githubDesc" -> mapOf(
+            "pt" to "Nome de usuário usado para carregar seu perfil e seus projetos públicos.",
+            "en" to "The username used to load your profile and public repositories.",
+            "es" to "El nombre de usuario usado para cargar tu perfil y tus repositorios públicos.",
+            "fr" to "Le nom d’utilisateur utilisé pour charger votre profil et vos dépôts publics.",
+            "de" to "Der Benutzername zum Laden deines Profils und deiner öffentlichen Repositories.",
+            "it" to "Il nome utente usato per caricare il tuo profilo e i repository pubblici."
+        )[language]
+        "githubUsername" -> mapOf(
+            "pt" to "Nome de usuário do GitHub",
+            "en" to "GitHub username",
+            "es" to "Nombre de usuario de GitHub",
+            "fr" to "Nom d’utilisateur GitHub",
+            "de" to "GitHub-Benutzername",
+            "it" to "Nome utente GitHub"
+        )[language]
+        "invalidGithubUsername" -> mapOf(
+            "pt" to "Digite um nome de usuário válido do GitHub.",
+            "en" to "Enter a valid GitHub username.",
+            "es" to "Introduce un nombre de usuario válido de GitHub.",
+            "fr" to "Saisissez un nom d’utilisateur GitHub valide.",
+            "de" to "Gib einen gültigen GitHub-Benutzernamen ein.",
+            "it" to "Inserisci un nome utente GitHub valido."
+        )[language]
         "debug" -> mapOf(
             "pt" to "Depuração",
             "en" to "Debug",
