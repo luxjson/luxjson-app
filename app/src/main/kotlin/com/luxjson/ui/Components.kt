@@ -47,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.luminance
 import androidx.annotation.DrawableRes
 import androidx.compose.ui.res.painterResource
@@ -176,7 +177,7 @@ private fun HeaderIcon(
     foreground: Color
 ) {
     Box(
-        modifier = Modifier.size(48.dp).clickable(onClick = onClick),
+        modifier = Modifier.size(48.dp).clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Surface(
@@ -240,7 +241,7 @@ fun LSecondaryButton(
 @Composable
 fun BackPill(label: String, onClick: () -> Unit) {
     Box(
-        modifier = Modifier.heightIn(min = 48.dp).clickable(onClick = onClick),
+        modifier = Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.CenterStart
     ) {
         Surface(
@@ -268,7 +269,7 @@ fun QuickLink(
     modifier: Modifier = Modifier
 ) {
     LCard(
-        modifier = modifier.heightIn(min = 165.dp).clickable(onClick = onClick),
+        modifier = modifier.heightIn(min = 165.dp).clickable(role = Role.Button, onClick = onClick),
         radius = 26.dp,
         padding = 16.dp,
         contentSpacing = 8.dp
