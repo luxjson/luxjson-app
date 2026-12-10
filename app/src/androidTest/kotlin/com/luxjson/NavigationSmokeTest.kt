@@ -140,8 +140,11 @@ class NavigationSmokeTest {
     fun primaryTabsAndSettingsFlowsRender() {
         composeRule.onRoot().printToLog("NavigationSmokeTest.merged")
         composeRule.onRoot(useUnmergedTree = true).printToLog("NavigationSmokeTest.unmerged")
-        navigationItem("home").assertIsDisplayed()
+        listOf("home", "projects", "community", "blog", "settings").forEach { destination ->
+            navigationItem(destination).assertIsDisplayed()
+        }
 
+        navigationItem("home").assertIsDisplayed()
         navigationItem("projects").performClick()
         waitForSelected("projects")
         waitForTextToDisappear("Quick access")
