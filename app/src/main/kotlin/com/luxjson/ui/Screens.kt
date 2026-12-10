@@ -9,6 +9,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -1408,12 +1409,19 @@ fun SettingsDetailScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSt
             "appearance" -> {
                 item {
                     LCard(radius = 28.dp, padding = 19.dp) {
-                        LText(tr(settings, "materialYou"), weight = FontWeight.Bold)
-                        LText(tr(settings, "materialDesc"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 12)
-                        SwitchRow(settings, "materialYou", settings.materialYou) { vm.setMaterialYou(it) }
+                        SwitchRow(
+                            settings,
+                            "materialYou",
+                            settings.materialYou,
+                            description = tr(settings, "materialDesc")
+                        ) { vm.setMaterialYou(it) }
                         HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-                        LText(tr(settings, "amoledDesc"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 12)
-                        SwitchRow(settings, "amoled", settings.amoledMode) { vm.setAmoledMode(it) }
+                        SwitchRow(
+                            settings,
+                            "amoled",
+                            settings.amoledMode,
+                            description = tr(settings, "amoledDesc")
+                        ) { vm.setAmoledMode(it) }
                         HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
                         LText(tr(settings, "theme"), weight = FontWeight.Bold)
                         ChoiceRow(settings, listOf("system", "light", "dark"), settings.themeMode) { vm.setTheme(it) }
@@ -1593,9 +1601,9 @@ fun SettingsDetailScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSt
                         }
                         if (session.role == "user") {
                             LText(tr(settings, "fullName"), size = 12, weight = FontWeight.Bold)
-                            NativeTextField(name, { name = it.take(80) }, tr(settings, "fullName"))
+                            NativeTextField(name, { name = it.take(100) }, tr(settings, "fullName"))
                             LText(tr(settings, "username"), size = 12, weight = FontWeight.Bold)
-                            NativeTextField(username, { username = it.take(30) }, tr(settings, "username"))
+                            NativeTextField(username, { username = it.take(50) }, tr(settings, "username"))
                             LText(tr(settings, "avatarUrl"), size = 12, weight = FontWeight.Bold)
                             NativeTextField(avatar, { avatar = it.take(2048) }, tr(settings, "avatarUrl"))
                             saveError?.let { LText(it, color = MaterialTheme.colorScheme.error, size = 12) }
@@ -1805,13 +1813,28 @@ private fun ChoiceOption(label: String, selected: Boolean, modifier: Modifier = 
 }
 
 @Composable
-private fun SwitchRow(settings: AppSettings, key: String, value: Boolean, onChange: (Boolean) -> Unit) {
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+private fun SwitchRow(
+    settings: AppSettings,
+    key: String,
+    value: Boolean,
+    description: String? = null,
+    onChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .toggleable(value = value, role = Role.Switch, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
         Column(Modifier.weight(1f)) {
             LText(tr(settings, key), weight = FontWeight.Bold)
-            if (key == "animations") LText(tr(settings, "animations"), size = 11, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            description?.let {
+                LText(it, size = 11, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
-        Switch(checked = value, onCheckedChange = onChange)
+        Switch(checked = value, onCheckedChange = null)
     }
 }
 
@@ -2221,17 +2244,14 @@ fun AdminPostFormScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSta
                     LCard(radius = 28.dp, padding = 20.dp) {
                         SectionTitle(if (editingId == null) tr(settings, "createPost") else tr(settings, "editPost"), size = 25)
                         LText(tr(settings, "title"), size = 12, weight = FontWeight.Bold)
-                        NativeTextField(title, { title = it.take(160) }, tr(settings, "titlePlaceholder"))
+                        NativeTextField(title, { title = it.take(180) }, tr(settings, "titlePlaceholder"))
                         LText(tr(settings, "excerpt"), size = 12, weight = FontWeight.Bold)
-                        NativeTextField(excerpt, { excerpt = it.take(300) }, tr(settings, "excerptPlaceholder"), multiline = true, minLines = 2)
+                        NativeTextField(excerpt, { excerpt = it.take(500) }, tr(settings, "excerptPlaceholder"), multiline = true, minLines = 2)
                         LText(tr(settings, "cover"), size = 12, weight = FontWeight.Bold)
                         NativeTextField(cover, { cover = it.take(2048) }, "https://example.com/cover.jpg")
                         LText(tr(settings, "content"), size = 12, weight = FontWeight.Bold)
-                        NativeTextField(content, { content = it }, tr(settings, "contentPlaceholder"), multiline = true, minLines = 8)
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                            LText(tr(settings, "publishedLabel"), weight = FontWeight.Bold)
-                            Switch(checked = published, onCheckedChange = { published = it })
-                        }
+                        NativeTextField(content, { content = it.take(80_000) }, tr(settings, "contentPlaceholder"), multiline = true, minLines = 8)
+                        SwitchRow(settings, "publishedLabel", published) { published = it }
                         error?.let { LText(it, color = MaterialTheme.colorScheme.error, size = 12) }
                         LPrimaryButton(if (saving) tr(settings, "saving") else if (editingId == null) tr(settings, "create") else tr(settings, "update"), {
                             saving = true
