@@ -5,6 +5,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -27,6 +28,10 @@ import androidx.compose.ui.test.swipe
 class NavigationSmokeTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<MainActivity>()
+
+    private fun showImeAndWait() {
+        showImeAndWait()
+    }
 
     @Test
     fun horizontalSwipesChangePrimaryTabs() {
@@ -93,8 +98,11 @@ class NavigationSmokeTest {
     fun contactSheetKeepsMessageAndSendReachableWithKeyboard() {
         composeRule.onNodeWithContentDescription("chat", substring = true, ignoreCase = true).performClick()
         composeRule.onNodeWithText("NAME").performClick()
+        showImeAndWait()
+        composeRule.onNodeWithContentDescription("home", ignoreCase = true).assertDoesNotExist()
         composeRule.onNodeWithText("MESSAGE").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("SEND MESSAGE").performScrollTo().assertIsDisplayed()
+        pressBack()
     }
 
     @Test
@@ -118,6 +126,7 @@ class NavigationSmokeTest {
 
         composeRule.onNodeWithText("Customization").performScrollTo().performClick()
         composeRule.onNodeWithText("Uses Android 12+ dynamic colors when available.", substring = false).assertIsDisplayed()
+        composeRule.onAllNodesWithText("Material You", substring = false).assertCountEquals(1)
         composeRule.onNodeWithText("AMOLED mode").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Navigation").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Floating").performScrollTo().performClick()
@@ -137,11 +146,13 @@ class NavigationSmokeTest {
         composeRule.onNodeWithText("Login").assertIsDisplayed()
         composeRule.onNodeWithText("Login").performClick()
         composeRule.onNodeWithText("USERNAME").performClick()
+        showImeAndWait()
         composeRule.onNodeWithText("PASSWORD").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Sign up →").performScrollTo().assertIsDisplayed()
 
         composeRule.onNodeWithText("Sign up →").performClick()
         composeRule.onNodeWithText("Full name").performScrollTo().performClick()
+        showImeAndWait()
         composeRule.onNodeWithText("Confirm password").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Back").performScrollTo().assertIsDisplayed()
     }
