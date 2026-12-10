@@ -1,5 +1,7 @@
 package com.luxjson.data
 
+import org.json.JSONObject
+
 data class AppSettings(
     val themeMode: String = "system",
     val language: String = "en",
@@ -73,6 +75,33 @@ data class CommunityPost(
     val likedByMe: Boolean,
     val canDelete: Boolean,
     val reportReason: String = ""
+)
+
+data class CommunityLikeResult(
+    val liked: Boolean?,
+    val likesCount: Int?
+) {
+    companion object {
+        fun fromResponse(response: JSONObject): CommunityLikeResult {
+            val payload = response.optJSONObject("posts")
+                ?: response.optJSONObject("post")
+                ?: response.optJSONObject("user")
+                ?: response.optJSONObject("data")
+                ?: response
+            val liked = if (payload.has("liked") && !payload.isNull("liked")) {
+                payload.optBoolean("liked")
+            } else null
+            val likesCount = if (payload.has("likes_count") && !payload.isNull("likes_count")) {
+                payload.optInt("likes_count").takeIf { it >= 0 }
+            } else null
+            return CommunityLikeResult(liked = liked, likesCount = likesCount)
+        }
+    }
+}
+
+fun CommunityPost.withLikeResult(result: CommunityLikeResult): CommunityPost = copy(
+    likedByMe = result.liked ?: likedByMe,
+    likes = result.likesCount ?: likes
 )
 
 data class ServerRouteStatus(

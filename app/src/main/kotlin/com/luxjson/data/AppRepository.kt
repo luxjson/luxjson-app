@@ -150,8 +150,8 @@ class AppRepository(context: Context) {
         apiRequest("/community/posts/$id/like", "POST", JSONObject())
     }
 
-    suspend fun reportPost(id: Long, reason: String) = withContext(Dispatchers.IO) {
-        apiRequest("/community/posts/$id/report", "POST", JSONObject().put("reason", reason))
+    suspend fun reportPost(id: Long) = withContext(Dispatchers.IO) {
+        apiRequest("/community/posts/$id/report", "POST", JSONObject())
     }
 
     suspend fun deleteCommunityPost(id: Long) = withContext(Dispatchers.IO) {

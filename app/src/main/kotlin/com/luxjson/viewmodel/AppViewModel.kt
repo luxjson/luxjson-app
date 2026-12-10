@@ -15,6 +15,8 @@ import com.luxjson.data.AppUiState
 import com.luxjson.data.AppUpdate
 import com.luxjson.data.AuthSession
 import com.luxjson.data.BlogPost
+import com.luxjson.data.CommunityLikeResult
+import com.luxjson.data.withLikeResult
 import com.luxjson.data.SettingsRepository
 import com.luxjson.data.ReleasePolicy
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -303,23 +305,29 @@ class AppViewModel(
         }
     }
 
-    fun likePost(id: Long) {
+    fun likePost(id: Long, onResult: (String?) -> Unit = {}) {
         viewModelScope.launch {
             try {
-                repository.likePost(id)
-                refreshCommunity()
+                val response = repository.likePost(id)
+                val likeResult = CommunityLikeResult.fromResponse(response)
+                _state.value = _state.value.copy(
+                    communityPosts = _state.value.communityPosts.map { post ->
+                        if (post.id == id) post.withLikeResult(likeResult) else post
+                    }
+                )
+                onResult(null)
             } catch (error: Exception) {
                 clearExpiredSession(error)
                 NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
-                _state.value = _state.value.copy(lastError = error.message)
+                onResult(error.message ?: "Could not like the post.")
             }
         }
     }
 
-    fun reportPost(id: Long, reason: String, onResult: (String?) -> Unit) {
+    fun reportPost(id: Long, onResult: (String?) -> Unit) {
         viewModelScope.launch {
             try {
-                repository.reportPost(id, reason)
+                repository.reportPost(id)
                 _state.value = _state.value.copy(
                     communityPosts = _state.value.communityPosts.filterNot { it.id == id }
                 )
@@ -327,7 +335,7 @@ class AppViewModel(
             } catch (error: Exception) {
                 clearExpiredSession(error)
                 NativeDebugLog.record("ERROR", "view-model", error.message ?: error.javaClass.simpleName)
-                onResult(error.message)
+                onResult(error.message ?: "Could not report the post.")
             }
         }
     }

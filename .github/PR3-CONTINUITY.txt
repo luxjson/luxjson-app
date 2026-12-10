@@ -355,3 +355,29 @@ CONTINUATION UPDATE — 2026-12-10 (BLOCK 3 — PROJECTS/BLOG SECTION HEADER PAR
 - This correction's code and log are committed together; latest SHA is the commit immediately following this continuity update.
 - New full CI run must validate the screen content, existing navigation/back/swipe flows, Debug/Release build and standalone APK startup. Do not mark the block complete until all pass.
 - PR #3 remains OPEN/DRAFT. No merge and main untouched.
+
+
+CONTINUATION UPDATE — 2026-12-10 (CI #379 COMPLETE — PROJECTS/BLOG SECTION PARITY VERIFIED)
+- Run #379: https://github.com/luxjson/luxjson-app/actions/runs/48441355432, attempt 2, tested HEAD f610e9f5b407746bf079219b9da8dafa5c93f465. Overall SUCCESS.
+- All workflow steps succeeded: Android SDK/JDK/Gradle setup, unit tests, Debug build, Release build/R8/lint, emulator instrumentation, standalone APK install/startup, diagnostic collection and artifact uploads.
+- JVM unit tests: 13 tests across ApiPathPolicyTest (1), ReleasePolicyTest (4), BlogContentNormalizerTest (7), TextsTest (1); zero failures/errors.
+- Android instrumentation: all 3 tests passed, zero failures/errors: horizontalSwipesChangePrimaryTabs, nativeBackReturnsToPreviousSettingsDestination, primaryTabsAndSettingsFlowsRender (including Projects description, Blog description, Settings, language, account, Login/Register).
+- Standalone Debug APK installed successfully in API36 emulator and remained launched/resumed: com.luxjson/.MainActivity, topResumedActivity/ResumedActivity, state=RESUMED. Startup scan found zero fatal exception or process crash entries.
+- Artifacts: Debug APK 16352454883; startup diagnostics 16351728664; Android test reports 16351698665.
+- Projects/Blog section-header parity block is validated. Physical-device testing and matching the legacy production signing certificate remain release blockers.
+- PR #3 remains OPEN/DRAFT; no merge and main untouched.
+
+
+CONTINUATION UPDATE — 2026-12-10 (BLOCK 4 — COMMUNITY REPORT AND LIKE PARITY IMPLEMENTED)
+- Compared native Community feed actions with React app/(tabs)/community.jsx, lib/communityApi.js and the Kotlin API repository.
+- React behavior: per-post like lock prevents duplicate taps; successful like updates only that post from the server response liked/likes_count; errors are shown to the user; report requires a confirmation (reportConfirm), sends only the post id, removes the reported post on success, then shows reported + reportSuccess.
+- Updated app/src/main/kotlin/com/luxjson/ui/Screens.kt:
+  - removed the extra report-reason text field from the existing Compose AlertDialog while preserving its style, shape, colors and button layout;
+  - uses localized confirmation and reportPost/sending action labels;
+  - success dialog now displays reported + reportSuccess;
+  - disables only the current post's like action while its request is pending and surfaces failures in the existing status dialog.
+- Updated AppViewModel.kt to apply the server's liked/likes_count values to only the matching CommunityPost; it no longer refetches the entire Community feed after every like.
+- Updated AppRepository.kt to send an empty JSON object when reporting, matching the React client's omitted undefined reason payload.
+- Added CommunityLikeResult and CommunityPost.withLikeResult in AppModels.kt, plus JVM coverage for wrapped/root response payloads, unlike/zero count and invalid/missing fields. Added new report/like/error keys to TextsTest coverage across all six locales.
+- The new Community block requires a fresh full CI before it can be marked validated. Code and tests are committed in the SHA immediately following this continuity entry.
+- PR #3 remains OPEN/DRAFT, not merged; main untouched.

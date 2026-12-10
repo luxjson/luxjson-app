@@ -937,7 +937,7 @@ fun CommunityScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, 
     var busy by rememberSaveable { mutableStateOf(false) }
     var status by rememberSaveable { mutableStateOf<String?>(null) }
     var reportTarget by rememberSaveable { mutableStateOf<Long?>(null) }
-    var reportReason by rememberSaveable { mutableStateOf("") }
+    var likingIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
     var reportBusy by rememberSaveable { mutableStateOf(false) }
     var reportError by rememberSaveable { mutableStateOf<String?>(null) }
     var deleteTarget by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -985,9 +985,20 @@ fun CommunityScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, 
                 post = post,
                 settings = settings,
                 onLike = {
-                    if (state.session == null) nav.navigate("login")
-                    else vm.likePost(post.id)
+                    if (state.session == null) {
+                        nav.navigate("login")
+                    } else if (post.id !in likingIds) {
+                        likingIds = likingIds + post.id
+                        vm.likePost(post.id) { message ->
+                            likingIds = likingIds - post.id
+                            if (message != null) {
+                                statusTitle = tr(settings, "error")
+                                status = message.ifBlank { tr(settings, "likeError") }
+                            }
+                        }
+                    }
                 },
+                likeBusy = post.id in likingIds,
                 canDelete = post.canDelete ||
                     state.session?.role == "admin" ||
                     (post.authorId != null && post.authorId == state.session?.id),
@@ -995,7 +1006,6 @@ fun CommunityScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, 
                     if (state.session == null) nav.navigate("login")
                     else {
                         reportTarget = post.id
-                        reportReason = ""
                         reportError = null
                     }
                 },
@@ -1124,23 +1134,27 @@ fun CommunityScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, 
             title = { LText(tr(settings, "reportPost"), size = 23) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    NativeTextField(reportReason, { if (it.length <= 1000) reportReason = it }, tr(settings, "reportReason"), multiline = true, minLines = 4)
-                    reportError?.let { LText(it, color = MaterialTheme.colorScheme.error, size = 12) }
+                    LText(
+                        reportError ?: tr(settings, "reportConfirm"),
+                        color = if (reportError != null) MaterialTheme.colorScheme.error
+                        else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             },
             confirmButton = {
                 TextButton(enabled = !reportBusy, onClick = {
                     val target = reportTarget ?: return@TextButton
                     reportBusy = true
-                    vm.reportPost(target, reportReason) { message ->
+                    reportError = null
+                    vm.reportPost(target) { message ->
                         reportBusy = false
                         if (message == null) {
                             reportTarget = null
-                            statusTitle = tr(settings, "reportPost")
-                            status = tr(settings, "reported")
-                        } else reportError = message
+                            statusTitle = tr(settings, "reported")
+                            status = tr(settings, "reportSuccess")
+                        } else reportError = message.ifBlank { tr(settings, "reportError") }
                     }
-                }) { LText(if (reportBusy) tr(settings, "sending") else tr(settings, "send"), color = MaterialTheme.colorScheme.primary) }
+                }) { LText(if (reportBusy) tr(settings, "sending") else tr(settings, "reportPost"), color = MaterialTheme.colorScheme.primary) }
             },
             dismissButton = { TextButton(enabled = !reportBusy, onClick = { reportTarget = null }) { LText(tr(settings, "cancel")) } },
             containerColor = MaterialTheme.colorScheme.surface,
@@ -1157,6 +1171,7 @@ private fun CommunityTile(
     post: CommunityPost,
     settings: AppSettings,
     onLike: () -> Unit,
+    likeBusy: Boolean,
     onReport: () -> Unit,
     onDelete: () -> Unit,
     canDelete: Boolean
@@ -1182,7 +1197,7 @@ private fun CommunityTile(
         LText(post.content, size = 15)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
             Row(
-                modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onLike).padding(vertical = 5.dp),
+                modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable(enabled = !likeBusy, onClick = onLike).padding(vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
