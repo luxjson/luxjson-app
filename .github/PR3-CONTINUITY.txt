@@ -558,3 +558,11 @@ CONTINUATION UPDATE — 2026-12-10 (FINAL CROSS-REPO REVIEW — CI TEST IMPORT F
 - Commit: 218a79ce948a12a9152d8fb071d27e57a2422f95.
 - Current validation is pending a fresh CI run on this corrected PR head. The app PR stays open; no merge and no changes to main.
 - Further audit items in progress: dedicated error state for My Posts, Admin Dashboard failure handling, Blog Detail refresh failure visibility, live API schema compatibility, site/API PR checks, and official accessibility/security guidance.
+
+
+CONTINUATION UPDATE — 2026-12-10 (FINAL ERROR-STATE REVIEW)
+- CI test compile fix commit: 218a79ce948a12a9152d8fb071d27e57a2422f95; removed the invalid package import for SemanticsNodeInteraction.assertDoesNotExist(). All assertions remain intact.
+- Added AppUiState.userPostsError in commit d2db0f89e1c0daa489a84d73a3f9e66c7e8d1855. My Posts now differentiates an API failure from a successful empty response.
+- Updated AppViewModel loadUserPosts, session invalidation and logout paths in commit 25c6caa7db612e541fa6207a4964e14ec976f256 so the dedicated error is set/cleared consistently.
+- Updated Screens.kt in commit 87e36bda67c514e69713ca2356f06ce97de60915: My Posts now shows an error and Retry on failure; Admin Dashboard hides default zero metrics and displays an error/retry state after failed loading, avoids falsely reporting no posts, and uses an unknown marker for report count while loading/failed; Blog Detail preserves an already loaded article while showing a refresh error inline.
+- These fixes are pending a complete new CI run on the latest source/PR head. No API contracts were changed. PR #3 remains open; main untouched.
