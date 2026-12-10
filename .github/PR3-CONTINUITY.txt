@@ -464,3 +464,88 @@ CONTINUATION UPDATE — 2026-12-09 (BLOCK 7 — HEADINGS, LOADING STATES AND PUL
   - Updated navigation smoke assertions to ensure the removed duplicate project/blog descriptions do not appear.
 - Follow-up compile review found Material3 pull-to-refresh opt-in annotations were not applied at five function declarations after the automated wrapper transformation. This is corrected in commit that follows this continuity update.
 - Block 7 remains UNVALIDATED until current HEAD passes the full CI and UI tests. PR #3 remains OPEN/DRAFT; main untouched.
+
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCKS 6–8 — MATERIAL SYMBOLS, IME, REFRESH AND ROUTE CLEANUP)
+
+CURRENT PROJECT STATE
+- Repository: luxjson/luxjson-app.
+- PR #3 remains OPEN / DRAFT, base main. Do not merge and do not modify main.
+- App remains native Kotlin + Jetpack Compose. Existing popup/dialog/sheet designs are intentionally preserved.
+- Latest application/test source commit at this note: 40081b488366359a772da9bd2bf7f927729b0407.
+- The only change after that source commit is this continuity-log update.
+
+BLOCK 6 — GOOGLE MATERIAL SYMBOLS OUTLINED
+- Commit 3ba4b81885796e6d3410e24e2161fe614303b8e9:
+  - Replaced the Compose Material Icons usage in Screens.kt, Components.kt and LuxjsonApp.kt with 41 official Google Material Symbols Outlined Android VectorDrawable XML assets under app/src/main/res/drawable/ic_ms_*.xml.
+  - Added shared MaterialSymbol painter-based component and moved screen/navigation icon references to the new drawables.
+  - Removed androidx.compose.material:material-icons-extended from app/build.gradle.kts.
+  - Added Google Apache-2.0 attribution to assets/icons/ATTRIBUTION.txt; existing GitHub, Instagram and LinkedIn brand vectors remain separate Font Awesome brand marks with their existing CC BY 4.0 attribution.
+- Initial CI #384 found two accidental HeaderMaterialSymbol references. Commit 01d2a274f9a7436c22f65c98bd593868473b23f7 corrected both to the existing HeaderIcon component. Popup styling was not changed.
+
+BLOCK 6 — ANDROID KEYBOARD / IME ADAPTATION
+- Commit 01d2a274f9a7436c22f65c98bd593868473b23f7:
+  - MainActivity calls enableEdgeToEdge() while AndroidManifest continues to use windowSoftInputMode=adjustResize.
+  - Shared NativeTextField uses BringIntoViewRequester and onFocusChanged to request that focused inputs remain visible inside their scroll parents.
+  - Settings, Settings Detail, Login, Register, Community composer, Contact bottom sheet and Admin post editor use IME-aware padding/nested scrolling.
+  - Bottom navigation is hidden while WindowInsets.isImeVisible is true, leaving the software keyboard unobstructed.
+  - Login/Register forms remain vertically scrollable; Contact/Community dialogs retain their current visual composition and scroll inside the available height.
+- Follow-up test commit 35a7bea2734b5f7584252d02f1d71b2e61dfad07 added a Contact sheet test that focuses the Name field and verifies Message and Send remain reachable.
+- Commit 765853f5ca95ed2105eef1a6ad6028ec0848bae3 added the required ExperimentalLayoutApi opt-in around LuxjsonApp's WindowInsets.isImeVisible usage.
+- Commit b4cbe8cafdc6d87da579d4b6e472c155f07ad113 corrected the Contact test selectors to match the actual English UI labels: NAME, MESSAGE and SEND MESSAGE. The test does not submit an email.
+- Commit 9ecb7e5afeb4a359d1f62947860bfed057286aef added the missing androidx.compose.ui.test.assertDoesNotExist import used by the new absence assertions.
+
+BLOCK 7 — HEADINGS, LOADING STATES AND REFRESH
+- Commit 519c2efb85bac22ea58987a3f6c8325f39d6510a:
+  - Removed the redundant inner section title/description under the Projects and Blog screen headers; retained only the top ScreenHeader title.
+  - Removed the duplicate Register card title.
+  - Added FeedSkeleton shimmer and loadingUserPosts state to distinguish a network request from a genuinely empty list.
+  - Added PullToRefreshBox to Settings, Settings Detail, Admin Dashboard, Admin Posts and Admin Reports. Existing Home, Projects, Blog and Community refresh flows remain.
+- Commit 43769b574e51eea7922e604b1f4b4940d2713641 added the required ExperimentalMaterial3Api opt-ins to the Settings and Admin destinations.
+- Commit 229ae71ed23ebf280d314fb511dfbe722085cb40 added PullToRefreshBox to BlogDetailScreen and AdminPostFormScreen, plus FeedSkeleton for the initial Admin editor fetch.
+- Commit 8ec8483faf6461b0dc0db7e6a55f1818ba75810b refined Admin editor refresh so the currently entered form data remains visible while an already-loaded post is refreshed; skeleton is reserved for the initial load.
+- Commit 40081b488366359a772da9bd2bf7f927729b0407 updated instrumented assertions so Projects/Blog navigation is checked without depending on the removed duplicate descriptions.
+- Current pull-to-refresh destinations: Home, Projects, Blog, Blog Detail, Community, Settings, Settings Detail/Account, Admin Dashboard, Admin Posts, Admin Post Editor and Admin Reports.
+- Initial cloud loading uses skeletons on Projects, Blog, Blog Detail, Community, Admin Dashboard, Admin Posts, Admin Post Editor, Admin Reports and My Posts. Server status retains an explicit request indicator.
+
+BLOCK 8 — DEAD CODE AND CONNECTIONS ROUTE CLEANUP
+- Commit 60f6d12fb18f6717d863b73ec0551cca8c783743:
+  - Removed the no-op global openExternal(url) helper; actual external links use rememberOpenExternal() with a Context.
+  - Removed obsolete AppRepository.tokenExists(), fetchCurrentUser() and health() methods after verifying no call sites; preserved login(), restoreSession(), session storage, server-route checks and all active API methods.
+  - Removed obsolete Connections section-title mapping.
+  - Restricted settings/{section} navigation to appearance, language, updates, account, support, links, and debug only for debug builds. Unknown/old Connections route values render NotFoundScreen.
+  - Removed stale Kotlin comments from the reviewed app source files.
+  - Added a settings-search IME test: enter a query, verify the matching result remains reachable, verify bottom navigation is absent while the keyboard is open, then press native Back and verify navigation returns.
+- Static source check on HEAD 40081b4: no Icons.Default/ImageVector/material-icons-extended references remain in the app UI; no no-op openExternal helper; no obsolete Connections mapping; no duplicate Projects/Blog descriptions; no Kotlin line/block comments in the audited sources.
+
+CURRENT CI VALIDATION — NOT YET COMPLETE
+- Run #396: https://github.com/luxjson/luxjson-app/actions/runs/48459633424
+- Run #396 tests source HEAD 40081b488366359a772da9bd2bf7f927729b0407.
+- At time of this note, SDK setup and KVM setup succeeded; step "Run unit tests and compile Debug + Release" was IN PROGRESS. Emulator instrumentation, independent APK install/startup and diagnostics had not yet run.
+- Do not call Blocks 6–8 validated until the latest full workflow reaches SUCCESS, including unit tests, Debug/Release, connected Android instrumentation, standalone APK install/launch, resumed activity and no fatal startup exception.
+- CI runs #392–#395 were canceled by newer commits before the full workflow completed; they provide no validation result.
+- The latest fully successful CI before these changes remains run #383 / SHA 556ff75f135752dae67f7f6bdebf73e86b4ed84a (16 JVM tests, 3 instrumentation tests, Debug/Release and API36 emulator startup). It does not validate the newer Material Symbols/IME/refresh changes.
+
+REMAINING REVIEW ITEMS
+1. Follow run #396 to completion. If it is canceled or the branch receives more changes, require a fresh complete run on the new head.
+2. Diagnose/fix any compiler or instrumented assertion failures using the exact Gradle/XML logs; do not weaken app behavior or tests to hide a failure.
+3. Admin Dashboard failure state still needs a final UX correction: if loadAdminDashboard fails, do not show default zero metrics as though they were live data; show the error and Retry. Likewise, My Posts should distinguish load failure from a genuine empty result.
+4. Blog detail refresh currently preserves previously loaded content; surface a refresh failure non-destructively if needed.
+5. App config: minSdk 26, compileSdk 37.1, targetSdk 36. CI currently uses API36 emulator. Android 17/API37 behavior and a real DeX/desktop/physical-device session still need runtime verification. Do not change targetSdk solely to claim Android17 support; evaluate official target-SDK behavior first.
+6. Test the self-updater with a release APK signed by the same production certificate as the installed version. Release signing-certificate matching remains a release blocker by design: the updater safely refuses a mismatched signer.
+7. Authenticated live Community/Admin end-to-end actions and physical-device keyboard/DeX testing remain outstanding; do not send real post/report/delete/contact operations without explicit test credentials.
+
+OFFICIAL REFERENCES REVIEWED IN THIS BLOCK
+- Compose edge-to-edge and insets: https://developer.android.com/develop/ui/compose/system/setup-e2e
+- Compose window/IME insets: https://developer.android.com/develop/ui/compose/system/insets-ui
+- Compose keyboard animations: https://developer.android.com/develop/ui/compose/system/keyboard-animations
+- WindowInsets API: https://developer.android.com/reference/kotlin/androidx/compose/foundation/layout/WindowInsets.Companion
+- BringIntoViewRequester API: https://developer.android.com/reference/kotlin/androidx/compose/foundation/relocation/BringIntoViewRequester
+- Android 16 behavior changes and large-screen adaptation: https://developer.android.com/about/versions/16/behavior-changes-16
+- Adaptive navigation/window sizing: https://developer.android.com/develop/adaptive-apps/guides/build-adaptive-navigation and https://developer.android.com/develop/adaptive-apps/guides/use-window-size-classes
+- Material Symbols Outlined assets: https://github.com/google/material-design-icons/tree/master/symbols/android
+
+PROCESS REMAINS
+- PR #3 stays OPEN/DRAFT and must not be merged. Main remains untouched.
+- Use official Android/Google documentation for further changes.
+- After each substantive code change, record path, reason and commit SHA here.
