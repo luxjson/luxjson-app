@@ -24,11 +24,11 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarDefaults
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.ShortNavigationBar
-import androidx.compose.material3.ShortNavigationBarArrangement
-import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -112,8 +112,7 @@ fun LuxjsonApp(viewModel: AppViewModel, settings: AppSettings, uiState: com.luxj
             bottomBar = {
                 if (showNavigation && !expandedWindow && !WindowInsets.isImeVisible) {
                     val floating = settings.navigationStyle == "floating"
-                    ShortNavigationBar(
-                        arrangement = ShortNavigationBarArrangement.EqualWeight,
+                    NavigationBar(
                         modifier = Modifier
                             .fillMaxWidth()
                             .then(
@@ -124,31 +123,34 @@ fun LuxjsonApp(viewModel: AppViewModel, settings: AppSettings, uiState: com.luxj
                             Color.Transparent
                         } else {
                             MaterialTheme.colorScheme.surface
-                        }
+                        },
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        windowInsets = NavigationBarDefaults.windowInsets,
+                        tonalElevation = 0.dp
                     ) {
                         tabs.forEach { tab ->
                             val selected = currentRoute == tab.route
-                            ShortNavigationBarItem(
+                            NavigationBarItem(
                                 selected = selected,
                                 onClick = { navigateToTab(tab.route) },
                                 icon = {
                                     MaterialSymbol(
                                         tab.icon,
-                                        contentDescription = Texts.get(settings.language, tab.labelKey),
+                                        contentDescription = null,
                                         tint = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
                                         else MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.size(24.dp)
                                     )
                                 },
-                                label = if (floating) null else {
-                                    {
-                                        Text(
-                                            Texts.get(settings.language, tab.labelKey),
-                                            fontFamily = LuxFont,
-                                            maxLines = 1
-                                        )
-                                    }
-                                }
+                                label = {
+                                    Text(
+                                        Texts.get(settings.language, tab.labelKey),
+                                        fontFamily = LuxFont,
+                                        fontSize = 12.sp,
+                                        maxLines = 1
+                                    )
+                                },
+                                alwaysShowLabel = true
                             )
                         }
                     }
