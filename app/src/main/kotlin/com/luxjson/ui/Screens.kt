@@ -1,6 +1,5 @@
 package com.luxjson.ui
 
-import androidx.activity.compose.BackHandler
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -293,9 +292,6 @@ fun HomeScreen(
     var selectedProject by remember { mutableStateOf<Project?>(null) }
     val infoDrawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val drawerScope = rememberCoroutineScope()
-    BackHandler(enabled = infoDrawerState.isOpen) {
-        drawerScope.launch { infoDrawerState.close() }
-    }
     ModalNavigationDrawer(
         drawerState = infoDrawerState,
         gesturesEnabled = false,
@@ -1323,7 +1319,7 @@ fun SettingsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
         modifier = Modifier.fillMaxSize()
     ) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize().imePadding(),
+        modifier = Modifier.fillMaxSize().imeNestedScroll(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = if (imeVisible) 24.dp else 135.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -1483,7 +1479,7 @@ fun SettingsDetailScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSt
         modifier = Modifier.fillMaxSize()
     ) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize().imePadding().imeNestedScroll(),
+        modifier = Modifier.fillMaxSize().imeNestedScroll(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 36.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
