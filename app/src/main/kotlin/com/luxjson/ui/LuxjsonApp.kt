@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -133,6 +134,7 @@ fun LuxjsonApp(viewModel: AppViewModel, settings: AppSettings, uiState: com.luxj
                         tabs.forEach { tab ->
                             val selected = currentRoute == tab.route
                             ShortNavigationBarItem(
+                                modifier = Modifier.testTag("navigation-${tab.route}"),
                                 selected = selected,
                                 onClick = { navigateToTab(tab.route) },
                                 icon = {
@@ -166,6 +168,7 @@ fun LuxjsonApp(viewModel: AppViewModel, settings: AppSettings, uiState: com.luxj
                     ) {
                         tabs.forEach { tab ->
                             NavigationRailItem(
+                                modifier = Modifier.testTag("navigation-${tab.route}"),
                                 selected = currentRoute == tab.route,
                                 onClick = { navigateToTab(tab.route) },
                                 icon = { MaterialSymbol(tab.icon, contentDescription = Texts.get(settings.language, tab.labelKey)) },
