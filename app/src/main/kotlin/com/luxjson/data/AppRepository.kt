@@ -204,6 +204,7 @@ class AppRepository(context: Context) {
         val request = Request.Builder()
             .url("https://api.github.com/repos/luxjson/luxjson-app/releases/latest")
             .header("Accept", "application/vnd.github+json")
+            .header("User-Agent", "luxjson-android/${BuildConfig.VERSION_NAME}")
             .header("X-GitHub-Api-Version", "2022-11-28")
             .get()
             .build()
@@ -230,12 +231,6 @@ class AppRepository(context: Context) {
             ?.groupValues?.get(1)?.lowercase()
             ?: throw IOException("GitHub did not provide a valid SHA-256 digest for this APK.")
 
-        val allowedHosts = setOf(
-            "github.com",
-            "release-assets.githubusercontent.com",
-            "objects.githubusercontent.com",
-            "github-releases.githubusercontent.com"
-        )
         var url = update.assetUrl.toHttpUrlOrNull()
             ?: throw IOException("The release download URL is invalid.")
         require(url.scheme == "https" && url.host == "github.com" && url.username.isEmpty() && url.password.isEmpty()) {
@@ -278,12 +273,7 @@ class AppRepository(context: Context) {
                             ?: throw IOException("GitHub returned a redirect without a destination.")
                         val nextUrl = url.resolve(location)
                             ?: throw IOException("GitHub returned an invalid redirect destination.")
-                        require(
-                            nextUrl.scheme == "https" &&
-                            nextUrl.username.isEmpty() &&
-                            nextUrl.password.isEmpty() &&
-                            nextUrl.host in allowedHosts
-                        ) {
+                        require(ReleasePolicy.isTrustedReleaseRedirect(nextUrl.toString())) {
                             "The APK redirect points to an untrusted host."
                         }
                         url = nextUrl

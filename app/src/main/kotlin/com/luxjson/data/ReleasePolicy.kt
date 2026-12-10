@@ -4,11 +4,27 @@ import java.net.URI
 
 object ReleasePolicy {
     private const val MAX_APK_BYTES = 200L * 1024L * 1024L
+    private val trustedReleaseRedirectHosts = setOf(
+        "github.com",
+        "release-assets.githubusercontent.com",
+        "objects.githubusercontent.com",
+        "github-releases.githubusercontent.com"
+    )
+
+    fun isTrustedReleaseRedirect(url: String): Boolean {
+        val parsed = runCatching { URI(url) }.getOrNull() ?: return false
+        val host = parsed.host?.lowercase() ?: return false
+        return parsed.scheme.equals("https", ignoreCase = true) &&
+            host in trustedReleaseRedirectHosts &&
+            parsed.userInfo == null &&
+            (parsed.port == -1 || parsed.port == 443)
+    }
 
     fun isNewerVersion(candidate: String, installed: String): Boolean {
         fun parts(value: String): List<Int>? {
             val match = Regex("^[vV]?(\\d+(?:\\.\\d+){0,2})$").matchEntire(value.trim()) ?: return null
-            return match.groupValues[1].split('.').map(String::toInt) + listOf(0, 0)
+            val segments = match.groupValues[1].split('.').map { it.toIntOrNull() ?: return null }
+            return segments + listOf(0, 0)
         }
         val next = parts(candidate) ?: return false
         val current = parts(installed) ?: return false
