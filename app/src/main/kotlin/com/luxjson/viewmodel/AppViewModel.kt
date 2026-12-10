@@ -19,6 +19,7 @@ import com.luxjson.data.CommunityLikeResult
 import com.luxjson.data.withLikeResult
 import com.luxjson.data.SettingsRepository
 import com.luxjson.data.ReleasePolicy
+import com.luxjson.data.GithubUsernamePolicy
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -71,12 +72,13 @@ class AppViewModel(
         }
     }
 
-    fun loadHome() {
+    fun loadHome(username: String = _settings.value.githubUsername) {
+        val githubUsername = GithubUsernamePolicy.normalize(username)
         viewModelScope.launch {
             _state.value = _state.value.copy(loadingHome = true, loadingProjects = true, lastError = null)
             try {
-                val profile = repository.fetchProfile(PORTFOLIO_GITHUB_USER)
-                val projects = repository.fetchProjects(PORTFOLIO_GITHUB_USER)
+                val profile = repository.fetchProfile(githubUsername)
+                val projects = repository.fetchProjects(githubUsername)
                 _state.value = _state.value.copy(
                     profile = profile,
                     projects = projects,
@@ -90,6 +92,24 @@ class AppViewModel(
                     loadingProjects = false,
                     lastError = error.message
                 )
+            }
+        }
+    }
+
+    fun saveGithubUsername(username: String, onResult: (String?) -> Unit) {
+        viewModelScope.launch {
+            if (!GithubUsernamePolicy.isValid(username)) {
+                onResult("invalidGithubUsername")
+                return@launch
+            }
+            try {
+                val savedUsername = settingsRepository.setGithubUsername(username)
+                _settings.value = _settings.value.copy(githubUsername = savedUsername)
+                loadHome(savedUsername)
+                onResult(null)
+            } catch (error: Exception) {
+                NativeDebugLog.record("ERROR", "settings-github", error.message ?: error.javaClass.simpleName)
+                onResult("apiUnavailable")
             }
         }
     }
@@ -550,10 +570,6 @@ class AppViewModel(
                 onResult(error.message)
             }
         }
-    }
-
-    companion object {
-        private const val PORTFOLIO_GITHUB_USER = "luxjson"
     }
 
     class Factory(
