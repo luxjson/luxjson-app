@@ -2277,6 +2277,13 @@ fun AdminReportsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiStat
                     LPrimaryButton(tr(settings, "retry"), { vm.loadReportedPosts() })
                 }
             }
+        } else if (state.lastError != null) {
+            item {
+                LCard(radius = 20.dp, padding = 14.dp) {
+                    LText(state.lastError ?: tr(settings, "loadError"), color = MaterialTheme.colorScheme.error, size = 12)
+                    LSecondaryButton(tr(settings, "retry")) { vm.loadReportedPosts() }
+                }
+            }
         }
         error?.let { message -> item { LText(message, color = MaterialTheme.colorScheme.error, size = 12) } }
         items(state.reportedPosts, key = { it.reportId }) { report ->
@@ -2298,13 +2305,30 @@ fun AdminReportsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiStat
                     LText("${tr(settings, "reporter")}: ${report.reporterName.ifBlank { "—" }} · " + localizedDate(report.reportedAt, settings.language), size = 10, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    LPrimaryButton(tr(settings, "approvePost"), {
+                    LPrimaryButton(
+                        if (busyId == report.id) tr(settings, "sending") else tr(settings, "approvePost"),
+                        {
+                            busyId = report.id
+                            error = null
+                            vm.moderatePost(report.id, "approve") { message ->
+                                busyId = null
+                                error = message
+                            }
+                        },
+                        Modifier.weight(1f),
+                        enabled = busyId == null && !state.loadingReports
+                    )
+                    LSecondaryButton(
+                        if (busyId == report.id) tr(settings, "sending") else tr(settings, "removePost"),
+                        modifier = Modifier.weight(1f),
+                        enabled = busyId == null && !state.loadingReports
+                    ) {
                         busyId = report.id
-                        vm.moderatePost(report.id, "approve") { message -> busyId = null; error = message }
-                    }, Modifier.weight(1f), enabled = busyId != report.id)
-                    LSecondaryButton(tr(settings, "removePost"), modifier = Modifier.weight(1f), enabled = busyId != report.id) {
-                        busyId = report.id
-                        vm.moderatePost(report.id, "remove") { message -> busyId = null; error = message }
+                        error = null
+                        vm.moderatePost(report.id, "remove") { message ->
+                            busyId = null
+                            error = message
+                        }
                     }
                 }
             }
