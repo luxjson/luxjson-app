@@ -2,6 +2,7 @@ package com.luxjson
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -19,6 +20,7 @@ class MainActivity : ComponentActivity() {
         // There is no network or font-loading condition capable of freezing it.
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         NativeDebugLog.record("INFO", "startup", "Native Android activity created.")
         val repository = AppRepository(applicationContext)
         val settingsRepository = SettingsRepository(applicationContext)

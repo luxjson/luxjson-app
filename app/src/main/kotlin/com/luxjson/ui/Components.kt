@@ -160,8 +160,8 @@ fun AppHeader(
         LText(title, size = 25)
         if (showActions) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                HeaderMaterialSymbol(R.drawable.ic_ms_mail, contactLabel, onContact, actionBackground, actionForeground)
-                HeaderMaterialSymbol(R.drawable.ic_ms_info, infoLabel, onInfo, actionBackground, actionForeground)
+                HeaderIcon(R.drawable.ic_ms_mail, contactLabel, onContact, actionBackground, actionForeground)
+                HeaderIcon(R.drawable.ic_ms_info, infoLabel, onInfo, actionBackground, actionForeground)
             }
         }
     }

@@ -422,3 +422,26 @@ CONTINUATION UPDATE — 2026-12-10 (BLOCK 5 — ADMIN POST/REPORT SCREEN PARITY 
 CONTINUATION UPDATE — 2026-12-10 (BLOCK 5 — ADMIN COPY TEST COVERAGE)
 - Added allPostsDesc and deleteError to app/src/test/kotlin/com/luxjson/ui/TextsTest.kt so the new Admin Posts header and delete failure fallback are verified in all six supported languages.
 - This change is part of the next CI head; previous admin-screen changes must be revalidated together.
+
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 6 — MATERIAL SYMBOL BUILD FIX + KEYBOARD/IME ADAPTATION)
+- CI run #384 (48449201188) on 3ba4b81885796e6d3410e24e2161fe614303b8e9 failed during Kotlin compilation, before unit tests or emulator checks. Exact compiler errors: two unresolved references to HeaderMaterialSymbol at Components.kt:163-164. The implementation helper is HeaderIcon; this was introduced by the mechanical call-site conversion, not by any Google VectorDrawable asset. Correct both call sites; preserve the existing action button shape/size/colors.
+- Keyboard audit scope: Settings search field; Account/profile edit fields; Login and Register forms; Community composer dialog; Contact bottom sheet; Admin post editor. The manifest already uses windowSoftInputMode=adjustResize. Apply enableEdgeToEdge() so older supported Android versions use the same inset/IME path as Android 15+ (and preserve target 36 edge-to-edge behavior).
+- Current keyboard/IME changes in this block:
+  - MainActivity enables edge-to-edge using androidx.activity.enableEdgeToEdge().
+  - Main bottom navigation is hidden while WindowInsets.isImeVisible is true, so it does not take up space or sit against the software keyboard.
+  - Settings and Settings Detail scroll containers now apply imePadding() + imeNestedScroll(); the Settings bottom content clearance reduces while the IME is open.
+  - Login/Register forms retain imePadding() and add imeNestedScroll() to their scroll containers; the shared NativeTextField requests bring-into-view through its scrollable parents when focused.
+  - Community composer and Contact bottom-sheet form use IME-aware scrolling. Contact sheet constrains its height after IME padding, leaving the message field and Send action reachable.
+  - Admin post editor retains imePadding() and adds imeNestedScroll().
+  - Existing popup/modal presentation remains unchanged.
+- Test coverage extended in NavigationSmokeTest: focus Login username and Register name fields, then scroll/assert later fields and the trailing form controls remain reachable.
+- Official Android references consulted:
+  - https://developer.android.com/develop/ui/compose/system/setup-e2e
+  - https://developer.android.com/develop/ui/compose/system/insets-ui
+  - https://developer.android.com/develop/ui/compose/system/keyboard-animations
+  - https://developer.android.com/reference/kotlin/androidx/compose/foundation/layout/WindowInsets.Companion
+  - https://developer.android.com/reference/kotlin/androidx/compose/foundation/relocation/BringIntoViewRequester
+  - https://developer.android.com/develop/ui/compose/text/user-input
+- This block remains UNVALIDATED until current HEAD passes unit tests, Debug/Release compilation, instrumented navigation/back/swipe and keyboard-focused form assertions, and standalone APK installation/startup.
+- PR #3 remains OPEN/DRAFT; no merge; main is untouched.

@@ -18,6 +18,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.imeNestedScroll
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -26,6 +30,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.CircleShape
@@ -62,6 +68,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -886,7 +893,7 @@ private fun MarkdownText(content: String) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun CommunityScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav: NavController) {
     var composer by rememberSaveable { mutableStateOf(false) }
@@ -1000,7 +1007,7 @@ fun CommunityScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, 
                 contentAlignment = Alignment.Center
             ) {
                 Column(
-                    modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                    modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imeNestedScroll(),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     LCard(
@@ -1167,11 +1174,13 @@ private fun CommunityTile(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav: NavController) {
     val openExternal = rememberOpenExternal()
     var query by rememberSaveable { mutableStateOf("") }
     var routesExpanded by rememberSaveable { mutableStateOf(false) }
+    val imeVisible = WindowInsets.isImeVisible
     val entries = listOf(
         listOf("appearance", "customization", "customizationDesc", "palette"),
         listOf("language", "language", "languageDesc", "language"),
@@ -1185,8 +1194,8 @@ fun SettingsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
         term.isEmpty() || (tr(settings, title) + " " + tr(settings, desc)).lowercase().contains(term)
     }
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 135.dp),
+        modifier = Modifier.fillMaxSize().imePadding().imeNestedScroll(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = if (imeVisible) 24.dp else 135.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item { ScreenHeader(tr(settings, "settings"), settings, vm) }
@@ -1330,11 +1339,12 @@ private fun SettingTile(title: String, description: String, iconName: String, on
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsDetailScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, section: String, nav: NavController) {
     val openExternal = rememberOpenExternal()
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().imePadding().imeNestedScroll(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 36.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -1723,6 +1733,7 @@ private fun SwitchRow(settings: AppSettings, key: String, value: Boolean, onChan
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LoginScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav: NavController) {
     var username by rememberSaveable { mutableStateOf("") }
@@ -1741,7 +1752,7 @@ fun LoginScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav:
         ScreenHeader(tr(settings, "login"), settings, vm)
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).verticalScroll(rememberScrollState()),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).verticalScroll(rememberScrollState()).imeNestedScroll(),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 LCard(radius = 32.dp, padding = 24.dp) {
@@ -1769,6 +1780,7 @@ fun LoginScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav:
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RegisterScreen(vm: AppViewModel, settings: AppSettings, nav: NavController) {
     var name by rememberSaveable { mutableStateOf("") }
@@ -1782,7 +1794,7 @@ fun RegisterScreen(vm: AppViewModel, settings: AppSettings, nav: NavController) 
         ScreenHeader(tr(settings, "registerTitle"), settings, vm)
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).verticalScroll(rememberScrollState()),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).verticalScroll(rememberScrollState()).imeNestedScroll(),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 LCard(radius = 32.dp, padding = 24.dp) {
@@ -1832,10 +1844,18 @@ private fun NativeTextField(
     username: Boolean = false,
     modifier: Modifier = Modifier
 ) {
+    val bringIntoViewRequester = remember { BringIntoViewRequester() }
+    val fieldScope = rememberCoroutineScope()
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth()
+            .bringIntoViewRequester(bringIntoViewRequester)
+            .onFocusChanged { focusState ->
+                if (focusState.isFocused) {
+                    fieldScope.launch { bringIntoViewRequester.bringIntoView() }
+                }
+            },
         placeholder = { LText(placeholder, color = MaterialTheme.colorScheme.onSurfaceVariant, size = 13) },
         singleLine = !multiline,
         minLines = minLines,
@@ -2038,6 +2058,7 @@ fun AdminPostsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState,
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AdminPostFormScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, postId: String, nav: NavController) {
     val editingId = postId.toLongOrNull()
@@ -2073,7 +2094,7 @@ fun AdminPostFormScreen(vm: AppViewModel, settings: AppSettings, state: AppUiSta
     }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().imePadding(),
+        modifier = Modifier.fillMaxSize().imePadding().imeNestedScroll(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 36.dp),
         verticalArrangement = Arrangement.spacedBy(13.dp)
     ) {
@@ -2167,7 +2188,7 @@ fun AdminReportsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiStat
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun ContactDialog(vm: AppViewModel, settings: AppSettings, onClose: () -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
@@ -2186,7 +2207,7 @@ private fun ContactDialog(vm: AppViewModel, settings: AppSettings, onClose: () -
         dragHandle = null
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().fillMaxHeight(0.92f).padding(22.dp),
+            modifier = Modifier.fillMaxWidth().imePadding().fillMaxHeight(0.92f).padding(22.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
@@ -2195,7 +2216,7 @@ private fun ContactDialog(vm: AppViewModel, settings: AppSettings, onClose: () -
                     MaterialSymbol(R.drawable.ic_ms_close, contentDescription = tr(settings, "close"), tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(26.dp))
                 }
             }
-            Column(modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).imeNestedScroll(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 NativeTextField(name, { name = it.take(100) }, tr(settings, "name"))
                 NativeTextField(email, { email = it.take(254) }, tr(settings, "email"))
                 NativeTextField(subject, { subject = it.take(180) }, tr(settings, "subject"))

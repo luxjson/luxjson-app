@@ -3,6 +3,7 @@ package com.luxjson
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.printToLog
 import androidx.compose.ui.test.onNodeWithText
@@ -79,11 +80,13 @@ class NavigationSmokeTest {
         composeRule.onNodeWithText("Account").performScrollTo().performClick()
         composeRule.onNodeWithText("Login").assertIsDisplayed()
         composeRule.onNodeWithText("Login").performClick()
-        composeRule.onNodeWithText("USERNAME").assertIsDisplayed()
-        composeRule.onNodeWithText("PASSWORD").assertIsDisplayed()
+        composeRule.onNodeWithText("USERNAME").performClick()
+        composeRule.onNodeWithText("PASSWORD").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Sign up →").performScrollTo().assertIsDisplayed()
 
         composeRule.onNodeWithText("Sign up →").performClick()
-        composeRule.onNodeWithText("Confirm password").assertIsDisplayed()
-        composeRule.onNodeWithText("Full name").assertIsDisplayed()
+        composeRule.onNodeWithText("Full name").performScrollTo().performClick()
+        composeRule.onNodeWithText("Confirm password").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Back").performScrollTo().assertIsDisplayed()
     }
 }
