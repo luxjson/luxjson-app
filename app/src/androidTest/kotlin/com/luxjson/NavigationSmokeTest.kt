@@ -1,9 +1,7 @@
 package com.luxjson
 
-import android.content.Context
-import android.view.WindowInsets as AndroidWindowInsets
-import android.view.inputmethod.InputMethodManager
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -30,27 +28,29 @@ class NavigationSmokeTest {
 
     @Test
     fun horizontalSwipesChangePrimaryTabs() {
-        composeRule.onNodeWithText("Quick access").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("home", ignoreCase = true).assertIsSelected()
         composeRule.onRoot().performTouchInput {
             swipeLeft(
-                start = Offset(size.width * 0.82f, size.height * 0.5f),
-                end = Offset(size.width * 0.18f, size.height * 0.5f),
+                start = Offset(size.width * 0.82f, size.height * 0.12f),
+                end = Offset(size.width * 0.18f, size.height * 0.12f),
                 durationMillis = 650
             )
         }
         composeRule.waitUntil(5_000) {
             composeRule.onAllNodesWithText("Quick access").fetchSemanticsNodes().isEmpty()
         }
+        composeRule.onNodeWithContentDescription("projects", ignoreCase = true).assertIsSelected()
         composeRule.onRoot().performTouchInput {
             swipeRight(
-                start = Offset(size.width * 0.18f, size.height * 0.5f),
-                end = Offset(size.width * 0.82f, size.height * 0.5f),
+                start = Offset(size.width * 0.18f, size.height * 0.12f),
+                end = Offset(size.width * 0.82f, size.height * 0.12f),
                 durationMillis = 650
             )
         }
         composeRule.waitUntil(5_000) {
             composeRule.onAllNodesWithText("Quick access").fetchSemanticsNodes().isNotEmpty()
         }
+        composeRule.onNodeWithContentDescription("home", ignoreCase = true).assertIsSelected()
         composeRule.onNodeWithText("Quick access").assertIsDisplayed()
     }
 
@@ -70,19 +70,8 @@ class NavigationSmokeTest {
         composeRule.onNodeWithContentDescription("settings", ignoreCase = true).performClick()
         composeRule.onNodeWithText("Search settings", substring = false).performClick()
         composeRule.onNodeWithText("Search settings", substring = false).performTextInput("language")
-        composeRule.onNodeWithText("Language", substring = false).performScrollTo().assertIsDisplayed()
-        composeRule.runOnUiThread {
-            val inputMethodManager = composeRule.activity.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-            inputMethodManager.showSoftInput(
-                composeRule.activity.window.decorView,
-                InputMethodManager.SHOW_IMPLICIT
-            )
-        }
-        composeRule.waitUntil(5_000) {
-            composeRule.activity.window.decorView.rootWindowInsets
-                ?.isVisible(AndroidWindowInsets.Type.ime()) == true
-        }
         composeRule.onNodeWithContentDescription("home", ignoreCase = true).assertDoesNotExist()
+        composeRule.onNodeWithText("Language", substring = false).performScrollTo().assertIsDisplayed()
         pressBack()
         composeRule.onNodeWithContentDescription("home", ignoreCase = true).assertIsDisplayed()
     }
