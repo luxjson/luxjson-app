@@ -5,7 +5,14 @@ dist
 web-build
 android
 ios
+.gradle
+**/build
+local.properties
 *.log
+*.apk
+*.aab
+*.jks
+*.keystore
 .env
 .env.*
 !.env.example

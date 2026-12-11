@@ -1,0 +1,790 @@
+LUXJSON ANDROID KOTLIN REWRITE — PR #3 CONTINUITY LOG
+Repository: luxjson/luxjson-app
+PR: https://github.com/luxjson/luxjson-app/pull/3
+Branch: rewrite/native-kotlin-20261207
+Base: main
+HEAD recorded at creation: 370577dfe704db44b66f8faffc69082c04c50552
+PR state: OPEN / DRAFT / NOT MERGED
+IMPORTANT: Do not merge this PR or modify main unless the user explicitly asks.
+
+GOAL
+Replace the Expo/React Native implementation with a native Kotlin + Jetpack Compose app while retaining the exact visual language, layout, content, flows, labels and behavior of the existing React implementation on main. Use official Android/Jetpack Compose/Material documentation and trustworthy framework guidance. Preserve API contracts and avoid unnecessary API changes.
+
+USER INSTRUCTION
+For each new correction made in this continuation, update this file with the path, reason and commit SHA. Keep this as the persistent handoff so another chat can resume without asking the user to repeat context.
+
+WORK COMPLETED / CURRENT CODELINE
+- Fixed floating bottom navigation alignment: full-width wrapper, centered pill, max width 320dp, 68dp height.
+- Replaced classic Material NavigationBar with custom 72dp bar and 10sp labels to match the React tab bar.
+- Added sp import required by custom classic navigation (verify current HEAD).
+- Completed translations for six languages (pt/en/es/fr/de/it); added direct translation coverage API Texts.hasTranslation and tests requiring each key to exist in its own language dictionary/supplement. Static audit recorded 197 test keys with none missing/raw/PT-fallback.
+- Fixed login route behavior: authenticated sessions should redirect to Settings (user) or Admin (admin); login success routes user to Settings; registration remains Community after successful auto-login and falls back to Login if auto-login fails. A LaunchedEffect was added for existing sessions; verify current HEAD.
+- Added createdAt to BlogPost model and parse created_at separately from published_at; admin recent/list dates use localized creation date.
+- Admin form uses imePadding() to keep controls above keyboard.
+- Admin dashboard labels/metrics, report dates, moderation pending states and save-to-post-list behavior aligned with React.
+- Blog detail typography distinguishes H1/H2/H3, blockquotes and body paragraphs; adds reading time; hides views when zero.
+- Community composer changed from stock AlertDialog to centered custom modal card with multiline field, character count and Cancel/Publish side-by-side.
+- Home visual refinements: AutoAwesome overview icon, RocketLaunch featured CTA, Terminal software row, camera/business social icons, zero initial repo count and refined card spacing/details.
+- Blog/Project cards have no artificial gap between cover/banner and content. Project avatar crops to fill; project title capitalization adjusted.
+- Connections screen presentation matches React (GitHub username only); itch username/API key storage remains wired. Sensitive API key and auth token use AES-GCM Android Keystore.
+- Session restore only clears a saved token for definitive 401; network/5xx failures preserve token for retry. 401 invalidation clears ViewModel session state.
+- CI builds Debug + Release, runs connectedDebugAndroidTest on API 36 Pixel 7 emulator, installs app, checks resumed activity and fatal startup errors, uploads Debug APK and diagnostics.
+
+RECENT RELEVANT COMMITS (chronological selection)
+853396212d2cf3fc95c6607d9ba253e5b2d4b471 — corrected login smoke test assertions to use actual rendered uppercase username/password labels.
+24a7fe3f2a832153acea874cb3688c581dd71a4f — extended translation test keys.
+6eb278cad7706390077cdbcfffa6a4e3b1df68dd — corrected French project labels.
+616312063af8f0cfb8d72823ae69b07353a271f7 — corrected supplemental translation map syntax.
+5c056c3da32e1eecc92c80c96a0b7c41f6068de6 — added Texts.hasTranslation.
+ac743abdac41c0f7dbe9cc015bbb2bb35f9ea27a — translation test requires direct language entry, no PT fallback.
+f425cee42570837023d4885de5158aa29fc545e0 — added BlogPost.createdAt.
+50c98192a5a1b6560299846a5bed76d1d745781a — parse blog created_at separately.
+858fea2eeac6033801ea039564cff29afc820872 — localized admin creation dates; editor imePadding.
+0aa243a094103d800360ab3794bb2dc94b88c8be — Home icon/stat refinements.
+5795ae3b03864b079d7c41685ea6d45ae5684218 — custom classic navigation bar first pass.
+b4339a3a630200a4e3d196b75d680abc97d1f54d — classic nav sp import and UI refinements (later commits supersede).
+370577dfe704db44b66f8faffc69082c04c50552 — head recorded when this file was created; inspect current PR head for newer commits.
+
+LATEST CI RESULT KNOWN AT HANDOFF
+Run: https://github.com/luxjson/luxjson-app/actions/runs/48372434206
+SHA: 370577dfe704db44b66f8faffc69082c04c50552
+- testDebugUnitTest, assembleDebug and assembleRelease passed; BUILD SUCCESSFUL (98 tasks, including R8/minify/Release lint).
+- connectedDebugAndroidTest FAILED. The high-level log only said failing tests, report location app/build/reports/androidTests/connected/debug/index.html; it did not include the failing test name/assertion.
+- The workflow skipped the explicit standalone install/launch script because emulator-runner script failed during connectedDebugAndroidTest.
+- Artifact luxjson-native-debug-apk id 16321225260, size 22,100,203 bytes, exists for run 48372434206. It is not a verified passing build/test artifact.
+- Diagnostics artifact id 16320376021 contained only 207 bytes because runner stopped early.
+- Do not claim app is ready until current HEAD passes unit tests, Debug/Release build, connected Android UI tests and standalone emulator startup checks.
+
+NEXT STEPS — REQUIRED
+1. Inspect current PR HEAD and latest workflow run before editing.
+2. Download existing artifacts or inspect test results if available. If absent, update .github/workflows/ci.yml to upload app/build/reports/androidTests/connected/debug/, app/build/outputs/androidTest-results/connected/debug/ and app/build/test-results/ with if: always().
+3. Re-run CI and inspect exact instrumentation failure. Fix the test or app only based on evidence. Do not weaken tests just to make CI green.
+4. Ensure instrumented test visits Home, Projects, Community, Blog, Settings; all settings sections (Appearance, Language, Connections, Account, Support, Links, Debug when DEBUG); login/register; admin screens where safe. Do not call live admin write endpoints without explicit test credentials.
+5. Ensure standalone APK installs, launches and remains resumed with no fatal exception. Inspect screenshot/diagnostics if uploaded.
+6. Run static checks after edits: translation coverage for every tr(settings,key)/Texts.get used by screens, balanced Kotlin braces, every Compose screen annotated once, no compiler errors.
+7. Keep PR #3 OPEN and DRAFT; do not merge. Keep main untouched.
+8. After each substantive edit, update this file with commit SHA and current test state.
+
+FILES MOST RELEVANT
+app/src/main/kotlin/com/luxjson/ui/Screens.kt
+app/src/main/kotlin/com/luxjson/ui/LuxjsonApp.kt
+app/src/main/kotlin/com/luxjson/ui/Components.kt
+app/src/main/kotlin/com/luxjson/ui/Texts.kt
+app/src/main/kotlin/com/luxjson/data/AppModels.kt
+app/src/main/kotlin/com/luxjson/data/AppRepository.kt
+app/src/main/kotlin/com/luxjson/viewmodel/AppViewModel.kt
+app/src/main/kotlin/com/luxjson/data/SettingsRepository.kt
+app/src/main/kotlin/com/luxjson/data/SecureTokenStore.kt
+app/src/test/kotlin/com/luxjson/ui/TextsTest.kt
+app/src/androidTest/kotlin/com/luxjson/NavigationSmokeTest.kt
+.github/workflows/ci.yml
+
+PROCESS CONSTRAINTS
+- Preserve React main as visual/behavior reference.
+- No merge and no edits to main.
+- Make minimal targeted corrections on the PR branch.
+- Use official Android docs first.
+- Never say finished while a required check is red, pending, skipped or not run.
+
+CONTINUATION UPDATE — 2026-12-09 (CURRENT CHAT)
+- User requested that the next chat be able to resume without losing context. This file is now committed inside the PR branch.
+- Continuity file creation commit: 429d050cdd3f24b6e6c994aea78966d1e4f2fac2.
+- Examined failed run 48372434206. Its Gradle unit tests + Debug build + Release build/minify/lint all passed. The only failing task was connectedDebugAndroidTest. The high-level output did not reveal the assertion.
+- Downloaded startup diagnostics artifact 16320376021; archive had only a 54-byte android-startup.log saying the emulator was not connected during diagnostics. Therefore it did not contain test details.
+- CI updated to capture full connectedDebugAndroidTest Gradle output into diagnostics/connected-debug-android-test.log and upload Android instrumentation reports/XML in a new artifact named luxjson-native-android-test-reports (if: always()).
+- CI instrumentation-report change commit: ca2b400c7477301e27626fc8377a9627487ac5de.
+- IMPORTANT: after this change, check latest workflow run associated with commit ca2b400c7477301e27626fc8377a9627487ac5de. Download luxjson-native-android-test-reports artifact even if the workflow is red, then inspect XML / HTML to find exact failing test and assertion.
+- Continue with minimal evidence-based fixes. Do not weaken assertions without cause. After each further edit, append path + reason + commit SHA here.
+- Branch still must remain open/draft and must not be merged. Keep main untouched.
+
+
+CONTINUATION UPDATE — INSOMNIA HERO
+- File changed: app/src/main/kotlin/com/luxjson/ui/Screens.kt.
+- Correction: changed the fixed 20dp spacer below the Insomnia terminal icon to a weighted spacer, keeping the icon at the top of the hero and the eyebrow/title/slogan anchored to the bottom like the React screen.
+- Commit: 2410ad5096f4497fc66d513d227ce3baa6b3e730.
+- New CI run triggered by this commit: 48384656218 (pending when this log update was prepared). Previous report-capture CI run 48384148308 was still building; latest commit should supersede/cancel it through concurrency.
+
+
+CONTINUATION UPDATE — INSOMNIA + PROJECT DETAILS PARITY
+- File changed: app/src/main/kotlin/com/luxjson/ui/Screens.kt.
+- Insomnia hero: weighted spacer puts terminal icon at the top and heading/slogan at the bottom, matching React. Commit 2410ad5096f4497fc66d513d227ce3baa6b3e730.
+- Project details sheet: detail image card now enforces min height 190dp; project name is capitalized after hyphen normalization; statistics use Material Star/ForkRight/BugReport icons rather than text glyphs; removed extra divider between metadata rows. Commit 079931e4ffa347959fe89e2080fc9c85042568fe.
+- Latest test workflow before these changes: run 48384757933 was in progress/pending at SDK setup. New commits supersede that run via branch concurrency; inspect the latest run after this continuity-log update.
+
+CONTINUATION UPDATE — 2026-12-09 (CI FAILURE IS NOW DIAGNOSED)
+- Inspected latest failing CI run 48385043548 on HEAD 80f4958671a26a0d28b068051b187536e0ea6bd5.
+- Gradle unit tests, assembleDebug and assembleRelease all passed. Emulator booted and Android instrumentation started successfully.
+- Artifact luxjson-native-android-test-reports (ID 16325193306) exposed the exact failure: NavigationSmokeTest.primaryTabsAndSettingsFlowsRender fails at line 21 because the first onNodeWithContentDescription("home").assertIsDisplayed() does not find a displayed node. This is not a compile failure and no app fatal exception appears in the test logcat. Do not weaken this assertion; inspect the merged/unmerged Compose semantics tree and determine whether the nav bar is missing, obscured or exposed under different semantics.
+- Report artifact inspected locally; only one instrumentation test ran and failed. The previous claim of no test report is superseded.
+- Diagnostic-only test change: app/src/androidTest/kotlin/com/luxjson/NavigationSmokeTest.kt now prints both merged and unmerged semantics trees before the first assertion. Commit 42d5f789e922e0c1ba9be0024dd68707460d58fa.
+- CI diagnostics change: .github/workflows/ci.yml now runs the standalone install/launch/screenshot/logcat verification even if connectedDebugAndroidTest fails, then returns the original test exit code. This prevents the failing test from skipping real APK startup verification. Commit cbc41ccef3632f5532873617f34ff1f7c44f4724.
+- Official Compose guidance consulted: clickable components normally merge descendants; UI tests use the merged semantics tree by default; Android docs recommend printToLog() to inspect merged and unmerged trees. References: https://developer.android.com/develop/ui/compose/accessibility/semantics and https://developer.android.com/develop/ui/compose/testing/semantics.
+- Next: inspect latest run after the two diagnostic commits, download its reports and startup diagnostics, examine NavigationSmokeTest.merged/unmerged lines and the APK screenshot. Fix the actual nav visibility/semantics issue (and only then continue full screen parity tests). Never mark ready until instrumentation + standalone APK startup pass.
+- Branch stays OPEN/DRAFT; do not merge and do not modify main.
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 1 — CI SHELL FIX)
+- Re-checked run 48389734266 / commit f8ecd8bebc07ba281024f66a3674adf4512174bc. Unit tests and Debug/Release builds succeeded. The emulator job failed before connectedDebugAndroidTest or standalone APK installation because the nested multiline `bash -euo pipefail -c '...'` passed to the emulator action became an unterminated quoted string (`/usr/bin/sh: Syntax error: Unterminated quoted string`). Therefore this run provides no new result for the Compose navigation semantics or actual app startup.
+- Added .github/scripts/android-emulator-smoke.sh. It now runs connectedDebugAndroidTest, captures its exit status, and independently installs/launches the APK, records a screenshot, process/resumed-activity state and logcat, then returns the original instrumentation exit status. Missing APK, dead process, non-resumed Activity or fatal startup errors fail the step.
+- Updated .github/workflows/ci.yml to invoke the script as a one-line command, avoiding nested-shell quoting.
+- Script commit: 5f56fa134f864dd4df6659f8ef1d5885a3e40b87.
+- Workflow commit: e5b82b32c4720008f27ab57eeec217ae4ca1e627.
+- Next: inspect CI for latest commit e5b82b32c4720008f27ab57eeec217ae4ca1e627. Confirm instrumentation test actually executes and inspect merged/unmerged Compose semantics output from the test report. Also verify standalone screenshot/logcat artifact. Do not alter app navigation semantics until that evidence exists.
+- PR #3 stays OPEN/DRAFT; main remains untouched.
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 1 — ROUTE + INSTRUMENTATION TEST DIAGNOSIS)
+- PR #3 remains OPEN/DRAFT on rewrite/native-kotlin-20261207; no commits were made to main and nothing was merged.
+- CI #347 (run 48392714105, HEAD 98a8196c28e0119a94d5ef22fdece0877ba44356) successfully compiled unit tests + Debug/Release and ran instrumentation. The standalone APK installed/launched independently; it remained resumed and no fatal app exception was detected. The initial test sequence still had ambiguous screen text checks.
+- Inspected #348 screenshot/artifacts (run 48394568782, HEAD 47a9a66529b3cfcea632a13a1db20ca4bd66808c). The app showed NotFoundScreen instead of Home. Removed the generic `composable("{unknown}")` destination from LuxjsonApp.kt while preserving explicit `not-found`. This stopped the catch-all matcher from competing with valid app routes. The screenshot from the next run showed Home, so startup route is now rendering.
+- Updated NavigationSmokeTest's Blog assertion from the duplicate `Blog` label to the exact unique English description `Stay up to date with luxjson news and articles.` Commit 6c5e2266f919ccf6b811d0d30a0c3b526deb2284.
+- CI #349 (run 48396529141, HEAD 6c5e2266f919ccf6b811d0d30a0c3b526deb2284) passed unit tests and Debug/Release compilation. Instrumentation passed Home, Projects, Community, Blog, Settings, Appearance, Navigation choice and Language, then failed when asserting `GitHub username` displayed on Connections. The XML indicates the field exists but is not in the viewport. The standalone APK independently installed and launched; startup/resumed Activity/fatal checks passed (job remained red because instrumentation failed).
+- Updated the Connections test to call `performScrollTo()` before asserting the GitHub username field is displayed. This is a visibility/scroll test correction, not a UI or app behavior change. Commit 6ac170f479d39d21a329819f0c2d1cbfbdff7375.
+- CI #350 (run 48398677736, HEAD 78e625ce92b313d9eaf3ee07d43219f24569d20b) again passed unit tests and Debug/Release. Instrumentation now progressed further but failed at the Appearance panel because `Material You` is rendered more than once (heading + switch label). Replaced the assertion with the unique explanatory text `Uses Android 12+ dynamic colors when available.` Commit 78e625ce92b313d9eaf3ee07d43219f24569d20b. The next failure was at Connections: `GitHub username` existed in the text field but was outside the visible LazyColumn viewport.
+- #350 test report artifact 16334055330 inspected. Exact error: `NavigationSmokeTest.kt:56`, component `Text + InputText + EditableText contains 'GitHub username'` not displayed. The connection form is present but is below the current viewport; do not change app layout based only on this test error. Scroll the node into view first.
+- Standalone startup in #350 remained successful: APK install output `Success`, monkey launched package com.luxjson, script proceeded through PID/resumed Activity/fatal log checks. The job remained red because connectedDebugAndroidTest failed.
+- Latest test-only correction: app/src/androidTest/kotlin/com/luxjson/NavigationSmokeTest.kt now calls `performScrollTo().assertIsDisplayed()` for GitHub username. Commit 6ac170f479d39d21a329819f0c2d1cbfbdff7375.
+- Next: inspect the CI run for HEAD 6ac170f479d39d21a329819f0c2d1cbfbdff7375. If a new visibility failure appears, inspect the XML and adjust only the test scroll/assertions if the actual UI element is present but off-screen. Continue through account/login/register. If instrumentation passes, do a standalone app launch review and then move to next correction block (blog HTML normalization) only after informing user that Block 1 is complete.
+- Do not weaken tests or change app UI solely to satisfy an off-screen selector. Keep the PR draft, don't merge, and leave main untouched.
+
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 1 — CONNECTIONS FIELD TEST ASSERTION)
+- Rechecked CI #352: run 48406140347, PR merge test checkout of HEAD 27d6cd02175847a75e781909c6fb99133dd1b8b3.
+- Unit tests, Debug build and Release build passed. Instrumentation reached Connections and failed at NavigationSmokeTest.kt:56 because the test looked for the placeholder "GitHub username". The actual field is prefilled with the current username "luxjson", so the placeholder is not rendered. This is normal OutlinedTextField behavior, not a missing field or an app-screen defect.
+- Verified the Connections UI source: `NativeTextField(github, ..., tr(settings, "githubUsername"))` binds the username state; default settings value is "luxjson". The input is therefore present and prefilled.
+- Updated only the instrumentation assertion to scroll to and assert the actual displayed field value "luxjson". No UI or application behavior was changed.
+- CI #352 standalone APK checks: APK installed successfully; `pidof com.luxjson` returned a process, `dumpsys activity` reported `topResumedActivity` and `ResumedActivity` as `com.luxjson/.MainActivity`. The screenshot shows the Home screen. The job remained red because the instrumentation assertion failed, not because the standalone app crashed. No startup fatal-exception signal was identified by the smoke script.
+- Current block 1 remains OPEN until the corrected run passes Connections, Account, Login and Register, and the smoke script completes with a successful result.
+- Next: inspect CI for the correction commit, diagnose any next assertion from the XML rather than weakening checks, and only close block 1 once the full instrumented route and standalone startup are green. Then notify the user and continue to Blog HTML normalization.
+- PR #3 remains OPEN/DRAFT and not merged. Main untouched.
+
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 1 COMPLETE — CI #353)
+- Latest branch validation: Native Android CI run 48410909514 / run number 353, tested HEAD 657c118eea644243c0bb777279fc94fca2b86b69; overall conclusion SUCCESS.
+- Unit test XML: 2 test cases across TextsTest and ApiPathPolicyTest, zero failures/errors.
+- Android instrumentation XML: NavigationSmokeTest.primaryTabsAndSettingsFlowsRender, 1 test, 0 failures, 0 errors. The full smoke route completed including Home, Projects, Community, Blog, Settings, Appearance/navigation preference, Language, Connections, Account, Login and Register.
+- Debug and Release build/compile passed. Standalone APK emulator smoke step also passed. APK install succeeded; diagnostics captured Home screenshot and activities file showing com.luxjson/.MainActivity as topResumedActivity and state=RESUMED. No app startup crash was reported by the smoke script. A later post-emulator diagnostics file says no emulator was connected because the emulator action had already shut it down; rely on the successful standalone smoke step, screenshot and Activity dump for startup verification.
+- Artifact IDs: test reports 16339696003; startup diagnostics 16337094247; Debug APK 16336834393.
+- Block 1 is COMPLETE. PR remains OPEN/DRAFT; no merge and main untouched.
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 2 — BLOG HTML NORMALIZATION IMPLEMENTED)
+- Compared native Kotlin BlogDetailScreen/MarkdownText against legacy React implementation app/blog/[slug].jsx and lib/blogContent.js at ref audit/mobile-functional-fixes-20261207. The React screen normalizes post.content before both reading-time calculation and rendering.
+- Added app/src/main/kotlin/com/luxjson/ui/BlogContentNormalizer.kt as a pure Kotlin port of lib/blogContent.js. It leaves existing Markdown untouched when no HTML tag is present; removes script/style element contents; maps br, h1-h4, p, ul/ol/li, blockquote, pre, strong/b, em/i and code; strips remaining tags; normalizes whitespace; decodes the same named entities and decimal/hex numeric code points while retaining unknown/invalid entities.
+- Updated app/src/main/kotlin/com/luxjson/ui/Screens.kt: BlogDetailScreen normalizes content once, uses normalized content for reading-time calculation and MarkdownText, and MarkdownText now renders H4 at 18sp with spacing matching the React reference.
+- Added app/src/test/kotlin/com/luxjson/ui/BlogContentNormalizerTest.kt with seven JVM tests covering unchanged Markdown, HTML block/inline conversion, all heading levels, script/style removal, named and numeric entities, whitespace normalization, and null/empty/malformed input.
+- Code + test commit: 520f6365a478053045830a1c85306c95e813c60e.
+- Official Android docs consulted before implementation: Compose semantics/testing (https://developer.android.com/develop/ui/compose/testing/semantics and https://developer.android.com/develop/ui/compose/testing); TextField input documentation (https://developer.android.com/develop/ui/compose/text/user-input); Compose HTML conversion API AnnotatedString.fromHtml (https://developer.android.com/reference/kotlin/androidx/compose/ui/text/package-summary) and HtmlCompat.fromHtml (https://developer.android.com/reference/androidx/core/text/HtmlCompat); Compose span styling (https://developer.android.com/develop/ui/compose/text/style-text). The port intentionally preserves the repository's own React normalization output instead of switching to the Android HTML parser, which would change the native Markdown-like rendering contract.
+- Next: validate the current PR HEAD with unit tests, Debug/Release build and Android emulator smoke. Inspect exact CI reports; do not mark block 2 complete until tests pass. Keep PR open/draft and main untouched.
+
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 2 — NORMALIZER TEST COVERAGE REFINEMENT)
+- Expanded BlogContentNormalizerTest HTML fixture to cover ordered lists and alternate inline aliases: b, em and i, in addition to strong, br, ul/li, blockquote and pre/code.
+- Test-only commit: 35d3f6759f5c590093bcb0f70bea41684b50f676.
+- Current Block 2 validation must run against the latest branch HEAD and include these added cases. No app implementation/UI changes were made in this follow-up.
+
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 3 — ADAPTIVE NAVIGATION BASE)
+- Commit 34e5cc496e955f220f2326e1f51714eab83935dd updates app/src/main/AndroidManifest.xml and app/src/main/kotlin/com/luxjson/ui/LuxjsonApp.kt.
+- Removed the portrait-only screen orientation and manual configuration-change handling so the Activity can resize/relayout normally across foldables, DeX and desktop windows. Explicitly enabled the supported predictive-back system integration.
+- Navigation Compose now uses a visible previous-screen scale/slide pop transition instead of fading the previous destination away. Primary tabs support left/right horizontal swipes while excluding the system gesture edge. Expanded windows use a Material 3 NavigationRail; compact windows retain bottom navigation. The floating variant has one capsule surface and no per-item background surfaces.
+- Kept the existing popup/dialog composition unchanged in this block.
+- Official references checked: Android 16 behavior changes (edge-to-edge, predictive back, large-screen resize), Android 17 setup/behavior changes and Compose predictive-back/navigation/adaptive navigation guides:
+  https://developer.android.com/about/versions/16/behavior-changes-16
+  https://developer.android.com/about/versions/17/behavior-changes-17
+  https://developer.android.com/develop/ui/compose/system/predictive-back-setup
+  https://developer.android.com/develop/adaptive-apps/guides/build-adaptive-navigation
+- Next: add instrumentation coverage for tab swipes; compile + emulator-test predictive back/adaptive navigation. Then continue the UI polish, real project/demo data and removal of the obsolete Connections and Insomnia features.
+
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 3 — SETTINGS, HOME DATA AND VISUAL CLEANUP)
+- Added the first part of the requested UI/data cleanup in commit 9e56909989ea6d2b6dc35d7f97b4b1a3c941b155:
+  - Removed the obsolete Insomnia screen implementation and the Connections section. Public portfolio data now uses the fixed owner luxjson rather than an editable account connection.
+  - Removed the editable GitHub/itch settings and the now-unused encrypted itch API-key storage methods; kept Android Keystore encryption for the authenticated community session token.
+  - Replaced the static Home blog count with real GitHub profile values (public repositories and followers), and added a Recent Projects section that uses repository data.
+  - Added loadingHome and a pull-to-refresh wrapper on Home.
+  - Added an AMOLED-mode preference and pure-black dark background/surface colors, while preserving Material You and the current palette.
+  - Removed duplicate inner headings on Projects, Blog and Settings detail pages; moved the Community + action closer to the content bottom; centered and muted the version label.
+  - Added a reusable animated ProjectSkeleton and populated GitHub repository homepage/topics/updated/pushed metadata for parity with the website project details.
+- Post-commit static review corrected the project data class with homepage/topics/pushedAt defaults, fixed the Compose animation imports in ProjectSkeleton, and ensured AMOLED cards remain near-black. These follow-up blob revisions are included in the next commit.
+- This block is NOT yet validated. The next CI must pass unit tests, Debug/Release builds, instrumented navigation and standalone APK startup. Do not mark it complete until that is true.
+- Official references rechecked for adaptive window sizing, Android 17 target API guidance, Material Symbols migration, PullToRefreshBox, and PackageInstaller user approval:
+  https://developer.android.com/develop/adaptive-apps/guides/adaptive-dos-and-donts
+  https://developer.android.com/develop/adaptive-apps/guides/use-window-size-classes
+  https://developer.android.com/about/versions/17/setup-sdk
+  https://developer.android.com/develop/ui/compose/graphics/images/material
+  https://developer.android.com/develop/ui/compose/components/pull-to-refresh
+  https://developer.android.com/reference/android/content/pm/PackageInstaller
+  https://developer.android.com/reference/android/content/pm/PackageManager#canRequestPackageInstalls()
+- PR #3 stays OPEN/DRAFT, not merged; main remains untouched.
+
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 3 — DATA, SKELETONS, DEMO AND SERVER VALIDATION)
+- Added homepage/topic metadata to the project dialog without replacing its bottom-sheet design. A Demo button is shown only when the GitHub homepage URL is HTTPS, has a host and contains no userinfo; repository topics appear as horizontally scrollable chips.
+- Fixed project and blog card content sections to stable heights with clamped text. Added BlogSkeleton shimmer; project skeletons are already available. Blog detail also uses skeleton rather than a generic spinner while loading.
+- Reworked Settings server checks to validate real responses from the actual API contracts, not just HTTP status:
+  - GET /api/health must return JSON { status: "ok", service: "LUXJSON API" } which the backend emits only after SELECT 1 against the database succeeds.
+  - GET /api/blog/posts?limit=1&publishedOnly=true must return JSON { success: true, posts: [...] }.
+  - Redirects are not followed in this trusted-host probe; only the configured HTTPS API origin is contacted.
+  - Per-route result now reports status code, latency and semantic validation detail; details are shown in Settings.
+- Added Demo localization in all six supported languages and added server-route detail default so unrelated constructors remain compatible.
+- User experience remains on existing Compose popup style; project details remain the same ModalBottomSheet structure.
+- Next: validate this commit with unit tests, Debug+Release, emulator instrumented navigation + swipe, APK startup. Then finish manual APK update flow and official Material Symbols/brand icons. Keep PR open/draft.
+
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 3 — CI COMPILER FAILURES DIAGNOSED)
+- CI run 48419504452 / SHA a1b6053f5e37c836dd5ccec64850a5a78d1e66ba failed in the compile/test step before emulator startup.
+- Exact compiler issues:
+  1. A malformed method prefix in SecureTokenStore duplicated the saveEncrypted declaration and removed the session clear method. Rebuilt the file with session-only AES-GCM save/read/clear methods; no itch API-key storage remains.
+  2. ProjectSkeleton and BlogSkeleton conditional animation specs returned incompatible TweenSpec vs InfiniteRepeatableSpec types. Both now use the same InfiniteRepeatableSpec<Float>, with duration 0 when animations are disabled.
+  3. Screens.kt used Material3 Text for project topic chips without importing it; added the explicit import.
+- These are compile fixes, not UI behavior changes except restoring the already-required session deletion method and honoring the app animation preference.
+- Next CI run must pass before this block is marked complete. The standalone APK and UI instrumentation were skipped in failed run 48419504452; do not infer startup correctness from that run.
+
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 3 — ADAPTIVE BREAKPOINT AND REMOVED-SCREEN TEST)
+- Updated LuxjsonApp window-width breakpoint to 600dp for NavigationRail so medium windows (including DeX, resized desktop and split-screen windows) use rail navigation as recommended by Android's window size class guidance. Expanded content remains width-capped to avoid stretching text across desktop-wide windows.
+- NavigationSmokeTest no longer expects the removed Connections settings screen or the removed duplicate Account subtitle. It now verifies the visible Account login action and the AMOLED setting. Added a native Back dispatcher test for Settings -> Language -> Settings.
+- CI run 48420685702 was still in the compile/test step when this commit was prepared. The follow-up push intentionally supersedes that run so the next run tests the current UI/tests together.
+- Official breakpoint guidance: compact <600dp, medium 600–840dp, expanded 840–1200dp, large 1200–1600dp and extra-large >=1600dp; window classes are based on actual app window space and change at runtime. Source: https://developer.android.com/develop/adaptive-apps/guides/use-window-size-classes.
+
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 3 — SELF-UPDATER AND ACCESSIBILITY FIX)
+- The latest emulator report found that the horizontal tab swipe test passes and Home renders, but primary navigation assertions failed because classic bottom navigation and Navigation Rail supplied null content descriptions. The pending root UI revision gives both variants localized tab descriptions.
+- The Settings Updates screen is wired to stable GitHub Release checks and the existing popup style. The download path checks the GitHub URL, asset size, SHA-256, package id/versionCode/versionName and signing certificates, then sends the validated file to PackageInstaller.Session with USER_ACTION_REQUIRED.
+- Added a permission recovery path: if Android does not allow this app to install packages yet, the app opens the per-app install permission screen and resumes the PackageInstaller flow when the user returns after granting permission.
+- Added release policy tests (version ordering, trusted HTTPS asset URL, APK extension, SHA-256 format and size limit).
+- The CI smoke script still needs the ADB reconnect/diagnostics-preservation refinement. All new updater code and the navigation description fix remain unvalidated until the next full CI run.
+
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 3 — ADB RECONNECT AND DIAGNOSTIC PRESERVATION)
+- Hardens the Android emulator smoke path after connectedDebugAndroidTest: restart ADB if needed, reconnect to the online emulator, wait for sys.boot_completed, then install the standalone Debug APK and launch MainActivity with am start -W.
+- Keeps the test exit code so failed UI tests cannot be hidden by a successful standalone launch.
+- Fixes the post-run workflow collector so it does not overwrite android-startup.log produced inside the live emulator with an inaccurate "no emulator" message after the runner has torn down the virtual device.
+- The next CI run will validate the Settings Updates UI, PackageInstaller integration, localized navigation semantics, native back, horizontal tab swipe, and independent APK startup.
+
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 3 — VIEWMODEL SPLICE CORRECTED)
+- CI run 48425180847 failed during compilation because the updater insertion used a source index calculated before adding an import, shifting the splice offset and corrupting the last line of refreshCommunity(). The compiler then treated many subsequent ViewModel methods as malformed/missing.
+- Restored AppViewModel.kt from the intact pre-updater source in commit e14ea23, added the ReleasePolicy import first, recalculated the splice boundaries, and replaced only the original checkForUpdate/isNewerVersion section with the new release/download methods.
+- Static validation confirms the original methods remain present: refreshCommunity, refreshStatus, login/register, community moderation, admin methods, contact email, updateProfile and ViewModel.Factory.
+- The corrected ViewModel is not yet compiled; next CI must confirm Debug/Release and UI test execution.
+
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 3 — DIRECTIONAL BACK TRANSITIONS + NAVIGATION TEST ASSERTIONS)
+- Latest pre-fix CI: run 48426389840 / HEAD 921b9333bbbe5c950fc083146ae1972018e25c9f. JVM tests and Debug/Release builds passed. Instrumented horizontal tab swipe test passed. Two other instrumentation tests failed only because they matched lower-case tab content descriptions exactly, while the Compose UI exposed localized labels with normal capitalization. Confirmed from the test XML; no app accessibility defect was indicated.
+- Implemented commit 39c0b8297234f7ed2a984d5c5d597609b72d4644:
+  - app/src/main/kotlin/com/luxjson/ui/LuxjsonApp.kt tracks the direction between primary tabs. Swiping/tapping toward the next tab slides in from the right; moving to the previous tab slides in from the left.
+  - NavHost popEnterTransition now fades and slides the previous destination in from the left while popExitTransition sends the current destination toward the right. This uses Navigation Compose's back-stack pop transitions, so it applies to Android native Back and supported predictive-back gestures. No custom BackHandler intercepts the gesture.
+  - Reduced-motion setting remains respected; transitions are disabled when settings.animations is false.
+  - app/src/androidTest/kotlin/com/luxjson/NavigationSmokeTest.kt uses ignoreCase=true for tab content descriptions. This fixes only brittle test assertions; app labels/accessibility strings were not changed.
+  - Popup/dialog implementation and styling were not touched. Existing custom Community Dialog, AlertDialogs and project ModalBottomSheet remain unchanged.
+- New CI run 48430635795 / run #368 was automatically triggered for the new PR head 39c0b8297234f7ed2a984d5c5d597609b72d4644. At the time of this note it was IN PROGRESS. Do not mark these navigation changes validated until unit tests, Debug/Release, instrumentation (including native back + horizontal swipes) and standalone APK installation/startup are green.
+- PR #3 remains OPEN/DRAFT, not merged; main remains untouched.
+
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 3 — INTERACTIVE PREDICTIVE-BACK EDGE TRANSITIONS)
+- Additional official API review found that Navigation Compose 2.10.0+ exposes separate predictivePopEnterTransition and predictivePopExitTransition callbacks. They are distinct from popEnterTransition/popExitTransition and receive the originating swipe edge.
+- Updated app/src/main/kotlin/com/luxjson/ui/LuxjsonApp.kt in commit (see the next commit SHA):
+  - Explicitly configures predictivePopEnterTransition and predictivePopExitTransition using NavigationEvent.EDGE_LEFT / EDGE_RIGHT.
+  - A left-edge back gesture brings the previous screen in from the left and moves the current screen out to the right; a right-edge gesture mirrors the direction.
+  - Non-edge Back sources default to the standard left-to-right return direction.
+  - Fade + subtle scale are preserved, and settings.animations still disables all these transitions when reduced motion is selected.
+  - Existing popEnterTransition/popExitTransition remain configured for non-predictive back presses.
+- No Dialog, AlertDialog, DialogProperties or ModalBottomSheet implementation was changed.
+- Official Android references: https://developer.android.com/jetpack/androidx/releases/navigation (Navigation 2.10.0 added the predictivePop callbacks); https://developer.android.com/reference/kotlin/androidx/navigation/compose/NavHost.composable (callback signatures); https://developer.android.com/reference/androidx/navigationevent/NavigationEvent (EDGE_LEFT=0, EDGE_RIGHT=1, EDGE_NONE=2).
+- The earlier CI run 48430635795 was superseded by the continuity-log update before its build step completed; the next CI run must validate both the normal back transitions and these interactive edge callbacks.
+- PR #3 remains OPEN/DRAFT. No merge; main untouched.
+
+
+CONTINUATION UPDATE — 2026-12-09 (CI TRIGGER FOR PREDICTIVE-BACK CHANGE)
+- The predictive-edge implementation is in ancestor commit b358005f7142b695e240533afe57d8211064d295.
+- Triggering a fresh PR validation on this final code head; previous workflow #369 was associated with the documentation-only predecessor SHA 65dd33e722f36dbbebd6ff71c866a278081197ab and is not sufficient evidence for the predictive transition change.
+- Keep the app/UI popup implementation unchanged. Validation remains pending.
+
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 3 — SOCIAL BRAND ICON PARITY)
+- Compared the native Home footer with the React reference at audit/mobile-functional-fixes-20261207. React uses the actual GitHub, Instagram and LinkedIn brand glyphs in 46dp circular buttons; the Kotlin port previously substituted generic Code, CameraAlt and BusinessCenter Material icons and used a smaller 42dp muted surface.
+- Updated app/src/main/kotlin/com/luxjson/ui/Screens.kt:
+  - Added a reusable SocialBrandIconButton that displays a vector drawable in a 46dp circular onSurface button, with the inverse surface tint to match the React BrandIconButton.
+  - Replaced the three generic symbols with the original brand marks; preserved the Info icon/button and existing destination URLs.
+  - No dialog, sheet, tab layout or app flow changed.
+- Added app/src/main/res/drawable/ic_brand_github.xml, ic_brand_instagram.xml and ic_brand_linkedin.xml, as monochrome VectorDrawable conversions of Font Awesome Free 6.7.2 brand SVGs.
+- Attribution added in assets/icons/ATTRIBUTION.txt (Font Awesome Free 6.7.2, Fonticons, CC BY 4.0 and source SVG URLs).
+- Source comparison: app/(tabs)/index.jsx, components/BrandIconButton.jsx and components/IconButton.jsx at audit/mobile-functional-fixes-20261207.
+- CI run 48431104689 attempt 1 failed before Gradle compilation while resolving the Compose plugin; official JetBrains docs and Plugin Portal confirm Kotlin/Compose plugin 2.5.0 is published and supported with Gradle 9.6 and AGP 9.4.0. Attempt 2 was queued/running when this visual correction was prepared; this commit will trigger a fresh CI against the final code head.
+- Navigation predictive-back callbacks and the Home social icon parity changes both remain UNVALIDATED until the next full CI run. PR #3 remains OPEN/DRAFT; no merge and main untouched.
+
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 3 — SYSTEM BAR CONTRAST + RELEASE REDIRECT HARDENING)
+- Code commit: e469bd084dc88d3105bc4e875509d894cbd47c47.
+- app/src/main/kotlin/com/luxjson/ui/theme/LuxTheme.kt: added a theme-aware SideEffect using WindowCompat.getInsetsController() so status-bar and navigation-bar icon contrast follows light/dark mode. The previous emulator screenshot showed white status icons over the very light Home background; this corrects that accessibility/visibility problem without changing screen layout or colors.
+- app/src/main/kotlin/com/luxjson/data/AppRepository.kt: adds an explicit identifying User-Agent to GitHub's REST release lookup; constrains the initial asset URL to HTTPS GitHub on the standard port and delegates every redirect to the centralized allow-list validator.
+- app/src/main/kotlin/com/luxjson/data/ReleasePolicy.kt: centralizes trusted redirect host/HTTPS/no-userinfo/443 validation and makes malformed numeric version tags fail closed rather than throwing on integer overflow.
+- app/src/test/kotlin/com/luxjson/data/ReleasePolicyTest.kt: covers allowed GitHub release/CDN HTTPS redirects, rejects HTTP/untrusted host/custom port/userinfo and malformed versions.
+- app/src/test/kotlin/com/luxjson/ui/TextsTest.kt: adds missing coverage for the two source-referenced labels demo and viewAll across all six languages.
+- This log update itself is the follow-up commit that records the code commit SHA. The new build, unit tests, emulator instrumentation and standalone APK startup must all pass before this block is marked validated.
+- Prior CI run #372 (48438177958) was running on the preceding social-brand commit and is superseded by this commit. Do not count it as validation of the current head.
+- PR #3 remains OPEN/DRAFT; do not merge and keep main untouched.
+
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 3 — GITHUB REST USER-AGENT CONSISTENCY)
+- Added the same identifiable User-Agent header to AppRepository.externalJson() and externalArray(), so all three direct GitHub REST API request paths (profile, public repos, and latest release) consistently identify the client as luxjson-android/<version>.
+- Code commit: c58fc0a08f99c2edb9d5b0ccbf31b3b1b5090c6a.
+- Source: GitHub REST API documentation requires a valid User-Agent on every API request and recommends a recognizable application name: https://docs.github.com/en/rest/using-the-rest-api/getting-started-with-the-rest-api.
+- Full validation must use the latest branch HEAD after this continuity update. Previous runs #372 and #373/#374 were superseded by newer branch updates and do not count as final validation.
+- PR #3 remains OPEN/DRAFT; no merge and main untouched.
+
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 3 — LOGIN ROUTE PARITY CORRECTION)
+- Compared app/src/main/kotlin/com/luxjson/ui/Screens.kt LoginScreen with the React reference app/login.jsx on audit/mobile-functional-fixes-20261207.
+- React routes a successfully authenticated regular user (and a previously authenticated regular user who opens Login) back to the Community tab; only administrators go to the Admin dashboard.
+- Corrected the native LoginScreen LaunchedEffect from the Settings destination to Community for role=user. Admin routing is unchanged. Registration already routed successful users to Community and remains unchanged.
+- Code commit: dfa97c8d14d5ba329d906474f4d62622aad310c4.
+- This is a route parity fix; no screen layout, copy, API contract or popup/dialog changed.
+- The current CI must run against the latest branch HEAD after this log update. PR #3 stays OPEN/DRAFT; no merge and main untouched.
+
+
+CONTINUATION UPDATE — 2026-12-10 (BLOCK 3 — PROJECTS/BLOG SECTION HEADER PARITY)
+- Investigated CI run #378 / 48439476637 on HEAD b134ffe0d5e95b41afa9281c817fbb6a62cba403.
+- Passed: JVM unit tests (ApiPathPolicyTest, ReleasePolicyTest, BlogContentNormalizerTest and TextsTest), Debug build, Release build/R8/lint, native Back-to-previous-settings instrumentation, and horizontal tab swipe instrumentation.
+- The only instrumented assertion failure was NavigationSmokeTest.primaryTabsAndSettingsFlowsRender at line 51 after opening Projects. It expected the Projects SectionHeader description "Selected projects from GitHub.", which is present in the React source but missing from the native list header. This was a real screen parity omission, not a flaky selector.
+- The separate APK smoke path still succeeded in installing the Debug APK and launching it. The captured screenshot shows the expected Home screen; Activity dump reports com.luxjson/.MainActivity as topResumedActivity and state=RESUMED; no FATAL EXCEPTION/process crash was detected. CI remained red only because of the missing Projects description assertion.
+- Fixed in app/src/main/kotlin/com/luxjson/ui/Screens.kt:
+  - Added reusable PortfolioSectionHeader using the app's existing displayMedium/bodyLarge typography, which already maps to 38sp/42sp heading and 15sp/22sp description in LuxTheme.
+  - Projects now renders both the same section title and projectsDesc that the React SectionHeader renders.
+  - Blog now renders blogNews + blogDesc like the React Blog list.
+  - Kept the top AppHeader and all list cards, spacing outside the header block, navigation, and popup/dialog styles unchanged.
+- This correction's code and log are committed together; latest SHA is the commit immediately following this continuity update.
+- New full CI run must validate the screen content, existing navigation/back/swipe flows, Debug/Release build and standalone APK startup. Do not mark the block complete until all pass.
+- PR #3 remains OPEN/DRAFT. No merge and main untouched.
+
+
+CONTINUATION UPDATE — 2026-12-10 (CI #379 COMPLETE — PROJECTS/BLOG SECTION PARITY VERIFIED)
+- Run #379: https://github.com/luxjson/luxjson-app/actions/runs/48441355432, attempt 2, tested HEAD f610e9f5b407746bf079219b9da8dafa5c93f465. Overall SUCCESS.
+- All workflow steps succeeded: Android SDK/JDK/Gradle setup, unit tests, Debug build, Release build/R8/lint, emulator instrumentation, standalone APK install/startup, diagnostic collection and artifact uploads.
+- JVM unit tests: 13 tests across ApiPathPolicyTest (1), ReleasePolicyTest (4), BlogContentNormalizerTest (7), TextsTest (1); zero failures/errors.
+- Android instrumentation: all 3 tests passed, zero failures/errors: horizontalSwipesChangePrimaryTabs, nativeBackReturnsToPreviousSettingsDestination, primaryTabsAndSettingsFlowsRender (including Projects description, Blog description, Settings, language, account, Login/Register).
+- Standalone Debug APK installed successfully in API36 emulator and remained launched/resumed: com.luxjson/.MainActivity, topResumedActivity/ResumedActivity, state=RESUMED. Startup scan found zero fatal exception or process crash entries.
+- Artifacts: Debug APK 16352454883; startup diagnostics 16351728664; Android test reports 16351698665.
+- Projects/Blog section-header parity block is validated. Physical-device testing and matching the legacy production signing certificate remain release blockers.
+- PR #3 remains OPEN/DRAFT; no merge and main untouched.
+
+
+CONTINUATION UPDATE — 2026-12-10 (BLOCK 4 — COMMUNITY REPORT AND LIKE PARITY IMPLEMENTED)
+- Compared native Community feed actions with React app/(tabs)/community.jsx, lib/communityApi.js and the Kotlin API repository.
+- React behavior: per-post like lock prevents duplicate taps; successful like updates only that post from the server response liked/likes_count; errors are shown to the user; report requires a confirmation (reportConfirm), sends only the post id, removes the reported post on success, then shows reported + reportSuccess.
+- Updated app/src/main/kotlin/com/luxjson/ui/Screens.kt:
+  - removed the extra report-reason text field from the existing Compose AlertDialog while preserving its style, shape, colors and button layout;
+  - uses localized confirmation and reportPost/sending action labels;
+  - success dialog now displays reported + reportSuccess;
+  - disables only the current post's like action while its request is pending and surfaces failures in the existing status dialog.
+- Updated AppViewModel.kt to apply the server's liked/likes_count values to only the matching CommunityPost; it no longer refetches the entire Community feed after every like.
+- Updated AppRepository.kt to send an empty JSON object when reporting, matching the React client's omitted undefined reason payload.
+- Added CommunityLikeResult and CommunityPost.withLikeResult in AppModels.kt, plus JVM coverage for wrapped/root response payloads, unlike/zero count and invalid/missing fields. Added new report/like/error keys to TextsTest coverage across all six locales.
+- The new Community block requires a fresh full CI before it can be marked validated. Code and tests are committed in the SHA immediately following this continuity entry.
+- PR #3 remains OPEN/DRAFT, not merged; main untouched.
+
+
+CONTINUATION UPDATE — 2026-12-10 (CI #380 COMPLETE — COMMUNITY ACTION PARITY VERIFIED)
+- Run #380: https://github.com/luxjson/luxjson-app/actions/runs/48443254567, completed SUCCESS on commit 637ee2235f309b17a4be7767a1fec51404f1f0f2.
+- All workflow steps succeeded: JDK/Gradle/Android SDK setup, unit tests, Debug + Release build, emulator instrumentation, standalone APK startup, diagnostic collection and artifact uploads.
+- JVM unit tests: 16 total, zero failures/errors/skipped:
+  - ApiPathPolicyTest: 1
+  - CommunityLikeResultTest: 3
+  - ReleasePolicyTest: 4
+  - BlogContentNormalizerTest: 7
+  - TextsTest: 1 (checks all listed labels are translated in all 6 supported languages, including the new Community report/like messages).
+- Android instrumentation: 3 tests, zero failures/errors/skipped (100%):
+  - horizontalSwipesChangePrimaryTabs
+  - nativeBackReturnsToPreviousSettingsDestination
+  - primaryTabsAndSettingsFlowsRender
+- Emulator log/activity diagnostics:
+  - package com.luxjson/.MainActivity is present as topResumedActivity and ResumedActivity; state reports RESUMED.
+  - zero FATAL EXCEPTION, Fatal signal, or Process: com.luxjson crash markers in startup/activity logs.
+  - screenshot luxjson-home.png included in startup diagnostics.
+- Artifacts: Debug APK 16352044007; Android test reports 16351764164; startup diagnostics 16351579338.
+- This validates compilation and the Community code paths at unit-test level. There is not yet a dedicated instrumented end-to-end test hitting the live Community API and simulating report/like on a real authenticated account; physical-device testing also remains outstanding.
+- PR #3 remains OPEN/DRAFT and unmerged. The branch is mergeable; main remains untouched.
+- Next audit block: finish side-by-side React/Kotlin parity check of Admin dashboard, posts list/form, reports, settings/account and modal actions. Prioritize functional mismatches; do not redesign or alter backend/API contracts without proof.
+
+
+CONTINUATION UPDATE — 2026-12-10 (BLOCK 5 — ADMIN POST/REPORT SCREEN PARITY + ACTION SAFETY)
+- Compared Kotlin admin pages with React app/admin/index.jsx, app/admin/posts/index.jsx, app/admin/posts/form.jsx and app/admin/reports/index.jsx.
+- app/src/main/kotlin/com/luxjson/ui/Screens.kt changes:
+  - Admin Posts now uses the admin-level ScreenHeader, BackPill, and PortfolioSectionHeader(title=allPostsTitle, description=allPostsDesc), matching React AppHeader + BackButton + SectionHeader instead of using the all-posts title as the app header.
+  - Admin Post editor uses the admin-level ScreenHeader like React AppHeader; the existing Create/Edit title inside its form card remains unchanged.
+  - Admin Posts distinguishes a failed load from a genuinely empty list and exposes Retry; Admin Reports also distinguishes failure from an empty report queue and exposes Retry.
+  - Admin deletion is locked while a request is pending, all delete controls are disabled during that operation, the dialog title is the action label (Delete), and the body remains the confirmation copy. Errors fall back to localized deleteError.
+  - Existing Compose AlertDialog visuals and the editor's overall layout remain untouched.
+- No API routes, request payloads, server code, or React sources were changed.
+- This block requires fresh JVM tests + Debug/Release build + Android instrumentation + APK startup. CI #380 validates the parent commit only.
+- PR #3 remains OPEN/DRAFT, no merge; main untouched.
+
+
+CONTINUATION UPDATE — 2026-12-10 (BLOCK 5 — ADMIN COPY TEST COVERAGE)
+- Added allPostsDesc and deleteError to app/src/test/kotlin/com/luxjson/ui/TextsTest.kt so the new Admin Posts header and delete failure fallback are verified in all six supported languages.
+- This change is part of the next CI head; previous admin-screen changes must be revalidated together.
+
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 6 — MATERIAL SYMBOL BUILD FIX + KEYBOARD/IME ADAPTATION)
+- CI run #384 (48449201188) on 3ba4b81885796e6d3410e24e2161fe614303b8e9 failed during Kotlin compilation, before unit tests or emulator checks. Exact compiler errors: two unresolved references to HeaderMaterialSymbol at Components.kt:163-164. The implementation helper is HeaderIcon; this was introduced by the mechanical call-site conversion, not by any Google VectorDrawable asset. Correct both call sites; preserve the existing action button shape/size/colors.
+- Keyboard audit scope: Settings search field; Account/profile edit fields; Login and Register forms; Community composer dialog; Contact bottom sheet; Admin post editor. The manifest already uses windowSoftInputMode=adjustResize. Apply enableEdgeToEdge() so older supported Android versions use the same inset/IME path as Android 15+ (and preserve target 36 edge-to-edge behavior).
+- Current keyboard/IME changes in this block:
+  - MainActivity enables edge-to-edge using androidx.activity.enableEdgeToEdge().
+  - Main bottom navigation is hidden while WindowInsets.isImeVisible is true, so it does not take up space or sit against the software keyboard.
+  - Settings and Settings Detail scroll containers now apply imePadding() + imeNestedScroll(); the Settings bottom content clearance reduces while the IME is open.
+  - Login/Register forms retain imePadding() and add imeNestedScroll() to their scroll containers; the shared NativeTextField requests bring-into-view through its scrollable parents when focused.
+  - Community composer and Contact bottom-sheet form use IME-aware scrolling. Contact sheet constrains its height after IME padding, leaving the message field and Send action reachable.
+  - Admin post editor retains imePadding() and adds imeNestedScroll().
+  - Existing popup/modal presentation remains unchanged.
+- Test coverage extended in NavigationSmokeTest: focus Login username and Register name fields, then scroll/assert later fields and the trailing form controls remain reachable.
+- Official Android references consulted:
+  - https://developer.android.com/develop/ui/compose/system/setup-e2e
+  - https://developer.android.com/develop/ui/compose/system/insets-ui
+  - https://developer.android.com/develop/ui/compose/system/keyboard-animations
+  - https://developer.android.com/reference/kotlin/androidx/compose/foundation/layout/WindowInsets.Companion
+  - https://developer.android.com/reference/kotlin/androidx/compose/foundation/relocation/BringIntoViewRequester
+  - https://developer.android.com/develop/ui/compose/text/user-input
+- This block remains UNVALIDATED until current HEAD passes unit tests, Debug/Release compilation, instrumented navigation/back/swipe and keyboard-focused form assertions, and standalone APK installation/startup.
+- PR #3 remains OPEN/DRAFT; no merge; main is untouched.
+
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 6 — IMPLEMENTATION COMMITS)
+- Application/keyboard implementation commit: 01d2a274f9a7436c22f65c98bd593868473b23f7.
+- Keyboard instrumentation refinement commit: 35a7bea2734b5f7584252d02f1d71b2e61dfad07.
+- The unresolved HeaderMaterialSymbol references from CI #384 were corrected to the existing HeaderIcon component.
+- Keyboard coverage now includes Login and Register focused fields plus the Contact bottom sheet's Message and Send controls. Test selectors/scroll operations assert the later controls remain reachable after focusing an input.
+- The keyboard changes remain UNVALIDATED until the full CI on the current branch head passes. Keep the PR open/draft; never modify main.
+
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCK 7 — HEADINGS, LOADING STATES AND PULL-TO-REFRESH)
+- Commit 519c2efb85bac22ea58987a3f6c8325f39d6510a:
+  - Removed the redundant section title + description below the screen header on Projects and Blog, and removed the duplicate Register card heading; their primary screen titles remain in ScreenHeader.
+  - Added FeedSkeleton shimmer for initial Community, Admin Dashboard, Admin Posts, Admin Reports and the signed-in user's My Posts data.
+  - Added loadingUserPosts to AppUiState and wired it to the real account posts request; the empty state is not shown before the network request finishes.
+  - Added PullToRefreshBox on Settings, Settings Detail, Admin Dashboard, Admin Posts and Admin Reports. Existing Home, Projects, Community and Blog pull-to-refresh remain.
+  - Updated navigation smoke assertions to ensure the removed duplicate project/blog descriptions do not appear.
+- Follow-up compile review found Material3 pull-to-refresh opt-in annotations were not applied at five function declarations after the automated wrapper transformation. This is corrected in commit that follows this continuity update.
+- Block 7 remains UNVALIDATED until current HEAD passes the full CI and UI tests. PR #3 remains OPEN/DRAFT; main untouched.
+
+
+CONTINUATION UPDATE — 2026-12-09 (BLOCKS 6–8 — MATERIAL SYMBOLS, IME, REFRESH AND ROUTE CLEANUP)
+
+CURRENT PROJECT STATE
+- Repository: luxjson/luxjson-app.
+- PR #3 remains OPEN / DRAFT, base main. Do not merge and do not modify main.
+- App remains native Kotlin + Jetpack Compose. Existing popup/dialog/sheet designs are intentionally preserved.
+- Latest application/test source commit at this note: 40081b488366359a772da9bd2bf7f927729b0407.
+- The only change after that source commit is this continuity-log update.
+
+BLOCK 6 — GOOGLE MATERIAL SYMBOLS OUTLINED
+- Commit 3ba4b81885796e6d3410e24e2161fe614303b8e9:
+  - Replaced the Compose Material Icons usage in Screens.kt, Components.kt and LuxjsonApp.kt with 41 official Google Material Symbols Outlined Android VectorDrawable XML assets under app/src/main/res/drawable/ic_ms_*.xml.
+  - Added shared MaterialSymbol painter-based component and moved screen/navigation icon references to the new drawables.
+  - Removed androidx.compose.material:material-icons-extended from app/build.gradle.kts.
+  - Added Google Apache-2.0 attribution to assets/icons/ATTRIBUTION.txt; existing GitHub, Instagram and LinkedIn brand vectors remain separate Font Awesome brand marks with their existing CC BY 4.0 attribution.
+- Initial CI #384 found two accidental HeaderMaterialSymbol references. Commit 01d2a274f9a7436c22f65c98bd593868473b23f7 corrected both to the existing HeaderIcon component. Popup styling was not changed.
+
+BLOCK 6 — ANDROID KEYBOARD / IME ADAPTATION
+- Commit 01d2a274f9a7436c22f65c98bd593868473b23f7:
+  - MainActivity calls enableEdgeToEdge() while AndroidManifest continues to use windowSoftInputMode=adjustResize.
+  - Shared NativeTextField uses BringIntoViewRequester and onFocusChanged to request that focused inputs remain visible inside their scroll parents.
+  - Settings, Settings Detail, Login, Register, Community composer, Contact bottom sheet and Admin post editor use IME-aware padding/nested scrolling.
+  - Bottom navigation is hidden while WindowInsets.isImeVisible is true, leaving the software keyboard unobstructed.
+  - Login/Register forms remain vertically scrollable; Contact/Community dialogs retain their current visual composition and scroll inside the available height.
+- Follow-up test commit 35a7bea2734b5f7584252d02f1d71b2e61dfad07 added a Contact sheet test that focuses the Name field and verifies Message and Send remain reachable.
+- Commit 765853f5ca95ed2105eef1a6ad6028ec0848bae3 added the required ExperimentalLayoutApi opt-in around LuxjsonApp's WindowInsets.isImeVisible usage.
+- Commit b4cbe8cafdc6d87da579d4b6e472c155f07ad113 corrected the Contact test selectors to match the actual English UI labels: NAME, MESSAGE and SEND MESSAGE. The test does not submit an email.
+- Commit 9ecb7e5afeb4a359d1f62947860bfed057286aef added the missing androidx.compose.ui.test.assertDoesNotExist import used by the new absence assertions.
+
+BLOCK 7 — HEADINGS, LOADING STATES AND REFRESH
+- Commit 519c2efb85bac22ea58987a3f6c8325f39d6510a:
+  - Removed the redundant inner section title/description under the Projects and Blog screen headers; retained only the top ScreenHeader title.
+  - Removed the duplicate Register card title.
+  - Added FeedSkeleton shimmer and loadingUserPosts state to distinguish a network request from a genuinely empty list.
+  - Added PullToRefreshBox to Settings, Settings Detail, Admin Dashboard, Admin Posts and Admin Reports. Existing Home, Projects, Blog and Community refresh flows remain.
+- Commit 43769b574e51eea7922e604b1f4b4940d2713641 added the required ExperimentalMaterial3Api opt-ins to the Settings and Admin destinations.
+- Commit 229ae71ed23ebf280d314fb511dfbe722085cb40 added PullToRefreshBox to BlogDetailScreen and AdminPostFormScreen, plus FeedSkeleton for the initial Admin editor fetch.
+- Commit 8ec8483faf6461b0dc0db7e6a55f1818ba75810b refined Admin editor refresh so the currently entered form data remains visible while an already-loaded post is refreshed; skeleton is reserved for the initial load.
+- Commit 40081b488366359a772da9bd2bf7f927729b0407 updated instrumented assertions so Projects/Blog navigation is checked without depending on the removed duplicate descriptions.
+- Current pull-to-refresh destinations: Home, Projects, Blog, Blog Detail, Community, Settings, Settings Detail/Account, Admin Dashboard, Admin Posts, Admin Post Editor and Admin Reports.
+- Initial cloud loading uses skeletons on Projects, Blog, Blog Detail, Community, Admin Dashboard, Admin Posts, Admin Post Editor, Admin Reports and My Posts. Server status retains an explicit request indicator.
+
+BLOCK 8 — DEAD CODE AND CONNECTIONS ROUTE CLEANUP
+- Commit 60f6d12fb18f6717d863b73ec0551cca8c783743:
+  - Removed the no-op global openExternal(url) helper; actual external links use rememberOpenExternal() with a Context.
+  - Removed obsolete AppRepository.tokenExists(), fetchCurrentUser() and health() methods after verifying no call sites; preserved login(), restoreSession(), session storage, server-route checks and all active API methods.
+  - Removed obsolete Connections section-title mapping.
+  - Restricted settings/{section} navigation to appearance, language, updates, account, support, links, and debug only for debug builds. Unknown/old Connections route values render NotFoundScreen.
+  - Removed stale Kotlin comments from the reviewed app source files.
+  - Added a settings-search IME test: enter a query, verify the matching result remains reachable, verify bottom navigation is absent while the keyboard is open, then press native Back and verify navigation returns.
+- Static source check on HEAD 40081b4: no Icons.Default/ImageVector/material-icons-extended references remain in the app UI; no no-op openExternal helper; no obsolete Connections mapping; no duplicate Projects/Blog descriptions; no Kotlin line/block comments in the audited sources.
+
+CURRENT CI VALIDATION — NOT YET COMPLETE
+- Run #396: https://github.com/luxjson/luxjson-app/actions/runs/48459633424
+- Run #396 tests source HEAD 40081b488366359a772da9bd2bf7f927729b0407.
+- At time of this note, SDK setup and KVM setup succeeded; step "Run unit tests and compile Debug + Release" was IN PROGRESS. Emulator instrumentation, independent APK install/startup and diagnostics had not yet run.
+- Do not call Blocks 6–8 validated until the latest full workflow reaches SUCCESS, including unit tests, Debug/Release, connected Android instrumentation, standalone APK install/launch, resumed activity and no fatal startup exception.
+- CI runs #392–#395 were canceled by newer commits before the full workflow completed; they provide no validation result.
+- The latest fully successful CI before these changes remains run #383 / SHA 556ff75f135752dae67f7f6bdebf73e86b4ed84a (16 JVM tests, 3 instrumentation tests, Debug/Release and API36 emulator startup). It does not validate the newer Material Symbols/IME/refresh changes.
+
+REMAINING REVIEW ITEMS
+1. Follow run #396 to completion. If it is canceled or the branch receives more changes, require a fresh complete run on the new head.
+2. Diagnose/fix any compiler or instrumented assertion failures using the exact Gradle/XML logs; do not weaken app behavior or tests to hide a failure.
+3. Admin Dashboard failure state still needs a final UX correction: if loadAdminDashboard fails, do not show default zero metrics as though they were live data; show the error and Retry. Likewise, My Posts should distinguish load failure from a genuine empty result.
+4. Blog detail refresh currently preserves previously loaded content; surface a refresh failure non-destructively if needed.
+5. App config: minSdk 26, compileSdk 37.1, targetSdk 36. CI currently uses API36 emulator. Android 17/API37 behavior and a real DeX/desktop/physical-device session still need runtime verification. Do not change targetSdk solely to claim Android17 support; evaluate official target-SDK behavior first.
+6. Test the self-updater with a release APK signed by the same production certificate as the installed version. Release signing-certificate matching remains a release blocker by design: the updater safely refuses a mismatched signer.
+7. Authenticated live Community/Admin end-to-end actions and physical-device keyboard/DeX testing remain outstanding; do not send real post/report/delete/contact operations without explicit test credentials.
+
+OFFICIAL REFERENCES REVIEWED IN THIS BLOCK
+- Compose edge-to-edge and insets: https://developer.android.com/develop/ui/compose/system/setup-e2e
+- Compose window/IME insets: https://developer.android.com/develop/ui/compose/system/insets-ui
+- Compose keyboard animations: https://developer.android.com/develop/ui/compose/system/keyboard-animations
+- WindowInsets API: https://developer.android.com/reference/kotlin/androidx/compose/foundation/layout/WindowInsets.Companion
+- BringIntoViewRequester API: https://developer.android.com/reference/kotlin/androidx/compose/foundation/relocation/BringIntoViewRequester
+- Android 16 behavior changes and large-screen adaptation: https://developer.android.com/about/versions/16/behavior-changes-16
+- Adaptive navigation/window sizing: https://developer.android.com/develop/adaptive-apps/guides/build-adaptive-navigation and https://developer.android.com/develop/adaptive-apps/guides/use-window-size-classes
+- Material Symbols Outlined assets: https://github.com/google/material-design-icons/tree/master/symbols/android
+
+PROCESS REMAINS
+- PR #3 stays OPEN/DRAFT and must not be merged. Main remains untouched.
+- Use official Android/Google documentation for further changes.
+- After each substantive code change, record path, reason and commit SHA here.
+
+
+CONTINUATION UPDATE — 2026-12-10 (FINAL CROSS-REPO REVIEW — CI TEST IMPORT FIX)
+- Investigated Native Android CI run #396 (48459633424), tested source commit 40081b488366359a772da9bd2bf7f927729b0407. JVM unit tests, Debug build, Release build/R8/lint and APK package all passed. The emulator script installed and launched the APK, then correctly preserved the failure status from instrumentation.
+- Exact instrumentation compile failure: NavigationSmokeTest.kt imported androidx.compose.ui.test.assertDoesNotExist, but current AndroidX Compose API defines assertDoesNotExist() as a member of SemanticsNodeInteraction, not a package-level extension. Official reference: https://developer.android.com/reference/kotlin/androidx/compose/ui/test/SemanticsNodeInteraction.
+- Removed only the invalid import; retained all absence assertions. No application behavior or assertions were weakened.
+- Commit: 218a79ce948a12a9152d8fb071d27e57a2422f95.
+- Current validation is pending a fresh CI run on this corrected PR head. The app PR stays open; no merge and no changes to main.
+- Further audit items in progress: dedicated error state for My Posts, Admin Dashboard failure handling, Blog Detail refresh failure visibility, live API schema compatibility, site/API PR checks, and official accessibility/security guidance.
+
+
+CONTINUATION UPDATE — 2026-12-10 (FINAL ERROR-STATE REVIEW)
+- CI test compile fix commit: 218a79ce948a12a9152d8fb071d27e57a2422f95; removed the invalid package import for SemanticsNodeInteraction.assertDoesNotExist(). All assertions remain intact.
+- Added AppUiState.userPostsError in commit d2db0f89e1c0daa489a84d73a3f9e66c7e8d1855. My Posts now differentiates an API failure from a successful empty response.
+- Updated AppViewModel loadUserPosts, session invalidation and logout paths in commit 25c6caa7db612e541fa6207a4964e14ec976f256 so the dedicated error is set/cleared consistently.
+- Updated Screens.kt in commit 87e36bda67c514e69713ca2356f06ce97de60915: My Posts now shows an error and Retry on failure; Admin Dashboard hides default zero metrics and displays an error/retry state after failed loading, avoids falsely reporting no posts, and uses an unknown marker for report count while loading/failed; Blog Detail preserves an already loaded article while showing a refresh error inline.
+- These fixes are pending a complete new CI run on the latest source/PR head. No API contracts were changed. PR #3 remains open; main untouched.
+
+
+CONTINUATION UPDATE — 2026-12-10 (BLOCK 9 — 48DP TOUCH TARGETS AND SELECTION SEMANTICS)
+- Official Android guidance: all interactive Compose UI targets should be at least 48dp; custom visual controls may retain their original icon/circle dimensions when the interactive container reserves the 48dp minimum. References: https://developer.android.com/develop/ui/compose/accessibility/api-defaults and https://developer.android.com/guide/topics/ui/accessibility/apps.
+- Commit 639e772c7deabaf8dee455f4a36fba85f9d87ffe wraps the unchanged 46dp header and social icon visuals in 48dp interactive containers and raises BackPill's minimum interactive height to 48dp.
+- Commit 4cd29c3733283230808add28d0c1306cb0b7bce8 expands Community like/report/delete and server status refresh/expand actions to 48dp targets. Accent color chips preserve their 38dp visual circles inside 48dp selectable radio targets, and use FlowRow for narrow windows.
+- Commit 4c57976ddcd06d1eced49e12a3543429e4155f9c raises ChoiceOption selections and external link rows to at least 48dp; ChoiceOption exposes radio-button selection semantics and ExternalRow exposes button semantics.
+- No layout system, color, modal, popup, or visual icon size was redesigned. The current CI run #403 tests the latest source commit; previous runs #401/#402 are not final evidence. PR #3 remains open/draft and main is untouched.
+
+
+CONTINUATION UPDATE — 2026-12-10 (BLOCK 10 — ADMIN REPORTS, NAVIGATION SEMANTICS, FINAL APP UI AUDIT)
+- AdminReportsScreen fix commit 02604ca302dffaf91faa38675c25a794efbd4595: show an inline error/retry state when report refresh fails but stale reports remain; disable every moderation action while another report is being moderated or while report refresh is active; show a sending label for the active action. This avoids silent refresh failures and concurrent conflicting moderation.
+- Custom primary navigation tabs changed from generic clickable surfaces to Compose selectable semantics with Role.Tab (commit e240e3f158dd30391d9dd0be8477fd248fdeb217); Material3 NavigationRailItem remains the large-screen equivalent.
+- Common custom controls marked with Role.Button: header action, BackPill and QuickLink (commit d059d9344f9cdc7967667db1989a8c3c53fb5a74).
+- Custom home CTA, feature CTA, project/blog tiles and Community composer FAB marked as button semantics (commit 429c978edba5af74285168143a41beb0e9aae177).
+- Screen audit completed for Home, Projects and Project dialog, Blog list and detail, Community feed/composer/report/delete/like, Settings and all detail sections, Login, Register, Not Found, Admin dashboard, Admin posts, Admin post editor, Admin reports, Contact sheet, and common Compose components. Confirmed IME handling/scroll, per-screen pull-to-refresh/skeletons, app/API request routes and payloads, error/empty states, and adaptive navigation.
+- API compatibility confirmed against current API main routes and validation schemas: community report reason is optional (empty JSON accepted); profile/auth/blog/community/admin paths and JSON field mappings match. Website and app both use https://api.luxjson.is-a.dev/api.
+- Remaining known product differences/verification limits: Android blog content normalizer renders a safe text/Markdown subset and strips HTML links/formatting that the web sanitizer allows; actual production APK signer continuity has not been tested with the release keystore; EmailJS/Pix BuildConfig values need to be provided by the release build environment; physical Android 17, foldable, DeX and TalkBack/Accessibility Scanner sessions have not been performed. CI emulator is API 36 while compileSdk is API 37.1 and targetSdk 36.
+- CI run #405 (48527186953), latest app source head 429c978edba5af74285168143a41beb0e9aae177, was still running at the time of this note. It must finish all unit tests, Debug/Release builds, instrumentation tests, and emulator standalone APK install/launch before PR #3 is considered merge-ready.
+- App PR #3 remains draft/open; no merge and no main edits. All feature/source fixes above are committed only to rewrite/native-kotlin-20261207.
+
+
+CONTINUATION UPDATE — 2026-12-10 (CI #405 COMPILER FAILURE AND CORRECTION)
+- CI #405 failed in :app:compileDebugKotlin before emulator tests. Exact error: unresolved reference Role in LuxjsonApp.kt line 152. The selectable navigation change had the correct semantics API, but the file was missing the import.
+- Verified the current official AndroidX Role API includes Role.Tab, with selected/unselected state semantics: https://developer.android.com/reference/kotlin/androidx/compose/ui/semantics/Role.
+- Fixed by adding import androidx.compose.ui.semantics.Role in commit 70c70b4fd65562c07373fb7013954de10c561d2d. No navigation behavior or accessibility semantics removed.
+- A new complete CI run on the updated PR head is required. PR #3 remains draft/open; no merge.
+
+
+CONTINUATION UPDATE — 2026-12-10 (CI #406 IMPORT FAILURES AND FIX)
+- CI #406 reached :app:compileDebugKotlin and failed on two unresolved extension imports. Exact compiler output: LuxjsonApp.kt needs androidx.compose.foundation.clickable for the existing separate clickable control; Screens.kt needs androidx.compose.ui.semantics.semantics so the color swatches' Modifier.semantics { contentDescription = ... } resolves correctly.
+- Added both imports only. Commits: 0c2027487bdadc95e9a60d0db337a37e25b3aa9f and d5f16b37f97fc784ef45225780ad1fd326acd2ce. No interactive code was removed and no semantics or tests were weakened.
+- CI #406 therefore remains a failed validation attempt; the complete build/test/instrumentation/emulator sequence must pass on a new run before any merge.
+
+
+CONTINUATION UPDATE — 2026-12-10 (CROSS-REPO PR REVIEW / MERGES)
+- Site PR #6 `fix(site): improve keyboard accessibility without visual changes` squash-merged to main; merge commit `8e57cfeebf72b9fecea4ffd91c6c88708546bbe9`. Changes include modal focus trapping/restoration and keyboard semantics, safe backdrop/inert background handling, Contact form request timeout state, and API-compliant admin pagination.
+- API PR #6 `fix(api): clear dependency advisories in audit branch` squash-merged to main; main CI #52 passed on `09ddd1b254af7bfddd9f8da4d4cd3cce37003765`. Changes included dependency audit fixes and a transactional/idempotent PostgreSQL migration for community report reporter deletion. Migration file is merged but has NOT been run against production DB; the deploy operator must run it through the controlled migration process.
+- Site post-merge CI #48 initially failed due new advisories in archived `vite-plugin-sri@0.0.2` -> Cheerio -> `css-what@6.2.2`. Remediated with site PR #7, `fix(security): replace vulnerable archived SRI plugin`, squash-merged as `474c74237b94de216cf390a30c5e50f6b92e662f`. Replaced with `vite-plugin-sri-gen@1.7.6`, preserving SHA-384 and dynamic preloads, with inline import-map integrity disabled for strict CSP. Added SHA-384 integrity to the static public `/console-banner.js` and byte-for-byte build verification for all local scripts, stylesheets and modulepreloads.
+- Site PR #7 complete CI #51 passed: npm ci, npm audit (zero advisories), ESLint, node tests, Vite build, byte-level `verify:sri`; Vercel preview passed. Post-merge site main CI #52 also passed on `474c74237b94de216cf390a30c5e50f6b92e662f`.
+- API PR #5 `Fix Scalar documentation CSP` remains open. Its static changes use per-request nonce, no `unsafe-eval`, no-store, and bootstrap Zod JIT configuration ahead of Scalar, but PR explicitly requests verification of deployed `/docs` in Render/browser console. Current tools could not access the live docs endpoint or corresponding Render service, so the production runtime check has not been fulfilled. Do not merge until verified.
+- Legacy Expo app PRs #1/#2 remain open and unmerged; they do not represent the new native Kotlin rewrite and are not safe to merge into current app main as part of this task.
+- Kotlin app PR #3 remains draft/open, branch `rewrite/native-kotlin-20261207`. CI #407 run `48528951572`, on source commit `d5f16b37f97fc784ef45225780ad1fd326acd2ce`, has passed JVM unit tests and Debug/Release compile but is still running the emulator standalone APK install/launch and instrumentation stage. No app merge until that run completes and is green.
+
+
+CONTINUATION UPDATE — 2026-12-10 (CI #407 INSTRUMENTATION REPORT TRIAGE)
+- Retrieved full CI #407 Android instrumentation report artifact. Emulator startup recovered after initial ADB offline retries; test task executed on API 36 emulator, 5 tests total. The standalone Debug APK then installed successfully (`adb install -r`: Success) and launched via monkey (`Events injected: 1`); PID/foreground checks completed without fatal startup crash. Thus CI #407 did verify standalone APK installation/startup, but the job remained failed due 3/5 instrumentation tests.
+- Passing instrumentation tests: `nativeBackReturnsToPreviousSettingsDestination`, `primaryTabsAndSettingsFlowsRender`.
+- Failing tests and causes: (1) `contactSheetKeepsMessageAndSendReachableWithKeyboard` queried obsolete accessibility name `Contact`, while current English header label is `LET'S CHAT`; (2) `horizontalSwipesChangePrimaryTabs` issued a root swipe without explicit coordinates/settling, and route transition did not occur before assertion; (3) `settingsSearchKeepsContentReachableAndHidesNavigationWhenKeyboardOpens` called Compose `performTextInput` but did not actually open the software keyboard, so system IME insets never became visible and bottom navigation correctly remained present.
+- Updated instrumentation test in commit f9e7bc607265313760723c374f5b175aaf4cbf75: swipe gestures now use explicit center-safe coordinates and wait for route state; IME test requests the real Android input method and waits for platform IME insets before checking nav visibility; Contact action is located via current localized semantics substring `chat`. Assertions are preserved and now verify real states rather than stale semantics.
+- New full CI run on commit f9e7bc607265313760723c374f5b175aaf4cbf75 is required. App PR #3 remains draft/open; not merge-ready until all instrumentation tests and independent APK smoke launch pass.
+
+
+CONTINUATION UPDATE — 2026-12-10 (FINAL AUDIT — NAVIGATION SEMANTICS + INSTRUMENTATION FIXES)
+- Latest completed CI before this block: run #407 / 48528951572 tested app source SHA d5f16b37f97fc784ef45225780ad1fd326acd2ce. JVM unit tests and Debug/Release build passed; standalone APK installation and launch also succeeded. Diagnostics showed com.luxjson/.MainActivity as topResumedActivity and no fatal startup exception.
+- Downloaded and inspected the full instrumentation XML/report. Three failures were confirmed:
+  - horizontalSwipesChangePrimaryTabs began its swipe at the center of the root over interactive page content, so the gesture could be consumed by that content before the app-level swipe handler; the test did not confirm which tab became selected.
+  - settingsSearchKeepsContentReachableAndHidesNavigationWhenKeyboardOpens scrolled the search result before checking navigation visibility; the system IME closed during that scroll, so the test asserted against a closed-keyboard layout rather than the requested keyboard-open state.
+  - contactSheetKeepsMessageAndSendReachableWithKeyboard searched for a nonexistent content description "Contact"; the actual English header action is localized as "LET'S CHAT" (the current test now uses a substring "chat" selector).
+- Source corrections:
+  - app/src/main/kotlin/com/luxjson/ui/LuxjsonApp.kt: classic bottom navigation items now expose selected state and Role.Tab through selectable(), matching the floating navigation variant. This preserves all visual dimensions, colors and route behavior while making selection accessible to TalkBack/UI tests. Code commit fe5009f08b8c78ac08c10f2701ff7586b0d7581e.
+  - app/src/androidTest/kotlin/com/luxjson/NavigationSmokeTest.kt: moves horizontal swipe injection to the open header strip rather than the center of a clickable card; tests selected tab semantics in both directions; checks keyboard-open navigation absence immediately after text input, before scrolling to the matching result. Contact action selector was already corrected in the branch to "chat" substring. Test commit 815ca5e6bbae09e637be6f4e334079d594351cd7.
+- Latest CI run #410 / 48531839140 was triggered for SHA 815ca5e6bbae09e637be6f4e334079d594351cd7 and was IN PROGRESS when this note was appended. Wait for its final status and inspect XML/diagnostics if red. The docs-only update commit that adds this note uses [skip ci] and does not change app/test source.
+- Cross-project contract checks: app API base is https://api.luxjson.is-a.dev/api. Production GET /api/health returned 200 with {status:"ok",service:"LUXJSON API"}; public GET /api/blog/posts?limit=1&publishedOnly=true returned success=true and posts array. These match the app's health/blog parsers and API routes. Auth, profile, community, reports, moderation and blog-admin route/payloads were also compared against current API route/controller/validator code.
+- Release/compatibility limitations remain: CI emulator is API 36 (targetSdk 36, compileSdk 37.1); no physical Android 17/API 37 device session, physical foldable/DeX session, production signing-certificate installation/upgrade, or authenticated live Community/Admin write E2E has been validated. Keep PR #3 OPEN/DRAFT and do not merge until all required current CI checks pass. Do not alter main.
+
+
+CONTINUATION UPDATE — 2026-12-10 (CI #412 INSTRUMENTATION COMPILER ERROR + CORRECTION)
+- CI #412 / run 48532499701 tested SHA 9bb0868581730d077fede95e7d7b1f4dd2187755. JVM unit tests and Debug/Release builds passed. The emulator stage failed before running instrumentation because NavigationSmokeTest.kt referenced `size.width` and `size.height` inside TouchInjectionScope, where that property does not exist. This was a test compilation error, not a production app failure.
+- Android instrumentation report artifact contained only JVM XMLs because connectedDebugAndroidTest stopped at :app:compileDebugAndroidTestKotlin; standalone Debug APK separately installed and launched, and diagnostics were captured. Do not count this as a passing instrumentation run.
+- Corrected app/src/androidTest/kotlin/com/luxjson/NavigationSmokeTest.kt to capture `composeRule.onRoot().fetchSemanticsNode().size` before the injection and use that root size for local offsets. Commit: 7d41a978575b25a07e83cbd76e41b80854946100.
+- Official API reference confirms TouchInjectionScope.swipe(start: Offset, end: Offset, durationMillis) expects coordinates in the interacted node's local coordinate system; SemanticsNode.size is the node's IntSize. References: https://developer.android.com/reference/kotlin/androidx/compose/ui/test/package-summary and https://developer.android.com/reference/kotlin/androidx/compose/ui/semantics/SemanticsNode.
+- New CI run on 7d41a978575b25a07e83cbd76e41b80854946100 must pass JVM tests, Debug/Release builds, all 5 instrumentation tests, independent APK install/startup, resumed Activity and fatal log scan before app merge.
+- Further UX/API validation corrections identified but intentionally not committed while CI #412 was running: align Settings profile input limits to API (name 100, username 50), align Admin blog editor limits to API (title 180, excerpt 500, body 80,000), remove duplicate Material You heading and expose labeled settings switches as one accessible Role.Switch semantic control. Implement after CI #413 (the new run) finishes so it is not canceled mid-flight, then rerun full CI on the changed source.
+- PR #3 remains OPEN/DRAFT; main untouched. Physical API 37, actual DeX/foldable, production signing-certificate upgrade and authenticated live write-flow tests remain separate validation items.
+
+
+CONTINUATION UPDATE — 2026-12-10 (CI #413 COMPLETE — SWIPE/IME/NAV VALIDATED)
+- CI #413 / run 48534397151 passed on code/test SHA 7d41a978575b25a07e83cbd76e41b80854946100.
+- All steps passed: JDK/Gradle/SDK setup, JVM tests, assembleDebug, assembleRelease, connected Android instrumentation on API 36, standalone APK installation and launch, Activity resumed/fatal log checks, and artifact uploads.
+- JVM tests: 16 passed / 0 failures: ApiPathPolicyTest (1), CommunityLikeResultTest (3), ReleasePolicyTest (4), BlogContentNormalizerTest (7), TextsTest (1).
+- Instrumentation: 5 passed / 0 failures / 0 skipped:
+  - horizontalSwipesChangePrimaryTabs
+  - nativeBackReturnsToPreviousSettingsDestination
+  - settingsSearchKeepsContentReachableAndHidesNavigationWhenKeyboardOpens
+  - contactSheetKeepsMessageAndSendReachableWithKeyboard
+  - primaryTabsAndSettingsFlowsRender
+- Standalone Debug APK installed and launched. Diagnostics show com.luxjson/.MainActivity as topResumedActivity and ResumedActivity, mCurrentFocus on the app window, with no FATAL EXCEPTION, Fatal signal or process crash markers. Screenshot confirms the Home screen rendered. Artifacts: Debug APK 16400887940; test reports 16400867974; startup diagnostics 16400503827.
+- CI #412's previous screenshot showed a system Pixel Launcher ANR overlay, but #413's screenshot/Activity dump has no launcher ANR overlay and focus remains on MainActivity.
+
+CONTINUATION UPDATE — 2026-12-10 (FINAL UX + API LIMIT ALIGNMENT + ACCESSIBLE SWITCHES)
+- app/src/main/kotlin/com/luxjson/ui/Screens.kt commit eeacc449ff632a984729eabd85f644508f83a96a:
+  - User profile name/username inputs now allow the same maxima as API validators (100/50 instead of 80/30).
+  - Admin blog editor title/excerpt/content maxima now match API validators (180/500/80,000 instead of 160/300/unbounded).
+  - Settings switches (Material You, AMOLED, animations) and Admin Published state now use a shared row toggle with Role.Switch, label/optional description grouped and child Switch passive; removed duplicate Material You title and repeated animation label. Existing visual dimensions, copy and theme styling otherwise remain.
+- app/src/androidTest/kotlin/com/luxjson/NavigationSmokeTest.kt commit bfe482e9f250424e7ca877d066bdf2919d1e7ec8:
+  - Adds a shared helper that waits for actual platform IME visibility.
+  - Confirms Contact, Login and Register inputs open the real keyboard before asserting later fields/actions are scroll-reachable; Settings search retains its IME visibility check.
+  - Asserts there is exactly one Material You label after removing the duplicate.
+- .github/scripts/android-emulator-smoke.sh commit 4e11c694ee6633e878e91f5a1ccbb508c6237f20 now starts the explicit MainActivity via `adb shell am start -W -n com.luxjson/.MainActivity`, not the launcher-based monkey command; it still checks PID, top-resumed Activity and fatal app logs and preserves instrumentation exit status.
+- The three commits above triggered the next CI run (#414). Require complete green JVM tests, Debug/Release, all 5 instrumented tests and the independent standalone launch before merging PR #3. PR #3 remains OPEN/DRAFT; main untouched.
+- Relevant official Android guidance: Compose `Modifier.toggleable` groups a label and switch with role/state semantics and a passive child Switch; Android reference sample recommends `onCheckedChange = null`: https://developer.android.com/develop/ui/compose/accessibility and https://developer.android.com/reference/kotlin/androidx/compose/foundation/selection/toggleable.modifier.
+
+ 
+CONTINUATION UPDATE — 2026-12-10 (IME HELPER CORRECTED BEFORE FINAL CI)
+- The first attempt to refactor NavigationSmokeTest's shared showImeAndWait helper accidentally replaced its body with a self-call. This was detected by a read-back audit before accepting or merging the branch. That faulty source SHA was bfe482e9f250424e7ca877d066bdf2919d1e7ec8; CI #414 was cancelled by the subsequent smoke-script commit, and CI #415 is on SHA 4e11c694ee6633e878e91f5a1ccbb508c6237f20 (the recursive helper version), so neither validates the intended final tests.
+- Fixed in app/src/androidTest/kotlin/com/luxjson/NavigationSmokeTest.kt commit b34956968a91539210326c354d0904e2c4b3fc74. Helper now invokes WindowInsetsControllerCompat.show(WindowInsetsCompat.Type.ime()), waits for rootWindowInsets Type.ime() visibility, and Settings + Contact call this helper. Login and Register also call it before verifying later form fields. Static read-back verified that the helper does not call itself and that all call sites remain.
+- Latest application UX commit: app/src/main/kotlin/com/luxjson/ui/Screens.kt eeacc449ff632a984729eabd85f644508f83a96a (limits + switch semantics). Latest smoke test helper fix is b34956968a91539210326c354d0904e2c4b3fc74; direct MainActivity smoke launch is .github/scripts/android-emulator-smoke.sh commit 4e11c694ee6633e878e91f5a1ccbb508c6237f20.
+- Confirmed API validators: profile name 1..100, username 3..50; blog title 1..180, excerpt 500, content 1..80,000. Native input caps now align. Shared switch rows combine label/description/value into Role.Switch semantics, and their child Switch is passive; Published uses the same accessible pattern.
+- Require a fresh CI run on the corrected helper commit b34956968a91539210326c354d0904e2c4b3fc74 (or later doc-only HEAD) to pass all 16 JVM tests, Debug/Release, all 5 instrumentation tests and standalone MainActivity install/start/resumed/fatal checks. Do not merge PR #3 until that full run is green. PR remains open/draft; main untouched.
+
+CONTINUATION UPDATE — 2026-12-10 (BLOCK 9 — MATERIAL 3 NAVIGATION, SETTINGS IME FIX AND APP INFO DRAWER)
+- Code/test commit: 67b8ebe9a1578548ac4e67b42d034ccaa3da2c3c.
+- app/src/main/kotlin/com/luxjson/ui/LuxjsonApp.kt:
+  - Replaced both hand-built compact navigation bars with the official Material 3 Expressive ShortNavigationBar / ShortNavigationBarItem components.
+  - Classic mode uses the Material 3 surface container, selected pill, icon + label and built-in navigation insets.
+  - Floating mode uses the same Material 3 item/selection behavior with containerColor=Color.Transparent, removing the unwanted surrounding pill background; it keeps icon-only presentation.
+  - Expanded windows continue to use the adaptive NavigationRail.
+- app/src/main/kotlin/com/luxjson/ui/Screens.kt:
+  - Removed imeNestedScroll() from the general SettingsScreen LazyColumn. It still uses imePadding(), so an already-open keyboard remains accommodated; real form screens retain IME nested scrolling and bring-into-view behavior.
+  - Replaced the Home information Dialog with a Material 3 ModalNavigationDrawer / ModalDrawerSheet. The drawer retains the app description, version and official GitHub repository action; the AppHeader info action and footer info action both open it.
+  - Other AlertDialogs, project modal bottom sheets, Contact and Community sheets were left unchanged.
+- app/src/androidTest/kotlin/com/luxjson/NavigationSmokeTest.kt:
+  - Added a regression test that repeatedly scrolls the Settings list without focusing search and asserts the IME remains hidden.
+  - Added a test that opens the app information drawer, verifies its content and closes it using Android system Back.
+- Official Android references:
+  - Material 3 navigation bar: https://developer.android.com/develop/ui/compose/components/navigation-bar
+  - ShortNavigationBar API (introduced in Material3 1.4.0): https://developer.android.com/reference/kotlin/androidx/compose/material3/ShortNavigationBar.composable
+  - ShortNavigationBarItem API and labels/icon placement: https://developer.android.com/reference/kotlin/androidx/compose/material3/ShortNavigationBarItem.composable
+  - Navigation drawer / ModalNavigationDrawer: https://developer.android.com/develop/ui/compose/components/drawer
+  - IME nested scroll behavior: https://developer.android.com/develop/ui/compose/system/keyboard-animations
+- CI #416 (run 48536643460) passed on its tested source head 3cbaffee693aa9c5b92fb8785728247548de72c5 before this block was added. It confirms the preceding native code only; it does NOT validate Block 9.
+- REQUIRED: inspect the new workflow run for the current branch head. It must pass JVM tests, Debug/Release builds, all Compose instrumentation including the new drawer/Settings IME tests, and standalone APK install/startup before the PR can be considered validated.
+- PR #3 remains OPEN/DRAFT; do not merge and do not modify main.
+
+CONTINUATION UPDATE — 2026-12-10 (BLOCK 9 — CI #417 DIAGNOSIS AND MATERIAL NAV FIX)
+- CI #417: run 48538988924, tested head 8bbe16ea571aa05694e7a30b120000a647c2cef9. Unit tests and Debug/Release compile/build succeeded; instrumented Android UI suite failed. The APK was built and the standalone launch script ran, but the job remained failed because instrumentation returned non-zero. Do not mark this code validated.
+- Downloaded and inspected Android test-report artifact 16402648245. Exact results: 2 of 7 instrumented tests passed (scrollingSettingsDoesNotAutomaticallyOpenKeyboard; contactSheetKeepsMessageAndSendReachableWithKeyboard), 5 failed:
+  - Settings search and native-back tests could not find Settings fields because the selected tab was not actually navigable at visible screen coordinates.
+  - Primary-tab and swipe tests remained on Home.
+  - Info drawer opened and rendered, but Espresso system Back exited the Activity instead of closing the drawer.
+- Root cause from the emitted merged Compose semantics tree: ShortNavigationBar items were laid out at x=0..1080, 1080..2160, ... on a 1080px-wide emulator. Only the first destination was on-screen. Official Android guidance requires ShortNavigationBarArrangement.EqualWeight for 3–5 items on small windows.
+- Also identified the competing gesture path: the Home ModalNavigationDrawer gesture detector can compete with the app's horizontal tab-swipe gesture. The drawer is only needed from explicit information actions, so drag-to-open is disabled while button activation remains enabled.
+- Code/test follow-up commit: 1960f58b59b24a91bd81af0109910bd446f9c1ab:
+  - app/src/main/kotlin/com/luxjson/ui/LuxjsonApp.kt: set arrangement = ShortNavigationBarArrangement.EqualWeight for the compact 5-item Material 3 Expressive bar; keeps transparent floating surface and classic labelled variant.
+  - app/src/main/kotlin/com/luxjson/ui/Screens.kt: set gesturesEnabled = false for Home's info drawer; added BackHandler(enabled = infoDrawerState.isOpen) to close it on Android Back instead of exiting the app.
+- The Settings auto-IME regression test passed in CI #417. Retain it unchanged.
+- Official references: https://developer.android.com/reference/kotlin/androidx/compose/material3/ShortNavigationBar.composable (small windows should use EqualWeight; Color.Transparent removes container color), https://developer.android.com/reference/kotlin/androidx/compose/material3/ShortNavigationBarArrangement (EqualWeight), https://developer.android.com/develop/ui/compose/components/drawer (ModalNavigationDrawer gesturesEnabled and DrawerState), https://developer.android.com/develop/ui/compose/system/keyboard-animations (imeNestedScroll behavior).
+- REQUIRED: new CI run after 1960f58b59b24a91bd81af0109910bd446f9c1ab must pass all unit tests, Debug/Release, all 7 Compose instrumentation tests and independent APK install/startup. No merge until it passes.
+- PR #3 remains OPEN/DRAFT; no merge and main untouched.
+
+
+CONTINUATION UPDATE — 2026-12-10 (NEW CHAT RESUME — RETRIGGER FULL NATIVE CI)
+- Continued from the existing native Kotlin migration branch `rewrite/native-kotlin-20261207`; the React Native audit branch and app `main` were left untouched.
+- Re-read this continuity file through the latest notes and re-inspected the last navigation/drawer correction in app/src/main/kotlin/com/luxjson/ui/LuxjsonApp.kt and Screens.kt.
+- The last source correction remains commit 1960f58b59b24a91bd81af0109910bd446f9c1ab: use Material 3 ShortNavigationBarArrangement.EqualWeight on compact navigation and explicitly close the Home information drawer on Android Back while disabling drag-to-open so it does not compete with tab swipes.
+- CI #418 / run 48541276640 was cancelled before unit tests/Debug+Release compilation completed; Android emulator instrumentation and independent APK startup were skipped. This is not a successful or failed app test result; it is unvalidated.
+- No new app source code was changed in this continuation. This log-only commit intentionally triggers a fresh PR CI run for the latest existing source head. Check the workflow run linked to this commit and require all unit tests, Debug + Release builds, all 7 Compose instrumentation tests, standalone APK installation/launch, resumed Activity and fatal-startup scan to pass.
+- Keep PR #3 OPEN/DRAFT. Do not merge, do not edit app main, and keep the existing release blockers (physical-device/Android 17/DeX, production certificate continuity and authenticated live write-flow verification) explicit.
+
+
+CONTINUATION UPDATE — 2026-12-10 (GLOBAL INFO DRAWER + SETTINGS IME + MATERIAL 3 NAVIGATION)
+- Re-read the effective branch sources; the earlier BLOCK 9 notes did not accurately describe current HEAD. Specifically, `LuxjsonApp.kt` had reverted to the regular `NavigationBar`, `Screens.kt` had no explicit drawer BackHandler, and Settings still had `imeNestedScroll()`.
+- Updated `app/src/main/kotlin/com/luxjson/ui/Screens.kt` in commit a3e706ab061d3ee1b747514b88b3e96db0dd515a:
+  - Created one app-wide `AppInfoDrawerHost` using Material 3 `ModalNavigationDrawer` / `ModalDrawerSheet`, with drag-to-open disabled and an explicit `BackHandler` that closes the drawer.
+  - ScreenHeader, Home header/footer and Projects footer now all call the same drawer; removed their separate info popup state/flows. The repository action and lower-case brand string still come from the existing translations.
+  - Settings `LazyColumn` now uses `imePadding()` instead of `imeNestedScroll()`; real text forms retain their IME nested-scroll behavior.
+- Updated `app/src/main/kotlin/com/luxjson/ui/LuxjsonApp.kt` in commit cf6912855bcec24b2a2e910d21b67cb1de56cfe9:
+  - Compact navigation uses Material 3 Expressive `ShortNavigationBar` / `ShortNavigationBarItem` with `ShortNavigationBarArrangement.EqualWeight` for five destinations, transparent container in floating mode and existing surface in classic mode.
+  - Existing adaptive `NavigationRail` for larger windows, tab swipes and predictive-back transition configuration remain.
+  - Wrapped the navigation host in the global info drawer host.
+- Expanded `app/src/androidTest/kotlin/com/luxjson/NavigationSmokeTest.kt` in commit 62121174406af654d43a963e351495040725b893 to open and close the same drawer from Projects' ScreenHeader as well as Home; the seven test methods remain.
+- Official Android references used:
+  - https://developer.android.com/reference/kotlin/androidx/compose/material3/ShortNavigationBar.composable (3–5 compact destinations should use EqualWeight; Color.Transparent removes the bar container).
+  - https://developer.android.com/reference/kotlin/androidx/compose/material3/ShortNavigationBarItem.composable (persistent labeled navigation items on compact windows).
+  - https://developer.android.com/develop/ui/compose/system/keyboard-animations (`imeNestedScroll()` intentionally opens/closes the IME while scrolling; `imePadding()` accommodates the keyboard without making scrolling control it).
+  - https://developer.android.com/develop/ui/compose/components/drawer (ModalNavigationDrawer, DrawerState, gesturesEnabled and coroutine-controlled open/close).
+- Full validation is pending after these three code/test commits. Inspect the new Native Android CI run and require JVM tests, Debug + Release builds, all seven instrumentation tests, standalone Debug APK installation/launch, resumed MainActivity and fatal-log scan to pass.
+- PR #3 remains OPEN/DRAFT; do not merge. Physical-device/Android 17, foldable/DeX, production signing-certificate continuity and authenticated live write-flow tests remain separate validation blockers.
+
+
+CONTINUATION UPDATE — 2026-12-10 (CI #438 RESULTS, TEST SEMANTICS FIX, RELEASE SIGNING SUPPORT)
+- Re-read CI #438 / run 48560915882 and downloaded test-report artifact 16413014905 plus startup diagnostic artifact 16412284749.
+- Exact CI #438 result: JVM tests and Debug/Release builds passed; all 7 instrumentation tests compiled but 5 failed. The standalone Debug APK installed and started MainActivity successfully (am start Status: ok, com.luxjson/.MainActivity); no startup crash was found. The failures were in Settings/tab navigation selection and the drawer closed-state assertion, not APK startup.
+- Updated app/src/androidTest/kotlin/com/luxjson/NavigationSmokeTest.kt:
+  - navigationItem() now queries the merged Compose semantics tree by stable testTag (default tree), so click/selected semantics are read from the same clickable tab node.
+  - Both drawer Back assertions now wait for the REPOSITORY item to become not displayed rather than demanding that ModalNavigationDrawer removes its content from the semantics tree while closed.
+  - The 7 test methods remain; no tests were removed or skipped.
+  - First correction commit 8365e026a762449b0551eba95e7bdfac673556ab; second drawer assertion correction commit 719acde48b6e4110168fb1ca56836b060d2caca5.
+- Added optional production Release signing support in app/build.gradle.kts, commit d78cec5aca2e938d28f2dc3dae05c8ceaeff739f:
+  - Reads LUXJSON_ANDROID_STORE_FILE, LUXJSON_ANDROID_STORE_PASSWORD, LUXJSON_ANDROID_KEY_ALIAS and LUXJSON_ANDROID_KEY_PASSWORD from environment variables, Gradle properties or ignored local.properties.
+  - Requires all four values together and checks the keystore file exists. Uses a production signingConfig on Release when configured.
+  - Without credentials, assembleRelease remains useful for compilation/R8 verification but emits an explicit warning that its output is unsigned and must not be distributed.
+  - No signing secrets or keystore files were added to the repository.
+- Updated README.md with EAS production keystore retrieval, private storage and certificate comparison instructions, plus the distinction between unsigned CI verification and a publishable signed APK. Commit cf719b38e440a45a2a872fb3d54eab5a2453eee2.
+- Official docs referenced:
+  - Expo credentials download: https://docs.expo.dev/app-signing/app-credentials/ and https://docs.expo.dev/app-signing/syncing-credentials/
+  - Android Gradle signing config: https://developer.android.com/build/building-cmdline
+  - Compose merged semantics and visibility assertions: https://developer.android.com/develop/ui/compose/testing/semantics and https://developer.android.com/reference/kotlin/androidx/compose/ui/test/package-summary.html
+- CI #441 / run 48563717877 started on d78cec5aca2e938d28f2dc3dae05c8ceaeff739f. It was in progress at the time of this note, still in Android SDK install / pre-build. README commit cf719b38e440a45a2a872fb3d54eab5a2453eee2 is docs-only and triggers a new PR CI run due current workflow. Inspect the latest run on the current PR HEAD; do not treat #441 as validating the subsequent README commit.
+- RELEASE BLOCKER: no EAS keystore was downloaded or available in the repo/session. Production certificate continuity is still unverified. Before public update distribution, retrieve the existing production EAS keystore via EAS CLI, compare its cert to the existing GitHub APK with apksigner, and configure the four private LUXJSON_ANDROID_* values securely.
+- PR #3 remains OPEN/DRAFT. No merge and no edits to main.
+
+
+CONTINUATION UPDATE — 2026-12-10 (RESTORE CONNECTIONS / CONFIGURABLE GITHUB PROFILE)
+- Compared the actual native settings implementation with the exact React sources on `main`: `app/(tabs)/settings.jsx`, `app/settings/[section].jsx`, `app/(tabs)/index.jsx`, `app/(tabs)/projects.jsx`, `lib/github.js`, `lib/itch.js`, and `lib/storage.js`.
+- Found a missing parity flow in the effective Kotlin branch: the Settings list omitted `connections`, LuxjsonApp did not allow `settings/connections`, and `AppViewModel.loadHome()` was hardcoded to `PORTFOLIO_GITHUB_USER = "luxjson"`. In React, Connections lets the user edit the GitHub username and both Home and Projects fetch that stored profile/repository list.
+- Restored the existing behavior without changing the API:
+  - app/src/main/kotlin/com/luxjson/data/AppModels.kt — `AppSettings.githubUsername` defaults to `luxjson`. Commit 8df32516cedc0c9e3c9df6c24ca7b53545fe7aba.
+  - app/src/main/kotlin/com/luxjson/data/GithubUsernamePolicy.kt — pure normalization/validation for GitHub usernames (optional leading @, trim, max 39 ASCII letters/digits and single hyphen-separated segments; blank resets to `luxjson`). Commit d80380d2786b01f3de8b81150c71eff080e7cb7c.
+  - app/src/test/kotlin/com/luxjson/data/GithubUsernamePolicyTest.kt — tests defaults, trim/@ normalization, length boundary, and rejects path/host/query/invalid-hyphen/Unicode input. Commit 5bb0b6ae881438f1a6afbb468becbbfb77e0ea41.
+  - app/src/main/kotlin/com/luxjson/data/SettingsRepository.kt — stores the preference in DataStore and validates before saving. Commit a70f20bde33006b4a5fd7f91960273de0beb6c72.
+  - app/src/main/kotlin/com/luxjson/viewmodel/AppViewModel.kt — Home and Projects now use the configured username; saving Connections persists it and refreshes both GitHub profile and repository data. Removed the hardcoded portfolio username. Commit 7d51d5f790d9475b51bb93dfec1de158ad2635de.
+  - app/src/main/kotlin/com/luxjson/ui/Screens.kt — restored Connections tile and detail card with GitHub username, safe profile link, local validation, and Save status. Commit 5063d1cc0a6999bdb8675595dad596d8e7677eba.
+  - app/src/main/kotlin/com/luxjson/ui/LuxjsonApp.kt — allowed `connections` in the Settings detail route. Commit 92f53eba2c5032543e0dc1a3ac9b82b4e3594722.
+  - app/src/main/kotlin/com/luxjson/ui/Texts.kt — added Connections and GitHub profile labels/errors for pt/en/es/fr/de/it. Commit f1f85134b63798944ad0d7365de47363850fb778.
+  - app/src/test/kotlin/com/luxjson/ui/TextsTest.kt — every new label must resolve directly for all six languages. Commit 923fc665f66dbebc58ee054bf607f7e7c1fb590a.
+  - app/src/androidTest/kotlin/com/luxjson/NavigationSmokeTest.kt — added Connections navigation/profile-link smoke coverage (8 total instrumentation tests). Commit 3dde2358962b77859652683058f661c386f05cb9.
+- The React Connections screen exposes the GitHub username field and save action; its itch username/API-key values are never exposed as editable fields in the visible Connections card. The native implementation therefore restores the visible, used GitHub flow and does not clear or overwrite any hidden itch credential when saving GitHub settings.
+- CI #441 rerun attempt 2 on pre-Connections SHA d78cec5aca2e938d28f2dc3dae05c8ceaeff739f passed JVM tests and Debug/Release compilation, then was still in the emulator stage when the Connections commits superseded it through branch concurrency. Do not count its instrumented result as validating this new Connections code.
+- A fresh full Native Android CI run is required for the current HEAD. Require JVM tests, Debug/Release, all 8 Compose instrumented tests, standalone APK installation/launch, resumed Activity and fatal-startup scan.
+- PR #3 remains OPEN/DRAFT. No merge and no changes to `main`.

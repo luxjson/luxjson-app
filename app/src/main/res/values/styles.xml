@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Luxjson" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:statusBarColor">#101116</item>
+        <item name="android:navigationBarColor">#101116</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowBackground">#101116</item>
+        <item name="android:colorAccent">#1434CB</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+
+    <style name="Theme.Luxjson.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#0027c4</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/luxjson_icon</item>
+        <item name="postSplashScreenTheme">@style/Theme.Luxjson</item>
+    </style>
+</resources>
