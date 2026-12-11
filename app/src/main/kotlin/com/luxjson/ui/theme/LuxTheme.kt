@@ -61,6 +61,24 @@ val AccentColors = mapOf(
     "orange" to Color(0xFFF59E0B)
 )
 
+/**
+ * Material 3's baseline ColorScheme has no "success" role. Status like "online"/"live" is a
+ * real product semantic, so it belongs in the design system as a first-class token instead of
+ * being hardcoded per-screen (which breaks dark mode, AMOLED and accent theming).
+ */
+data class LuxExtendedColors(
+    val success: Color,
+    val onSuccess: Color
+)
+
+val LocalLuxExtendedColors = androidx.compose.runtime.staticCompositionLocalOf {
+    LuxExtendedColors(success = LightSuccess, onSuccess = Color.White)
+}
+
+val MaterialTheme.luxColors: LuxExtendedColors
+    @Composable
+    get() = LocalLuxExtendedColors.current
+
 @Composable
 fun LuxTheme(settings: AppSettings, content: @Composable () -> Unit) {
     val systemDark = isSystemInDarkTheme()
@@ -177,11 +195,17 @@ fun LuxTheme(settings: AppSettings, content: @Composable () -> Unit) {
         labelMedium = TextStyle(fontFamily = LuxFont, fontWeight = FontWeight.Bold, fontSize = 11.sp, lineHeight = 15.sp),
         labelSmall = TextStyle(fontFamily = LuxFont, fontWeight = FontWeight.Bold, fontSize = 10.sp, lineHeight = 13.sp)
     )
+    val extendedColors = if (dark) {
+        LuxExtendedColors(success = DarkSuccess, onSuccess = Color(0xFF0B3A1C))
+    } else {
+        LuxExtendedColors(success = LightSuccess, onSuccess = Color.White)
+    }
     CompositionLocalProvider(
         LocalDensity provides Density(
             density = baseDensity.density * densityScale,
             fontScale = baseDensity.fontScale
-        )
+        ),
+        LocalLuxExtendedColors provides extendedColors
     ) {
         MaterialTheme(colorScheme = scheme, typography = typography, content = content)
     }

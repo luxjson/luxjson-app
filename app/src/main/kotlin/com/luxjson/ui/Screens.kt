@@ -40,6 +40,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.ui.window.Dialog
@@ -82,7 +83,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -98,6 +101,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -117,6 +122,7 @@ import com.luxjson.data.UpdateInstaller
 import com.luxjson.data.UpdateInstallResult
 import com.luxjson.data.Project
 import com.luxjson.ui.theme.AccentColors
+import com.luxjson.ui.theme.luxColors
 import com.luxjson.viewmodel.AppViewModel
 import kotlinx.coroutines.launch
 import java.io.File
@@ -1379,7 +1385,7 @@ fun SettingsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
                                 MaterialSymbol(
                                     if (state.serverOnline == true) R.drawable.ic_ms_cloud_done else R.drawable.ic_ms_cloud_off,
                                     contentDescription = null,
-                                    tint = if (state.serverOnline == true) Color(0xFF2E9A61) else MaterialTheme.colorScheme.error
+                                    tint = if (state.serverOnline == true) MaterialTheme.luxColors.success else MaterialTheme.colorScheme.error
                                 )
                             }
                         }
@@ -1392,7 +1398,7 @@ fun SettingsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
                         if (state.serverOnline == true) tr(settings, "live")
                         else if (state.serverOnline == false) tr(settings, "down")
                         else tr(settings, "checking"),
-                        if (state.serverOnline == true) Color(0xFF2E9A61) else MaterialTheme.colorScheme.error
+                        if (state.serverOnline == true) MaterialTheme.luxColors.success else MaterialTheme.colorScheme.error
                     )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -1439,7 +1445,7 @@ fun SettingsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
                                 Surface(
                                     modifier = Modifier.size(7.dp),
                                     shape = CircleShape,
-                                    color = if (route.status == "live") Color(0xFF2E9A61) else MaterialTheme.colorScheme.error
+                                    color = if (route.status == "live") MaterialTheme.luxColors.success else MaterialTheme.colorScheme.error
                                 ) {}
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     LText("${route.method} ${route.endpoint}", size = 11, maxLines = 1)
@@ -1448,7 +1454,7 @@ fun SettingsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
                                 }
                                 SmallTag(
                                     if (route.status == "live") tr(settings, "live") else tr(settings, "down"),
-                                    if (route.status == "live") Color(0xFF2E9A61) else MaterialTheme.colorScheme.error
+                                    if (route.status == "live") MaterialTheme.luxColors.success else MaterialTheme.colorScheme.error
                                 )
                             }
                         }
@@ -2078,17 +2084,29 @@ fun LoginScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav:
                     }
                     LText("luxjson", size = 38)
                     LText(tr(settings, "loginTitle"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 13)
-                    NativeTextField(username, { username = it }, tr(settings, "username"), username = true)
-                    NativeTextField(password, { password = it }, tr(settings, "password"), secure = true)
-                    error?.let { LText(it, color = MaterialTheme.colorScheme.error, size = 12) }
-                    LPrimaryButton(if (busy) tr(settings, "entering") else tr(settings, "login"), {
-                        busy = true
-                        error = null
-                        vm.login(username, password) { session, message ->
-                            busy = false
-                            if (session == null) error = message
+                    val canSubmitLogin = !busy && username.isNotBlank() && password.isNotEmpty()
+                    val submitLogin: () -> Unit = {
+                        if (canSubmitLogin) {
+                            busy = true
+                            error = null
+                            vm.login(username, password) { session, message ->
+                                busy = false
+                                if (session == null) error = message
+                            }
                         }
-                    }, enabled = !busy && username.isNotBlank() && password.isNotEmpty(), loading = busy)
+                    }
+                    NativeTextField(username, { username = it }, tr(settings, "username"), username = true, settings = settings)
+                    NativeTextField(
+                        password,
+                        { password = it },
+                        tr(settings, "password"),
+                        secure = true,
+                        imeAction = androidx.compose.ui.text.input.ImeAction.Done,
+                        settings = settings,
+                        onDone = submitLogin
+                    )
+                    error?.let { LText(it, color = MaterialTheme.colorScheme.error, size = 12) }
+                    LPrimaryButton(if (busy) tr(settings, "entering") else tr(settings, "login"), submitLogin, enabled = canSubmitLogin, loading = busy)
                     TextButton(onClick = { nav.navigate("register") }) { LText("${tr(settings, "register")} →", color = MaterialTheme.colorScheme.primary, weight = FontWeight.Bold) }
                     BackPill(tr(settings, "back")) { nav.popBackStack() }
                 }
@@ -2118,13 +2136,10 @@ fun RegisterScreen(vm: AppViewModel, settings: AppSettings, nav: NavController) 
                     Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(60.dp)) {
                         Box(contentAlignment = Alignment.Center) { MaterialSymbol(R.drawable.ic_ms_person_add, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(30.dp)) }
                     }
-                    NativeTextField(name, { name = it }, tr(settings, "fullName"))
-                    NativeTextField(username, { username = it }, tr(settings, "username"), username = true)
-                    NativeTextField(password, { password = it }, tr(settings, "password"), secure = true)
-                    NativeTextField(confirm, { confirm = it }, tr(settings, "confirmPassword"), secure = true)
-                    error?.let { LText(it, color = MaterialTheme.colorScheme.error, size = 12) }
-                    LPrimaryButton(if (busy) tr(settings, "saving") else tr(settings, "register"), {
-                        if (password != confirm) { error = tr(settings, "passwordMismatch"); return@LPrimaryButton }
+                    val canSubmitRegister = !busy && name.isNotBlank() && username.isNotBlank() && password.isNotEmpty()
+                    val submitRegister: () -> Unit = submit@{
+                        if (!canSubmitRegister) return@submit
+                        if (password != confirm) { error = tr(settings, "passwordMismatch"); return@submit }
                         busy = true
                         error = null
                         vm.register(name, username, password, confirm) { message ->
@@ -2139,7 +2154,21 @@ fun RegisterScreen(vm: AppViewModel, settings: AppSettings, nav: NavController) 
                                 error = message
                             }
                         }
-                    }, enabled = !busy && name.isNotBlank() && username.isNotBlank() && password.isNotEmpty(), loading = busy)
+                    }
+                    NativeTextField(name, { name = it }, tr(settings, "fullName"))
+                    NativeTextField(username, { username = it }, tr(settings, "username"), username = true, settings = settings)
+                    NativeTextField(password, { password = it }, tr(settings, "password"), secure = true, settings = settings)
+                    NativeTextField(
+                        confirm,
+                        { confirm = it },
+                        tr(settings, "confirmPassword"),
+                        secure = true,
+                        imeAction = androidx.compose.ui.text.input.ImeAction.Done,
+                        settings = settings,
+                        onDone = submitRegister
+                    )
+                    error?.let { LText(it, color = MaterialTheme.colorScheme.error, size = 12) }
+                    LPrimaryButton(if (busy) tr(settings, "saving") else tr(settings, "register"), submitRegister, enabled = canSubmitRegister, loading = busy)
                     TextButton(onClick = { nav.navigate("login") }) { LText("${tr(settings, "login")} →", color = MaterialTheme.colorScheme.primary) }
                     BackPill(tr(settings, "back")) { nav.popBackStack() }
                 }
@@ -2158,10 +2187,17 @@ private fun NativeTextField(
     minLines: Int = 1,
     leading: Int? = null,
     username: Boolean = false,
+    imeAction: ImeAction = if (multiline) ImeAction.Default else ImeAction.Next,
+    settings: AppSettings? = null,
+    onDone: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
     val fieldScope = rememberCoroutineScope()
+    val focusManager = LocalFocusManager.current
+    // Password fields hide input by default; the trailing toggle below lets the person
+    // confirm what they typed, a baseline M3 text-field affordance this port was missing.
+    var revealPassword by rememberSaveable(secure) { mutableStateOf(false) }
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
@@ -2172,16 +2208,51 @@ private fun NativeTextField(
                     fieldScope.launch { bringIntoViewRequester.bringIntoView() }
                 }
             },
-        placeholder = { LText(placeholder, color = MaterialTheme.colorScheme.onSurfaceVariant, size = 13) },
+        // M3 distinguishes `label` (persists once the field has content or focus) from
+        // `placeholder` (disappears on first keystroke). Using placeholder alone meant the
+        // field's name vanished as soon as someone started typing - a real usability gap,
+        // worse on screen readers that don't announce a vanished placeholder on re-focus.
+        label = { LText(placeholder, color = MaterialTheme.colorScheme.onSurfaceVariant, size = 13) },
         singleLine = !multiline,
         minLines = minLines,
-        visualTransformation = if (secure) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
-        keyboardOptions = when {
-            secure -> KeyboardOptions(keyboardType = KeyboardType.Password)
-            username -> KeyboardOptions(keyboardType = KeyboardType.Ascii, capitalization = KeyboardCapitalization.None)
-            else -> KeyboardOptions.Default
+        visualTransformation = if (secure && !revealPassword) {
+            PasswordVisualTransformation()
+        } else {
+            VisualTransformation.None
         },
+        keyboardOptions = when {
+            secure -> KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = imeAction)
+            username -> KeyboardOptions(
+                keyboardType = KeyboardType.Ascii,
+                capitalization = KeyboardCapitalization.None,
+                imeAction = imeAction
+            )
+            else -> KeyboardOptions(imeAction = imeAction)
+        },
+        keyboardActions = KeyboardActions(
+            onNext = { focusManager.moveFocus(FocusDirection.Down) },
+            onDone = {
+                focusManager.clearFocus()
+                onDone?.invoke()
+            }
+        ),
         leadingIcon = if (leading != null) ({ MaterialSymbol(leading, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }) else null,
+        trailingIcon = if (secure) ({
+            val description = if (settings != null) {
+                tr(settings, if (revealPassword) "hidePassword" else "showPassword")
+            } else if (revealPassword) "Hide password" else "Show password"
+            IconButton(onClick = { revealPassword = !revealPassword }) {
+                MaterialSymbol(
+                    R.drawable.ic_ms_visibility,
+                    contentDescription = description,
+                    tint = if (revealPassword) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                )
+            }
+        }) else null,
         textStyle = androidx.compose.ui.text.TextStyle(fontFamily = com.luxjson.ui.theme.LuxFont, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp),
         shape = RoundedCornerShape(18.dp),
         colors = OutlinedTextFieldDefaults.colors(

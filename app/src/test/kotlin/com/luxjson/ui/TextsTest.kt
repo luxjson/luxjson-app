@@ -14,6 +14,8 @@ class TextsTest {
         "project",
         "readMinutes",
         "showRoutes",
+        "showPassword",
+        "hidePassword",
         "stars",
         "debug",
         "accent",
