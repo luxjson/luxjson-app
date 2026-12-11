@@ -71,6 +71,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -322,10 +323,22 @@ fun AppInfoDrawerHost(
             )
         }
 
-        BackHandler(
-            enabled = drawerState.isOpen || drawerState.targetValue == DrawerValue.Open
-        ) {
-            scope.launch { drawerState.close() }
+        // `key()` forces this BackHandler's underlying OnBackPressedCallback to be disposed
+        // and re-registered every time the drawer opens, instead of just flipping `enabled`
+        // on a callback registered once at first composition. Without this, NavHost's own
+        // predictive-back callback (nested inside `content`, above) re-registers itself on
+        // every navController.navigate() call and ends up ahead of this one in the
+        // dispatcher's priority stack - so after switching tabs once, system Back would stop
+        // closing this drawer and get swallowed by NavHost instead (reproduced by
+        // NavigationSmokeTest.appInfoOpensMaterialDrawerAndClosesWithSystemBack, which used to
+        // time out on its second open/close cycle). Re-registering on open always puts this
+        // handler back in front, regardless of how many times NavHost has navigated meanwhile.
+        key(drawerState.targetValue == DrawerValue.Open) {
+            BackHandler(
+                enabled = drawerState.isOpen || drawerState.targetValue == DrawerValue.Open
+            ) {
+                scope.launch { drawerState.close() }
+            }
         }
     }
 }

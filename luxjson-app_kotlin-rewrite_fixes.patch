@@ -1,5 +1,5 @@
 diff --git a/app/src/main/kotlin/com/luxjson/ui/Screens.kt b/app/src/main/kotlin/com/luxjson/ui/Screens.kt
-index 4f8767f..de8d36c 100644
+index 4f8767f..a52c412 100644
 --- a/app/src/main/kotlin/com/luxjson/ui/Screens.kt
 +++ b/app/src/main/kotlin/com/luxjson/ui/Screens.kt
 @@ -40,6 +40,7 @@ import androidx.compose.foundation.verticalScroll
@@ -10,7 +10,15 @@ index 4f8767f..de8d36c 100644
  import androidx.compose.foundation.text.KeyboardOptions
  import androidx.compose.material3.AlertDialog
  import androidx.compose.ui.window.Dialog
-@@ -82,7 +83,9 @@ import androidx.compose.ui.draw.clip
+@@ -70,6 +71,7 @@ import androidx.compose.runtime.rememberUpdatedState
+ import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.collectAsState
+ import androidx.compose.runtime.getValue
++import androidx.compose.runtime.key
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.rememberCoroutineScope
+@@ -82,7 +84,9 @@ import androidx.compose.ui.draw.clip
  import androidx.compose.ui.semantics.Role
  import androidx.compose.ui.semantics.contentDescription
  import androidx.compose.ui.semantics.semantics
@@ -20,7 +28,7 @@ index 4f8767f..de8d36c 100644
  import androidx.compose.ui.graphics.Color
  import androidx.compose.ui.platform.LocalContext
  import androidx.compose.ui.platform.testTag
-@@ -98,6 +101,8 @@ import androidx.compose.ui.text.font.FontWeight
+@@ -98,6 +102,8 @@ import androidx.compose.ui.text.font.FontWeight
  import androidx.compose.ui.text.fromHtml
  import androidx.compose.ui.text.input.KeyboardType
  import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -29,7 +37,7 @@ index 4f8767f..de8d36c 100644
  import androidx.compose.ui.text.input.PasswordVisualTransformation
  import androidx.compose.ui.text.style.TextAlign
  import androidx.compose.ui.text.style.TextDecoration
-@@ -117,6 +122,7 @@ import com.luxjson.data.UpdateInstaller
+@@ -117,6 +123,7 @@ import com.luxjson.data.UpdateInstaller
  import com.luxjson.data.UpdateInstallResult
  import com.luxjson.data.Project
  import com.luxjson.ui.theme.AccentColors
@@ -37,7 +45,34 @@ index 4f8767f..de8d36c 100644
  import com.luxjson.viewmodel.AppViewModel
  import kotlinx.coroutines.launch
  import java.io.File
-@@ -1379,7 +1385,7 @@ fun SettingsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
+@@ -316,10 +323,22 @@ fun AppInfoDrawerHost(
+             )
+         }
+ 
+-        BackHandler(
+-            enabled = drawerState.isOpen || drawerState.targetValue == DrawerValue.Open
+-        ) {
+-            scope.launch { drawerState.close() }
++        // `key()` forces this BackHandler's underlying OnBackPressedCallback to be disposed
++        // and re-registered every time the drawer opens, instead of just flipping `enabled`
++        // on a callback registered once at first composition. Without this, NavHost's own
++        // predictive-back callback (nested inside `content`, below) re-registers itself on
++        // every navController.navigate() call and ends up ahead of this one in the
++        // dispatcher's priority stack - so after switching tabs once, system Back would stop
++        // closing this drawer and get swallowed by NavHost instead (reproduced by
++        // NavigationSmokeTest.appInfoOpensMaterialDrawerAndClosesWithSystemBack, which used to
++        // time out on its second open/close cycle). Re-registering on open always puts this
++        // handler back in front, regardless of how many times NavHost has navigated meanwhile.
++        key(drawerState.targetValue == DrawerValue.Open) {
++            BackHandler(
++                enabled = drawerState.isOpen || drawerState.targetValue == DrawerValue.Open
++            ) {
++                scope.launch { drawerState.close() }
++            }
+         }
+     }
+ }
+@@ -1379,7 +1398,7 @@ fun SettingsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
                                  MaterialSymbol(
                                      if (state.serverOnline == true) R.drawable.ic_ms_cloud_done else R.drawable.ic_ms_cloud_off,
                                      contentDescription = null,
@@ -46,7 +81,7 @@ index 4f8767f..de8d36c 100644
                                  )
                              }
                          }
-@@ -1392,7 +1398,7 @@ fun SettingsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
+@@ -1392,7 +1411,7 @@ fun SettingsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
                          if (state.serverOnline == true) tr(settings, "live")
                          else if (state.serverOnline == false) tr(settings, "down")
                          else tr(settings, "checking"),
@@ -55,7 +90,7 @@ index 4f8767f..de8d36c 100644
                      )
                  }
                  Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-@@ -1439,7 +1445,7 @@ fun SettingsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
+@@ -1439,7 +1458,7 @@ fun SettingsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
                                  Surface(
                                      modifier = Modifier.size(7.dp),
                                      shape = CircleShape,
@@ -64,7 +99,7 @@ index 4f8767f..de8d36c 100644
                                  ) {}
                                  Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                      LText("${route.method} ${route.endpoint}", size = 11, maxLines = 1)
-@@ -1448,7 +1454,7 @@ fun SettingsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
+@@ -1448,7 +1467,7 @@ fun SettingsScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, n
                                  }
                                  SmallTag(
                                      if (route.status == "live") tr(settings, "live") else tr(settings, "down"),
@@ -73,7 +108,7 @@ index 4f8767f..de8d36c 100644
                                  )
                              }
                          }
-@@ -2078,17 +2084,29 @@ fun LoginScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav:
+@@ -2078,17 +2097,29 @@ fun LoginScreen(vm: AppViewModel, settings: AppSettings, state: AppUiState, nav:
                      }
                      LText("luxjson", size = 38)
                      LText(tr(settings, "loginTitle"), color = MaterialTheme.colorScheme.onSurfaceVariant, size = 13)
@@ -113,7 +148,7 @@ index 4f8767f..de8d36c 100644
                      TextButton(onClick = { nav.navigate("register") }) { LText("${tr(settings, "register")} →", color = MaterialTheme.colorScheme.primary, weight = FontWeight.Bold) }
                      BackPill(tr(settings, "back")) { nav.popBackStack() }
                  }
-@@ -2118,13 +2136,10 @@ fun RegisterScreen(vm: AppViewModel, settings: AppSettings, nav: NavController)
+@@ -2118,13 +2149,10 @@ fun RegisterScreen(vm: AppViewModel, settings: AppSettings, nav: NavController)
                      Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(60.dp)) {
                          Box(contentAlignment = Alignment.Center) { MaterialSymbol(R.drawable.ic_ms_person_add, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(30.dp)) }
                      }
@@ -131,7 +166,7 @@ index 4f8767f..de8d36c 100644
                          busy = true
                          error = null
                          vm.register(name, username, password, confirm) { message ->
-@@ -2139,7 +2154,21 @@ fun RegisterScreen(vm: AppViewModel, settings: AppSettings, nav: NavController)
+@@ -2139,7 +2167,21 @@ fun RegisterScreen(vm: AppViewModel, settings: AppSettings, nav: NavController)
                                  error = message
                              }
                          }
@@ -154,7 +189,7 @@ index 4f8767f..de8d36c 100644
                      TextButton(onClick = { nav.navigate("login") }) { LText("${tr(settings, "login")} →", color = MaterialTheme.colorScheme.primary) }
                      BackPill(tr(settings, "back")) { nav.popBackStack() }
                  }
-@@ -2158,10 +2187,17 @@ private fun NativeTextField(
+@@ -2158,10 +2200,17 @@ private fun NativeTextField(
      minLines: Int = 1,
      leading: Int? = null,
      username: Boolean = false,
@@ -172,7 +207,7 @@ index 4f8767f..de8d36c 100644
      OutlinedTextField(
          value = value,
          onValueChange = onValueChange,
-@@ -2172,16 +2208,51 @@ private fun NativeTextField(
+@@ -2172,16 +2221,51 @@ private fun NativeTextField(
                      fieldScope.launch { bringIntoViewRequester.bringIntoView() }
                  }
              },
